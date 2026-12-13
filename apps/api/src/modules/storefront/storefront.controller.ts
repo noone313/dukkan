@@ -51,7 +51,7 @@ export class StorefrontController {
   ) {}
 
   @Get()
-  storeConfig(slug: string) {
+  storeConfig(@Param('slug') slug: string) {
     return this.sf.getStoreConfig(slug);
   }
 
