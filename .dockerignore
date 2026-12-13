@@ -12,5 +12,6 @@
 .env.local
 .env.production
 *.log
+docs
 
 **/uploads
