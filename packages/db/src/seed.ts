@@ -1,11 +1,11 @@
 import { config } from 'dotenv';
-import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { hash } from '@node-rs/argon2';
 import { createDb } from './client';
 import * as s from './schema';
 
-config({ path: fileURLToPath(new URL('../../../.env', import.meta.url)) });
+config({ path: '../../../.env' });
+config();
 
 const url = process.env.DATABASE_URL ?? 'postgres://dukkan:dukkan@localhost:5433/dukkan';
 const { db, client } = createDb(url);
@@ -31,14 +31,14 @@ async function main() {
     CASCADE`);
 
   console.log('⟳ Users…');
-  const [adminHash, merchantHash, staffHash, customerHash] = await Promise.all([
+  const [adminHash = null!, merchantHash = null!, staffHash = null!, customerHash = null!] = await Promise.all([
     hash('Admin@1234'),
     hash('Merchant@1234'),
     hash('Staff@1234'),
     hash('Customer@1234'),
   ]);
 
-  const [admin] = await db
+  const [admin = null!] = await db
     .insert(s.users)
     .values({
       email: 'admin@dukkan.dev',
@@ -48,25 +48,25 @@ async function main() {
     })
     .returning({ id: s.users.id });
 
-  const [layla] = await db
+  const [layla = null!] = await db
     .insert(s.users)
     .values({ email: 'owner@aura.dev', name: 'Layla Hassan', passwordHash: merchantHash })
     .returning({ id: s.users.id });
-  const [omar] = await db
+  const [omar = null!] = await db
     .insert(s.users)
     .values({ email: 'staff@aura.dev', name: 'Omar Saleh', passwordHash: staffHash })
     .returning({ id: s.users.id });
-  const [yousef] = await db
+  const [yousef = null!] = await db
     .insert(s.users)
     .values({ email: 'owner@sahara.dev', name: 'Yousef Karim', passwordHash: merchantHash })
     .returning({ id: s.users.id });
-  const [noorOwner] = await db
+  const [noorOwner = null!] = await db
     .insert(s.users)
     .values({ email: 'owner@noor.dev', name: 'Noor Abbas', passwordHash: merchantHash })
     .returning({ id: s.users.id });
 
   console.log('⟳ Stores…');
-  const [aura] = await db
+  const [aura = null!] = await db
     .insert(s.stores)
     .values({
       slug: 'aura',
@@ -79,7 +79,7 @@ async function main() {
       contactPhone: '+964 770 000 0000',
     })
     .returning({ id: s.stores.id });
-  const [sahara] = await db
+  const [sahara = null!] = await db
     .insert(s.stores)
     .values({
       slug: 'sahara',
@@ -92,7 +92,7 @@ async function main() {
       contactPhone: '+964 771 111 1111',
     })
     .returning({ id: s.stores.id });
-  const [noor] = await db
+  const [noor = null!] = await db
     .insert(s.stores)
     .values({
       slug: 'noor',
@@ -168,7 +168,7 @@ async function main() {
     nameEn: string,
     sortOrder: number,
   ) => {
-    const [row] = await db
+    const [row = null!] = await db
       .insert(s.categories)
       .values({ storeId, parentId, slug, nameAr, nameEn, sortOrder, imageUrl: img(`cat-${slug}`) })
       .returning({ id: s.categories.id });
@@ -239,7 +239,7 @@ async function main() {
     const rows: { id: string; p: P }[] = [];
     for (let i = 0; i < list.length; i++) {
       const p = list[i]!;
-      const [row] = await db
+      const [row = null!] = await db
         .insert(s.products)
         .values({
           storeId,
@@ -282,11 +282,11 @@ async function main() {
   const saharaRows = await insertProducts(sahara.id, saharaProducts, 'SAH');
 
   console.log('⟳ Customers…');
-  const [ali] = await db
+  const [ali = null!] = await db
     .insert(s.customers)
     .values({ storeId: aura.id, email: 'customer@aura.dev', name: 'Ali Hussein', phone: '+964 770 123 4567', passwordHash: customerHash })
     .returning({ id: s.customers.id });
-  const [sara] = await db
+  const [sara = null!] = await db
     .insert(s.customers)
     .values({ storeId: aura.id, email: 'sara@example.com', name: 'Sara Mahmoud', phone: '+964 771 234 5678' })
     .returning({ id: s.customers.id });
@@ -294,7 +294,7 @@ async function main() {
     { storeId: aura.id, email: 'mustafa@example.com', name: 'Mustafa Jabbar', phone: '+964 772 345 6789' },
     { storeId: aura.id, email: 'nora@example.com', name: 'Nora Kareem', phone: '+964 773 456 7890' },
   ]);
-  const [hana] = await db
+  const [hana = null!] = await db
     .insert(s.customers)
     .values({ storeId: sahara.id, email: 'customer@sahara.dev', name: 'Hana Latif', phone: '+964 770 987 6543', passwordHash: customerHash })
     .returning({ id: s.customers.id });
@@ -376,7 +376,7 @@ async function main() {
     const paymentStatus =
       opts.status === 'cancelled' ? 'failed' : opts.paymentMethod === 'cod' ? (opts.status === 'delivered' ? 'paid' : 'pending') : opts.status === 'pending' ? 'pending' : 'paid';
 
-    const [order] = await db
+    const [order = null!] = await db
       .insert(s.orders)
       .values({
         storeId: opts.storeId,

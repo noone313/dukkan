@@ -92,3 +92,47 @@ in tests.
 ## D-016 Email & webhook workers
 BullMQ processors run inside the API process (single container) for local simplicity;
 `docs/DEPLOYMENT.md` explains splitting into a worker service for production.
+
+## D-017 Client/server boundary for the theme engine
+Theme modules are `'use client'` (they use state and browser APIs). Server components may
+render them but must not access their non-component exports — `getTheme()` called on the
+server returns client-reference proxies and `theme.Hero` is then `undefined`. Therefore all
+theme composition happens in client components: `StoreChrome` (chrome + CSS variables),
+`StoreHomeSections` and `ProductCardGrid` (`components/store/theme-blocks.tsx`). Server pages
+only fetch data and pass serializable props.
+
+## D-018 Lightweight i18n instead of next-intl
+Messages live in `packages/i18n/messages/{ar,en}.json` with a tiny dot-lookup translator
+(`{var}` interpolation). Locale comes from the URL (`/ar|/en`), defaulting to the
+`NEXT_LOCALE` cookie. This keeps RTL, formatting and SSR fully under our control without a
+middleware-heavy library; adding a locale is: one JSON file + one entry in `SUPPORTED_LOCALES`.
+
+## D-019 Live theme preview via request headers
+`?preview=1&theme=…&color=…&fontAr=…` on the storefront is validated and turned into an
+`x-store-preview` request header by `middleware.ts`. `getStoreConfig()` (React `cache()`d)
+applies those overrides on top of the DB config for that render only — nothing is persisted,
+and previews work on subdomains too. Saving happens only through the appearance form
+(`PATCH /merchant/settings`).
+
+## D-020 Production containers: Next standalone + Caddy
+The web image uses Next's `output: 'standalone'` with `outputFileTracingRoot` at the repo
+root so workspace packages are traced into `.next/standalone`. The API image keeps only
+production dependencies at runtime; the build stage (with dev deps, including `drizzle-kit`)
+is reused as a one-shot `migrate` service. Caddy fronts both services and handles wildcard
+tenant subdomains (`*.DOMAIN → web`) with automatic TLS. Local storage uses SeaweedFS
+(D-013); production uses MinIO for familiarity — both are S3-compatible behind the same
+env vars.
+
+## D-021 Store selection without layout searchParams
+Next 15 layouts do not receive `searchParams`. The dashboard layout resolves the session
+only; the client `DashShell` reads `?store=<slug>` via `useSearchParams()` and falls back to
+the user's first membership. The merchant API independently authorizes the `x-store-id`
+header against the JWT membership list, so the client cannot widen its own access.
+
+## D-022 E2E strategy
+Playwright specs target the two acceptance-critical journeys and rely on the seeded data:
+`e2e/storefront.spec.ts` performs a real COD checkout and then verifies the order through
+merchant API credentials, and asserts preview themes change computed `--st-bg` without
+leaking into the saved theme. `scripts/e2e-smoke.mjs` is an API-level script covering the
+broader flow (product CRUD → storefront visibility → cart → checkout → status transitions →
+invoice → customer account → admin suspend/reactivate) for manual smoke runs.

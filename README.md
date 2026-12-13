@@ -1,0 +1,102 @@
+# دكان — Dukkan
+
+A production-quality, multi-tenant e-commerce store-builder (a smaller-scale Salla/Shopify
+alternative). One codebase serves the platform landing page, a full merchant dashboard, four
+switchable storefront themes, customer accounts, checkout and a super-admin console — fully
+bilingual (Arabic RTL default, English) and currency-aware per store.
+
+## Stack
+
+| Layer | Choice |
+| --- | --- |
+| Monorepo | pnpm workspaces + Turborepo, TypeScript strict |
+| Web | Next.js 15 App Router, React 19, Tailwind CSS 4 (CSS-first), Recharts, TanStack Table, RHF + Zod |
+| API | NestJS 11 (REST + Swagger at `/api/docs`), Zod validation pipes, JWT in httpOnly cookies, argon2, RBAC |
+| Data | PostgreSQL 16 + Drizzle ORM, Redis (cache-aside + BullMQ queues) |
+| Storage / Mail | S3-compatible object storage (SeaweedFS locally), Mailpit SMTP locally |
+| Tests | Vitest (unit), Playwright (e2e: checkout → dashboard, theme preview) |
+
+## Quick start (local, single setup)
+
+Prerequisites: Node ≥ 20, pnpm 10 (`corepack enable`), Docker Desktop.
+
+```bash
+pnpm setup   # copies .env.example → .env, installs deps, starts Postgres/Redis/Mailpit/S3,
+             # runs migrations and seeds demo data
+pnpm dev     # web: http://localhost:3000  ·  api: http://localhost:4000/api
+```
+
+| Surface | URL |
+| --- | --- |
+| Platform / marketing | http://localhost:3000/ar · http://localhost:3000/en |
+| Storefront (path mode) | http://localhost:3000/ar/s/aura |
+| Storefront (subdomain mode) | http://aura.localhost:3000 |
+| Merchant dashboard | http://localhost:3000/ar/dashboard |
+| Super admin | http://localhost:3000/ar/admin |
+| API docs (Swagger) | http://localhost:4000/api/docs |
+| Mailpit inbox | http://localhost:8025 |
+
+### Demo accounts (seeded)
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Super admin | `admin@dukkan.dev` | `Admin@1234` |
+| Merchant — Aura (pro, IQD) | `owner@aura.dev` | `Merchant@1234` |
+| Staff — Aura | `staff@aura.dev` | `Staff@1234` |
+| Merchant — Sahara (free, USD) | `owner@sahara.dev` | `Merchant@1234` |
+| Merchant — Noor (pending approval) | `owner@noor.dev` | `Merchant@1234` |
+| Customer — Aura | `customer@aura.dev` | `Customer@1234` |
+
+Seed contains 3 stores, 20+ bilingual products, categories, pages, coupons (`WELCOME10`,
+`SAVE5K`), customers and orders in every status.
+
+## Try the key journeys
+
+1. **Merchant adds a product** — log in as `owner@aura.dev` → *المنتجات* → add a bilingual
+   product → it appears at `/ar/s/aura` and `/en/s/aura` immediately.
+2. **Storefront checkout** — browse `aura`, add to cart, checkout with *الدفع عند الاستلام*;
+   the order shows up under *الطلبات* in the dashboard and can move through
+   `pending → paid → processing → shipped → delivered`.
+3. **Themes** — dashboard → *المظهر*: switch among Minimal / Modern / Luxury / Fresh with a
+   live preview (`?preview=1&theme=…`), then save. Four distinct designs, instant switch.
+4. **Approvals** — as super admin, approve the pending `noor` store or suspend `sahara`;
+   a non-active store serves a branded “store unavailable” screen instead of content.
+
+## Scripts
+
+| Command | What it does |
+| --- | --- |
+| `pnpm setup` | One-shot local setup (env, deps, Docker services, migrate, seed) |
+| `pnpm dev` | Start web + api with watch mode |
+| `pnpm build` | Production build of all packages (Next standalone output) |
+| `pnpm lint` / `pnpm typecheck` | ESLint (Next core-web-vitals) / TypeScript strict |
+| `pnpm test` | Vitest unit suites (config, api utils) |
+| `pnpm e2e` | Playwright e2e (starts servers automatically) |
+| `pnpm db:generate` / `db:migrate` / `db:seed` | Drizzle schema → SQL, apply, reseed |
+| `node scripts/e2e-smoke.mjs` | API-level smoke run of the full flow against running servers |
+
+## Repository layout
+
+```
+apps/web        Next.js app: platform, dashboard, admin, storefront (theme-driven)
+apps/api        NestJS API: auth, merchant, storefront, cart, checkout, admin, public API
+packages/db     Drizzle schema, migrations, seed
+packages/ui     Shared UI + theme engine (@dukkan/ui/themes: minimal|modern|luxury|fresh)
+packages/config Pure logic: order state machine, coupons, money, slug, CSV
+packages/i18n   ar/en message catalogs + translator
+docker/         Dev + prod container config (SeaweedFS identity, Caddyfile)
+docs/           DECISIONS.md (architecture decisions), DEPLOYMENT.md, FINAL_REPORT.md
+```
+
+## Deployment
+
+Everything is env-driven and containerized (multi-stage Dockerfiles for web and api,
+`docker-compose.prod.yml` with Postgres, Redis, MinIO, Caddy TLS + wildcard tenant routing,
+GitHub Actions CI). See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) and
+[.env.production.example](.env.production.example).
+
+## Known limitations
+
+Listed in detail in [docs/FINAL_REPORT.md](docs/FINAL_REPORT.md) — notably: refresh-token
+rotation, single active store per dashboard session, Arabic shaping in PDF invoices,
+mock payment provider, and BullMQ workers running inside the API container.

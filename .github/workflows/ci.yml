@@ -1,0 +1,97 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.34.10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm lint
+
+      - run: pnpm typecheck
+
+      - run: pnpm test
+
+      - run: pnpm build
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+          API_URL: http://localhost:4000
+          DATABASE_URL: postgres://dukkan:dukkan@localhost:5432/dukkan
+
+  e2e:
+    needs: quality
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: dukkan
+          POSTGRES_PASSWORD: dukkan
+          POSTGRES_DB: dukkan
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U dukkan -d dukkan"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgres://dukkan:dukkan@localhost:5432/dukkan
+      REDIS_URL: redis://localhost:6379
+      JWT_ACCESS_SECRET: ci-access-secret
+      JWT_REFRESH_SECRET: ci-refresh-secret
+      COOKIE_DOMAIN: localhost
+      COOKIE_SECURE: 'false'
+      S3_ENDPOINT: http://localhost:8333
+      S3_PUBLIC_URL: http://localhost:8333
+      S3_BUCKET: dukkan-media
+      S3_ACCESS_KEY: dukkan
+      S3_SECRET_KEY: dukkan
+      API_URL: http://localhost:4000
+      WEB_URL: http://localhost:3000
+      DEFAULT_LOCALE: ar
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.34.10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: cp .env.example .env
+
+      - run: pnpm --filter @dukkan/db migrate
+      - run: pnpm --filter @dukkan/db seed
+
+      - run: pnpm exec playwright install --with-deps chromium
+
+      - run: pnpm e2e
