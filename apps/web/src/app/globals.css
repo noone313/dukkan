@@ -1,0 +1,105 @@
+@import 'tailwindcss';
+@source '../../../../packages/ui/src/**/*.{ts,tsx}';
+@source '../**/*.{ts,tsx}';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --border: #e2e8f0;
+  --primary: #0d9488;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f5f9;
+  --secondary-foreground: #0f172a;
+  --muted-foreground: #64748b;
+  --danger: #e11d48;
+  --ring: #0d9488;
+}
+
+.dark {
+  --background: #0b1220;
+  --foreground: #e2e8f0;
+  --card: #111a2c;
+  --card-foreground: #e2e8f0;
+  --border: #1e293b;
+  --primary: #14b8a6;
+  --primary-foreground: #042f2e;
+  --secondary: #16213a;
+  --secondary-foreground: #e2e8f0;
+  --muted-foreground: #94a3b8;
+  --danger: #fb7185;
+  --ring: #14b8a6;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-danger: var(--danger);
+  --color-ring: var(--ring);
+  --font-sans: var(--font-app-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-app-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+.storefront {
+  font-family: var(--font-ar), var(--font-app-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+.storefront :where(h1, h2, h3, .font-display) {
+  font-family: var(--font-theme-display, var(--font-ar)), serif;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--primary) 25%, transparent);
+}
+
+.prose-store :where(h2) {
+  font-size: 1.35rem;
+  font-weight: 700;
+  margin: 1.2em 0 0.5em;
+}
+.prose-store :where(h3) {
+  font-size: 1.15rem;
+  font-weight: 600;
+  margin: 1em 0 0.4em;
+}
+.prose-store :where(p, ul, ol, blockquote) {
+  margin: 0.6em 0;
+  line-height: 1.8;
+}
+.prose-store :where(ul) {
+  list-style: disc;
+  padding-inline-start: 1.4em;
+}
+.prose-store :where(ol) {
+  list-style: decimal;
+  padding-inline-start: 1.4em;
+}
+.prose-store :where(a) {
+  color: var(--st-primary, var(--primary));
+  text-decoration: underline;
+}
+.prose-store :where(img) {
+  border-radius: 0.75rem;
+  margin: 1em auto;
+  max-width: 100%;
+}

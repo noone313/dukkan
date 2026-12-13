@@ -1,0 +1,58 @@
+import { NextResponse, type NextRequest } from 'next/server';
+
+const LOCALES = ['ar', 'en'] as const;
+const PUBLIC_FILES = /^\/(favicon\.ico|robots\.txt|sitemap\.xml|icon\.svg|manifest\.webmanifest)$/;
+
+function localeFromCookie(req: NextRequest): 'ar' | 'en' {
+  const value = req.cookies.get('NEXT_LOCALE')?.value;
+  return value === 'en' ? 'en' : 'ar';
+}
+
+export function middleware(req: NextRequest) {
+  const { pathname } = req.nextUrl;
+  if (pathname.startsWith('/_next') || pathname.startsWith('/api') || PUBLIC_FILES.test(pathname)) {
+    return NextResponse.next();
+  }
+
+  const host = (req.headers.get('host') ?? '').split(':')[0] ?? '';
+  const locale = localeFromCookie(req);
+  const sub = host.endsWith('.localhost') ? host.slice(0, -'.localhost'.length) : '';
+
+  // Live theme preview: pass appearance overrides from the query string to the
+  // storefront layout through a request header (layouts cannot read searchParams).
+  const previewHeaders = new Headers(req.headers);
+  if (req.nextUrl.searchParams.get('preview') === '1') {
+    const overrides: Record<string, string> = {};
+    for (const key of ['theme', 'color', 'fontAr', 'fontEn', 'annAr', 'annEn', 'hAr', 'hEn', 'hsAr', 'hsEn'] as const) {
+      const value = req.nextUrl.searchParams.get(key);
+      if (value) overrides[key] = value;
+    }
+    previewHeaders.set('x-store-preview', encodeURIComponent(JSON.stringify(overrides)));
+  }
+
+  if (sub && sub !== 'www') {
+    const url = req.nextUrl.clone();
+    const rest = pathname === '/' ? '' : pathname;
+    const alreadyLocale = /^\/(ar|en)(\/|$)/.test(rest);
+    url.pathname = alreadyLocale ? rest : `/${locale}/s/${sub}${rest}`;
+    return NextResponse.rewrite(url, { request: { headers: previewHeaders } });
+  }
+
+  if (/\/(ar|en)(\/|$)/.test(pathname) && req.nextUrl.searchParams.get('preview') === '1') {
+    return NextResponse.next({ request: { headers: previewHeaders } });
+  }
+
+  if (/^\/(ar|en)(\/|$)/.test(pathname)) return NextResponse.next();
+  if (pathname === '/' || pathname === '') {
+    const url = req.nextUrl.clone();
+    url.pathname = `/${locale}`;
+    return NextResponse.redirect(url);
+  }
+  const url = req.nextUrl.clone();
+  url.pathname = `/${locale}${pathname}`;
+  return NextResponse.redirect(url);
+}
+
+export const config = {
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|api).*)'],
+};

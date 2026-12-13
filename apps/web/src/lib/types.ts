@@ -1,0 +1,255 @@
+export interface PageMeta {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  hasNext: boolean;
+  hasPrev: boolean;
+}
+
+export interface Paged<T> {
+  items: T[];
+  meta: PageMeta;
+}
+
+export interface DashboardData {
+  days: number;
+  revenue: number;
+  orders: number;
+  customers: number;
+  conversion: number;
+  visits: number;
+  chart: { date: string; revenue: number; orders: number }[];
+  topProducts: { productId: string; nameAr: string; nameEn: string; qty: number; revenue: number }[];
+  recentOrders: OrderRow[];
+  lowStock: { id: string; nameAr: string; nameEn: string; stock: number; images: string[] }[];
+}
+
+export interface OrderRow {
+  id: string;
+  number: number;
+  email: string;
+  shippingName: string;
+  status: string;
+  paymentMethod?: string;
+  paymentStatus?: string;
+  total: string;
+  currency: string;
+  createdAt: string;
+  itemCount?: number;
+}
+
+export interface OrderDetailData {
+  order: {
+    id: string;
+    number: number;
+    email: string;
+    phone: string;
+    shippingName: string;
+    address: { city: string; street: string; notes?: string };
+    status: string;
+    paymentMethod: 'card' | 'cod';
+    paymentStatus: string;
+    subtotal: string;
+    discount: string;
+    shippingFee: string;
+    total: string;
+    currency: string;
+    couponCode: string | null;
+    notes: string | null;
+    createdAt: string;
+    updatedAt: string;
+  };
+  customer: { id: string; email: string; name: string; phone: string | null } | null;
+  items: {
+    id: string;
+    productId: string | null;
+    nameAr: string;
+    nameEn: string;
+    sku: string;
+    unitPrice: string;
+    qty: number;
+    total: string;
+  }[];
+  events: { id: string; type: string; message: string; actor: string; createdAt: string }[];
+  payments: { id: string; provider: string; status: string; amount: string; reference: string; createdAt: string }[];
+  shipments: { id: string; carrier: string; trackingNumber: string; status: string; createdAt: string }[];
+  nextStatuses: string[];
+}
+
+export interface ProductRow {
+  id: string;
+  slug: string;
+  nameAr: string;
+  nameEn: string;
+  sku: string;
+  price: string;
+  salePrice: string | null;
+  stock: number;
+  status: 'draft' | 'active' | 'archived';
+  isFeatured: boolean;
+  images: string[];
+  categoryId: string | null;
+  categoryNameAr?: string | null;
+  categoryNameEn?: string | null;
+  createdAt: string;
+}
+
+export interface VariantRow {
+  id?: string;
+  nameAr: string;
+  nameEn: string;
+  sku?: string | null;
+  price: string | number | null;
+  stock: number;
+}
+
+export interface ProductDetail extends ProductRow {
+  descriptionAr: string | null;
+  descriptionEn: string | null;
+  seoTitleAr: string | null;
+  seoTitleEn: string | null;
+  seoDescriptionAr: string | null;
+  seoDescriptionEn: string | null;
+  variants: VariantRow[];
+}
+
+export interface CategoryRow {
+  id: string;
+  parentId: string | null;
+  slug: string;
+  nameAr: string;
+  nameEn: string;
+  imageUrl: string | null;
+  sortOrder: number;
+  productCount?: number;
+}
+
+export interface CouponRow {
+  id: string;
+  code: string;
+  type: 'percent' | 'fixed';
+  value: string;
+  minSubtotal: string;
+  maxUses: number | null;
+  usedCount: number;
+  startsAt: string | null;
+  endsAt: string | null;
+  isActive: boolean;
+}
+
+export interface PageRow {
+  id: string;
+  slug: string;
+  titleAr: string;
+  titleEn: string;
+  bodyAr: string;
+  bodyEn: string;
+  isPublished: boolean;
+}
+
+export interface ShippingRow {
+  id: string;
+  nameAr: string;
+  nameEn: string;
+  fee: string;
+  isActive: boolean;
+  sortOrder: number;
+}
+
+export interface PaymentMethodRow {
+  id: string;
+  type: 'card' | 'cod';
+  nameAr: string;
+  nameEn: string;
+  isActive: boolean;
+}
+
+export interface StaffRow {
+  id: string;
+  userId: string;
+  email: string;
+  name: string;
+  role: 'merchant_owner' | 'merchant_staff';
+  createdAt: string;
+}
+
+export interface CustomerRow {
+  id: string;
+  email: string;
+  name: string;
+  phone: string | null;
+  hasAccount: boolean;
+  createdAt: string;
+  ordersCount: number;
+  totalSpent: string;
+}
+
+export interface StoreSettingsData {
+  store: {
+    id: string;
+    slug: string;
+    name: string;
+    currency: 'IQD' | 'USD';
+    defaultLocale: 'ar' | 'en';
+    contactEmail: string | null;
+    contactPhone: string | null;
+    domain: string | null;
+    status: 'pending' | 'active' | 'suspended';
+    plan: 'free' | 'pro';
+  };
+  settings: {
+    theme: 'minimal' | 'modern' | 'luxury' | 'fresh';
+    primaryColor: string;
+    fontAr: string;
+    fontEn: string;
+    logoUrl: string | null;
+    heroTitleAr: string | null;
+    heroTitleEn: string | null;
+    heroSubtitleAr: string | null;
+    heroSubtitleEn: string | null;
+    heroImageUrl: string | null;
+    announcementAr: string | null;
+    announcementEn: string | null;
+    sectionsOrder: string[];
+    webhookUrl: string | null;
+    metaTitleAr: string | null;
+    metaTitleEn: string | null;
+  };
+  plan: { id: string; label: string; maxProducts: number | null; maxStaff: number | null };
+  memberRole: string;
+  membersCount: number;
+}
+
+export interface CategoryNode extends CategoryRow {
+  children: CategoryNode[];
+}
+
+export interface ShopConfig {
+  store: {
+    id: string;
+    slug: string;
+    name: string;
+    currency: string;
+    defaultLocale: 'ar' | 'en';
+    logoUrl: string | null;
+    contactEmail: string | null;
+    contactPhone: string | null;
+    announcementAr: string | null;
+    announcementEn: string | null;
+    heroTitleAr: string | null;
+    heroTitleEn: string | null;
+    heroSubtitleAr: string | null;
+    heroSubtitleEn: string | null;
+    heroImageUrl: string | null;
+    theme: 'minimal' | 'modern' | 'luxury' | 'fresh';
+    primaryColor: string;
+    fontAr: string;
+    fontEn: string;
+    sectionsOrder: string[];
+  };
+  categories: CategoryNode[];
+  pages: { slug: string; titleAr: string; titleEn: string }[];
+  shippingMethods: { id: string; nameAr: string; nameEn: string; fee: string }[];
+  paymentMethods: { type: 'card' | 'cod'; nameAr: string; nameEn: string }[];
+}
