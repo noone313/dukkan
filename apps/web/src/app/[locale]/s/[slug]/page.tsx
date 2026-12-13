@@ -36,7 +36,9 @@ export default async function StoreHomePage({
   const config = await getStoreConfig(slug);
   if (!config) notFound();
 
-  const order = config.store.sectionsOrder.length > 0 ? config.store.sectionsOrder : DEFAULT_ORDER;
+  const order = (config.store.sectionsOrder.length > 0 ? config.store.sectionsOrder : DEFAULT_ORDER).filter(
+    (key) => !(config.store.hiddenSections ?? []).includes(key),
+  );
   const base = `/${locale}/s/${slug}`;
 
   const needsFeatured = order.includes('featured');

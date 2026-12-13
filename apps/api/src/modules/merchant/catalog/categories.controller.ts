@@ -27,7 +27,12 @@ const categorySchema = z.object({
   nameAr: z.string().min(1).max(80),
   nameEn: z.string().min(1).max(80),
   parentId: z.string().uuid().nullable().optional(),
-  imageUrl: z.string().url().max(500).nullable().optional(),
+  imageUrl: z
+    .string()
+    .max(500)
+    .refine((v) => /^(https?:\/\/|\/api\/files\/)/.test(v), 'INVALID_MEDIA_URL')
+    .nullable()
+    .optional(),
   sortOrder: z.number().int().min(0).max(999).optional(),
 });
 

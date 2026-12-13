@@ -68,6 +68,9 @@ export default async function StoreLayout({
       categories={config.categories}
       pages={pages}
       primaryColor={store.primaryColor}
+      accentColor={store.accentColor}
+      radiusStyle={store.radiusStyle}
+      motionLevel={store.motionLevel}
       fonts={{ ar: arVar, en: enVar }}
     >
       {children}

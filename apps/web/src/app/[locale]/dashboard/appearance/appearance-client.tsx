@@ -14,25 +14,33 @@ import {
   useToast,
 } from '@dukkan/ui';
 import { ArrowDown, ArrowUp, ImagePlus, RefreshCw, Trash2 } from 'lucide-react';
+import { THEMES } from '@dukkan/ui/themes';
+import type { ThemeDefinition } from '@dukkan/ui/themes';
 import { clientFetch } from '@/lib/api-client';
 import { useI18n } from '@/components/i18n-provider';
 import { errorMessage } from '@/lib/errors';
 import type { StoreSettingsData } from '@/lib/types';
 
 type Locale = 'ar' | 'en';
-type Theme = 'minimal' | 'modern' | 'luxury' | 'fresh';
-type FontId = 'cairo' | 'tajawal' | 'plex' | 'inter' | 'space' | 'playfair';
+type ThemeId = 'atelier' | 'meridian' | 'obsidian' | 'linen';
+type FontId =
+  | 'nunito'
+  | 'notoNaskh'
+  | 'amiri'
+  | 'alexandria'
+  | 'readex'
+  | 'cairo'
+  | 'tajawal'
+  | 'plex'
+  | 'cormorant'
+  | 'manrope'
+  | 'fraunces'
+  | 'playfair'
+  | 'space'
+  | 'inter'
+  | 'dmSans';
 
-const THEMES: Theme[] = ['minimal', 'modern', 'luxury', 'fresh'];
-const FONTS: FontId[] = ['cairo', 'tajawal', 'plex', 'inter', 'space', 'playfair'];
 const SECTIONS = ['hero', 'categories', 'featured', 'newArrivals'] as const;
-
-const THEME_SWATCHES: Record<Theme, string[]> = {
-  minimal: ['#f8fafc', '#e2e8f0', '#0f172a'],
-  modern: ['#6366f1', '#ec4899', '#f8fafc'],
-  luxury: ['#111114', '#c9a75a', '#f5f1e6'],
-  fresh: ['#22c55e', '#fbbf24', '#f0fdf4'],
-};
 
 const FONT_LABELS: Record<FontId, string> = {
   cairo: 'Cairo',
@@ -41,7 +49,30 @@ const FONT_LABELS: Record<FontId, string> = {
   inter: 'Inter',
   space: 'Space Grotesk',
   playfair: 'Playfair Display',
+  cormorant: 'Cormorant Garamond',
+  notoNaskh: 'Noto Naskh Arabic',
+  manrope: 'Manrope',
+  amiri: 'Amiri',
+  nunito: 'Nunito',
+  alexandria: 'Alexandria',
+  readex: 'Readex Pro',
+  dmSans: 'DM Sans',
+  fraunces: 'Fraunces',
 };
+
+const RADIUS_OPTIONS: { id: string; labelAr: string; labelEn: string; preview: string }[] = [
+  { id: 'sharp', labelAr: 'حاد', labelEn: 'Sharp', preview: 'rounded-[2px]' },
+  { id: 'soft', labelAr: 'ناعم', labelEn: 'Soft', preview: 'rounded-[10px]' },
+  { id: 'round', labelAr: 'دائري', labelEn: 'Round', preview: 'rounded-[18px]' },
+];
+
+const MOTION_OPTIONS = [
+  { id: 'full', labelAr: 'كامل', labelEn: 'Full' },
+  { id: 'reduced', labelAr: 'مخفّض', labelEn: 'Reduced' },
+  { id: 'off', labelAr: 'إيقاف', labelEn: 'Off' },
+];
+
+const THEME_ORDER: ThemeId[] = ['atelier', 'meridian', 'obsidian', 'linen'];
 
 export function AppearanceClient({
   locale,
@@ -61,8 +92,11 @@ export function AppearanceClient({
   const { toast } = useToast();
   const s = initial.settings;
 
-  const [theme, setTheme] = useState<Theme>(s.theme);
+  const [theme, setTheme] = useState<ThemeId>(s.theme as ThemeId);
   const [primaryColor, setPrimaryColor] = useState(s.primaryColor);
+  const [accentColor, setAccentColor] = useState(s.accentColor ?? '');
+  const [radiusStyle, setRadiusStyle] = useState<'sharp' | 'soft' | 'round'>(s.radiusStyle ?? 'soft');
+  const [motionLevel, setMotionLevel] = useState<'full' | 'reduced' | 'off'>(s.motionLevel ?? 'full');
   const [fontAr, setFontAr] = useState<FontId>(s.fontAr as FontId);
   const [fontEn, setFontEn] = useState<FontId>(s.fontEn as FontId);
   const [logoUrl, setLogoUrl] = useState(s.logoUrl ?? '');
@@ -75,27 +109,37 @@ export function AppearanceClient({
   });
   const [announcement, setAnnouncement] = useState({ ar: s.announcementAr ?? '', en: s.announcementEn ?? '' });
   const [order, setOrder] = useState<string[]>(s.sectionsOrder.length ? s.sectionsOrder : [...SECTIONS]);
+  const [hidden, setHidden] = useState<string[]>(s.hiddenSections ?? []);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState<string | null>(null);
   const [previewNonce, setPreviewNonce] = useState(0);
   const logoRef = useRef<HTMLInputElement>(null);
   const heroRef = useRef<HTMLInputElement>(null);
 
+  const activeTheme = THEMES[theme] ?? THEMES.atelier!;
+  const cards = THEME_ORDER.map((id) => ({ id, theme: THEMES[id] as ThemeDefinition }));
+
   const previewUrl = useMemo(() => {
     const params = new URLSearchParams({
       preview: '1',
       theme,
       color: primaryColor,
+      radius: radiusStyle,
+      motion: motionLevel,
       fontAr,
       fontEn,
+      hidden: hidden.join(','),
       v: String(previewNonce),
     });
+    if (accentColor) params.set('accent', accentColor);
     if (announcement.ar) params.set('annAr', announcement.ar);
     if (announcement.en) params.set('annEn', announcement.en);
     if (hero.titleAr) params.set('hAr', hero.titleAr);
     if (hero.titleEn) params.set('hEn', hero.titleEn);
+    if (hero.subtitleAr) params.set('hsAr', hero.subtitleAr);
+    if (hero.subtitleEn) params.set('hsEn', hero.subtitleEn);
     return `/${locale}/s/${storeSlug}?${params.toString()}`;
-  }, [locale, storeSlug, theme, primaryColor, fontAr, fontEn, announcement, hero, previewNonce]);
+  }, [locale, storeSlug, theme, primaryColor, accentColor, radiusStyle, motionLevel, fontAr, fontEn, hidden, announcement, hero, previewNonce]);
 
   const uploadTo = async (kind: 'logo' | 'hero', files: FileList | null) => {
     const file = files?.[0];
@@ -128,6 +172,19 @@ export function AppearanceClient({
     setOrder(next);
   };
 
+  const toggleHidden = (key: string) =>
+    setHidden((h) => (h.includes(key) ? h.filter((x) => x !== key) : [...h, key]));
+
+  const pickTheme = (id: ThemeId) => {
+    setTheme(id);
+    const next = THEMES[id];
+    if (!next) return;
+    setPrimaryColor(next.palette.primary[0]!);
+    setAccentColor(next.tokens.accent);
+    if (!next.fonts.ar.includes(fontAr)) setFontAr(next.fonts.ar[0] as FontId);
+    if (!next.fonts.en.includes(fontEn)) setFontEn(next.fonts.en[0] as FontId);
+  };
+
   const save = async () => {
     setBusy(true);
     try {
@@ -138,6 +195,9 @@ export function AppearanceClient({
           appearance: {
             theme,
             primaryColor,
+            accentColor: accentColor || null,
+            radiusStyle,
+            motionLevel,
             fontAr,
             fontEn,
             logoUrl: logoUrl || null,
@@ -149,6 +209,7 @@ export function AppearanceClient({
             announcementAr: announcement.ar || null,
             announcementEn: announcement.en || null,
             sectionsOrder: order,
+            hiddenSections: hidden,
           },
         },
       });
@@ -160,6 +221,8 @@ export function AppearanceClient({
       setBusy(false);
     }
   };
+
+  const arLabel = (ar: string, en: string) => (locale === 'ar' ? ar : en);
 
   return (
     <div className="space-y-4">
@@ -179,101 +242,182 @@ export function AppearanceClient({
         <div className="space-y-4 lg:col-span-3">
           <Card>
             <CardHeader>
-              <CardTitle>{t('dash.theme')}</CardTitle>
+              <CardTitle>{arLabel('الثيم', 'Theme')}</CardTitle>
             </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-2 gap-3">
-                {THEMES.map((th) => (
-                  <button
-                    key={th}
-                    type="button"
-                    disabled={!canEdit}
-                    onClick={() => setTheme(th)}
-                    className={`rounded-xl border p-3 text-start transition-colors ${
-                      theme === th ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'border-border hover:bg-secondary/40'
-                    }`}
-                  >
-                    <div className="mb-2 flex gap-1">
-                      {THEME_SWATCHES[th].map((c) => (
-                        <span key={c} className="size-5 rounded-full border border-black/10" style={{ backgroundColor: c }} />
-                      ))}
-                    </div>
-                    <p className="text-sm font-medium">{t(`dash.theme${th[0]!.toUpperCase()}${th.slice(1)}`)}</p>
-                  </button>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>{t('dash.primaryColor')}</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-wrap items-end gap-4">
-              <input
-                type="color"
-                value={primaryColor}
-                disabled={!canEdit}
-                onChange={(e) => setPrimaryColor(e.target.value)}
-                className="size-10 cursor-pointer rounded-md border border-border bg-transparent"
-                aria-label={t('dash.primaryColor')}
-              />
-              <Field label="#HEX" className="w-32">
-                <Input
-                  dir="ltr"
-                  value={primaryColor}
+            <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {cards.map(({ id, theme: def }) => (
+                <button
+                  key={id}
+                  type="button"
                   disabled={!canEdit}
-                  onChange={(e) => setPrimaryColor(e.target.value)}
-                  pattern="^#[0-9a-fA-F]{6}$"
-                />
-              </Field>
-              <div className="flex flex-wrap gap-1">
-                {['#0d9488', '#6366f1', '#e11d48', '#d97706', '#16a34a', '#0f172a', '#c9a75a'].map((c) => (
-                  <button
-                    key={c}
-                    type="button"
+                  onClick={() => pickTheme(id)}
+                  className={`rounded-xl border p-4 text-start transition-all ${
+                    theme === id ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'border-border hover:bg-secondary/40'
+                  }`}
+                >
+                  <div className="mb-3 flex items-center gap-1.5">
+                    <span className="size-6 rounded-full border border-black/10" style={{ backgroundColor: def.tokens.bg }} />
+                    <span className="size-6 rounded-full border border-black/10" style={{ backgroundColor: def.palette.primary[0] }} />
+                    <span className="size-6 rounded-full border border-black/10" style={{ backgroundColor: def.tokens.accent }} />
+                    <span className="ms-auto text-[10px] uppercase tracking-wide text-muted-foreground">{def.id}</span>
+                  </div>
+                  <p className="text-sm font-semibold">{def.name}</p>
+                  <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
+                    {locale === 'ar' ? def.tagline.ar : def.tagline.en}
+                  </p>
+                </button>
+              ))}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>{arLabel('ألوان الثيم', 'Theme colors')}</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-5">
+              <div>
+                <p className="mb-2 text-xs text-muted-foreground">{arLabel('اللون الأساسي', 'Primary')}</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  {activeTheme.palette.primary.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      disabled={!canEdit}
+                      onClick={() => setPrimaryColor(c)}
+                      className={`size-8 rounded-full border-2 ${primaryColor === c ? 'border-foreground' : 'border-transparent'}`}
+                      style={{ backgroundColor: c }}
+                      aria-label={c}
+                    />
+                  ))}
+                  <input
+                    type="color"
+                    value={primaryColor}
                     disabled={!canEdit}
-                    onClick={() => setPrimaryColor(c)}
-                    className="size-6 rounded-full border border-black/10"
-                    style={{ backgroundColor: c }}
-                    aria-label={c}
+                    onChange={(e) => setPrimaryColor(e.target.value)}
+                    className="size-8 cursor-pointer rounded-full border border-border bg-transparent"
+                    aria-label={arLabel('لون مخصص', 'Custom color')}
                   />
-                ))}
+                  <Input
+                    dir="ltr"
+                    value={primaryColor}
+                    disabled={!canEdit}
+                    onChange={(e) => setPrimaryColor(e.target.value)}
+                    className="w-28"
+                    pattern="^#[0-9a-fA-F]{6}$"
+                  />
+                </div>
               </div>
+              <div>
+                <p className="mb-2 text-xs text-muted-foreground">{arLabel('لون التمييز', 'Accent')}</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  {activeTheme.palette.accent.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      disabled={!canEdit}
+                      onClick={() => setAccentColor(c)}
+                      className={`size-8 rounded-full border-2 ${accentColor === c ? 'border-foreground' : 'border-transparent'}`}
+                      style={{ backgroundColor: c }}
+                      aria-label={c}
+                    />
+                  ))}
+                  <input
+                    type="color"
+                    value={accentColor || activeTheme.tokens.accent}
+                    disabled={!canEdit}
+                    onChange={(e) => setAccentColor(e.target.value)}
+                    className="size-8 cursor-pointer rounded-full border border-border bg-transparent"
+                    aria-label={arLabel('لون مخصص', 'Custom color')}
+                  />
+                  <Input
+                    dir="ltr"
+                    value={accentColor}
+                    placeholder={activeTheme.tokens.accent}
+                    disabled={!canEdit}
+                    onChange={(e) => setAccentColor(e.target.value)}
+                    className="w-28"
+                  />
+                </div>
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                {arLabel('نُصحّح تباين النص تلقائياً لتبقى القراءة مريحة ومطابقة لمعايير WCAG AA.', 'Text contrast is corrected automatically to keep WCAG AA readability.')}
+              </p>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>{t('dash.fontAr')} / {t('dash.fontEn')}</CardTitle>
-            </CardHeader>
-            <CardContent className="grid gap-4 sm:grid-cols-2">
-              <Field label={t('dash.fontAr')}>
-                <Select value={fontAr} disabled={!canEdit} onChange={(e) => setFontAr(e.target.value as FontId)}>
-                  {FONTS.map((f) => (
-                    <option key={f} value={f}>
-                      {FONT_LABELS[f]}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Field label={t('dash.fontEn')}>
-                <Select value={fontEn} disabled={!canEdit} onChange={(e) => setFontEn(e.target.value as FontId)}>
-                  {FONTS.map((f) => (
-                    <option key={f} value={f}>
-                      {FONT_LABELS[f]}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-            </CardContent>
-          </Card>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <CardTitle>{arLabel('الخطوط', 'Typography')}</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <Field label={t('dash.fontAr')}>
+                  <Select value={fontAr} disabled={!canEdit} onChange={(e) => setFontAr(e.target.value as FontId)}>
+                    {activeTheme.fonts.ar.map((f) => (
+                      <option key={f} value={f}>{FONT_LABELS[f as FontId] ?? f}</option>
+                    ))}
+                  </Select>
+                </Field>
+                <Field label={t('dash.fontEn')}>
+                  <Select value={fontEn} disabled={!canEdit} onChange={(e) => setFontEn(e.target.value as FontId)}>
+                    {activeTheme.fonts.en.map((f) => (
+                      <option key={f} value={f}>{FONT_LABELS[f as FontId] ?? f}</option>
+                    ))}
+                  </Select>
+                </Field>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>{arLabel('الحواف والحركة', 'Corners & motion')}</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <p className="mb-2 text-xs text-muted-foreground">{arLabel('استدارة الحواف', 'Corner style')}</p>
+                  <div className="flex gap-2">
+                    {RADIUS_OPTIONS.map((r) => (
+                      <button
+                        key={r.id}
+                        type="button"
+                        disabled={!canEdit}
+                        onClick={() => setRadiusStyle(r.id as 'sharp' | 'soft' | 'round')}
+                        className={`flex-1 border-2 border-border px-3 py-2 text-xs ${r.preview} ${
+                          radiusStyle === r.id ? 'border-primary bg-primary/5 font-medium text-primary' : ''
+                        }`}
+                      >
+                        {locale === 'ar' ? r.labelAr : r.labelEn}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <p className="mb-2 text-xs text-muted-foreground">{arLabel('مستوى الحركة', 'Motion level')}</p>
+                  <div className="flex gap-2">
+                    {MOTION_OPTIONS.map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        disabled={!canEdit}
+                        onClick={() => setMotionLevel(m.id as 'full' | 'reduced' | 'off')}
+                        className={`flex-1 rounded-md border px-3 py-2 text-xs ${
+                          motionLevel === m.id ? 'border-primary bg-primary/5 font-medium text-primary' : 'border-border'
+                        }`}
+                      >
+                        {locale === 'ar' ? m.labelAr : m.labelEn}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
 
           <Card>
             <CardHeader>
-              <CardTitle>{t('dash.logo')}</CardTitle>
+              <CardTitle>{arLabel('الشعار وصورة الغلاف', 'Logo & hero image')}</CardTitle>
             </CardHeader>
-            <CardContent className="flex flex-wrap items-center gap-3">
+            <CardContent className="flex flex-wrap items-center gap-4">
               {logoUrl ? (
                 <div className="relative size-16 overflow-hidden rounded-lg border border-border bg-secondary/40">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -297,23 +441,39 @@ export function AppearanceClient({
                   className="flex size-16 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-border text-[10px] text-muted-foreground hover:bg-secondary/40 disabled:opacity-50"
                 >
                   <ImagePlus className="size-4" />
-                  {uploading === 'logo' ? t('common.loading') : t('common.upload')}
+                  {uploading === 'logo' ? t('common.loading') : arLabel('شعار', 'Logo')}
                 </button>
               )}
-              <input
-                ref={logoRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => uploadTo('logo', e.target.files)}
-              />
-              <p className="text-xs text-muted-foreground">{t('dash.imageUploadHint')}</p>
+              <input ref={logoRef} type="file" accept="image/*" className="hidden" onChange={(e) => uploadTo('logo', e.target.files)} />
+
+              {heroImageUrl ? (
+                <div className="relative h-16 w-28 overflow-hidden rounded-lg border border-border bg-secondary/40">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={heroImageUrl} alt="" className="size-full object-cover" />
+                  {canEdit && (
+                    <button
+                      type="button"
+                      onClick={() => setHeroImageUrl('')}
+                      className="absolute end-0.5 top-0.5 grid size-5 place-items-center rounded-full bg-black/60 text-white"
+                      aria-label={t('common.delete')}
+                    >
+                      <Trash2 className="size-3" />
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <Button type="button" variant="outline" size="sm" disabled={!canEdit || uploading === 'hero'} loading={uploading === 'hero'} onClick={() => heroRef.current?.click()}>
+                  <ImagePlus className="size-3.5" /> {arLabel('صورة الغلاف', 'Hero image')}
+                </Button>
+              )}
+              <input ref={heroRef} type="file" accept="image/*" className="hidden" onChange={(e) => uploadTo('hero', e.target.files)} />
+              <p className="w-full text-xs text-muted-foreground">{t('dash.imageUploadHint')}</p>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle>{t('dash.hero')}</CardTitle>
+              <CardTitle>{arLabel('نصوص الواجهة', 'Storefront copy')}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
@@ -324,70 +484,18 @@ export function AppearanceClient({
                   <Input dir="ltr" disabled={!canEdit} value={hero.titleEn} onChange={(e) => setHero({ ...hero, titleEn: e.target.value })} />
                 </Field>
                 <Field label={t('dash.heroSubtitleAr')}>
-                  <Textarea
-                    dir="rtl"
-                    rows={2}
-                    disabled={!canEdit}
-                    value={hero.subtitleAr}
-                    onChange={(e) => setHero({ ...hero, subtitleAr: e.target.value })}
-                  />
+                  <Textarea dir="rtl" rows={2} disabled={!canEdit} value={hero.subtitleAr} onChange={(e) => setHero({ ...hero, subtitleAr: e.target.value })} />
                 </Field>
                 <Field label={t('dash.heroSubtitleEn')}>
-                  <Textarea
-                    dir="ltr"
-                    rows={2}
-                    disabled={!canEdit}
-                    value={hero.subtitleEn}
-                    onChange={(e) => setHero({ ...hero, subtitleEn: e.target.value })}
-                  />
+                  <Textarea dir="ltr" rows={2} disabled={!canEdit} value={hero.subtitleEn} onChange={(e) => setHero({ ...hero, subtitleEn: e.target.value })} />
+                </Field>
+                <Field label={t('dash.announcementAr')}>
+                  <Input dir="rtl" disabled={!canEdit} value={announcement.ar} onChange={(e) => setAnnouncement({ ...announcement, ar: e.target.value })} />
+                </Field>
+                <Field label={t('dash.announcementEn')}>
+                  <Input dir="ltr" disabled={!canEdit} value={announcement.en} onChange={(e) => setAnnouncement({ ...announcement, en: e.target.value })} />
                 </Field>
               </div>
-              <Field label={t('dash.heroImage')}>
-                <div className="flex flex-wrap items-center gap-2">
-                  {heroImageUrl && (
-                    <div className="relative h-20 w-32 overflow-hidden rounded-lg border border-border bg-secondary/40">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={heroImageUrl} alt="" className="size-full object-cover" />
-                      {canEdit && (
-                        <button
-                          type="button"
-                          onClick={() => setHeroImageUrl('')}
-                          className="absolute end-0.5 top-0.5 grid size-5 place-items-center rounded-full bg-black/60 text-white"
-                          aria-label={t('common.delete')}
-                        >
-                          <Trash2 className="size-3" />
-                        </button>
-                      )}
-                    </div>
-                  )}
-                  {canEdit && !heroImageUrl && (
-                    <Button type="button" variant="outline" size="sm" loading={uploading === 'hero'} onClick={() => heroRef.current?.click()}>
-                      <ImagePlus className="size-3.5" /> {t('common.upload')}
-                    </Button>
-                  )}
-                  <input
-                    ref={heroRef}
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) => uploadTo('hero', e.target.files)}
-                  />
-                </div>
-              </Field>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>{t('sf.announcementFallback')}</CardTitle>
-            </CardHeader>
-            <CardContent className="grid gap-4 sm:grid-cols-2">
-              <Field label={t('dash.announcementAr')}>
-                <Input dir="rtl" disabled={!canEdit} value={announcement.ar} onChange={(e) => setAnnouncement({ ...announcement, ar: e.target.value })} />
-              </Field>
-              <Field label={t('dash.announcementEn')}>
-                <Input dir="ltr" disabled={!canEdit} value={announcement.en} onChange={(e) => setAnnouncement({ ...announcement, en: e.target.value })} />
-              </Field>
             </CardContent>
           </Card>
 
@@ -396,25 +504,27 @@ export function AppearanceClient({
               <CardTitle>{t('dash.sectionsOrder')}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
-              {order.map((key, i) => (
-                <div key={key} className="flex items-center gap-2 rounded-lg border border-border px-3 py-2">
-                  <span className="text-xs text-muted-foreground">{i + 1}</span>
-                  <span className="flex-1 text-sm">{t(`dash.shopSections.${key}`)}</span>
-                  <Button type="button" variant="ghost" size="sm" disabled={!canEdit || i === 0} onClick={() => move(i, -1)} aria-label={t('dash.moveUp')}>
-                    <ArrowUp className="size-3.5" />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    disabled={!canEdit || i === order.length - 1}
-                    onClick={() => move(i, 1)}
-                    aria-label={t('dash.moveDown')}
-                  >
-                    <ArrowDown className="size-3.5" />
-                  </Button>
-                </div>
-              ))}
+              {order.map((key, i) => {
+                const isHidden = hidden.includes(key);
+                return (
+                  <div key={key} className="flex items-center gap-2 rounded-lg border border-border px-3 py-2">
+                    <input
+                      type="checkbox"
+                      checked={!isHidden}
+                      disabled={!canEdit}
+                      onChange={() => toggleHidden(key)}
+                      aria-label={arLabel('إظهار القسم', 'Show section')}
+                    />
+                    <span className="flex-1 text-sm">{t(`dash.shopSections.${key}`)}</span>
+                    <Button type="button" variant="ghost" size="sm" disabled={!canEdit || i === 0} onClick={() => move(i, -1)} aria-label={t('dash.moveUp')}>
+                      <ArrowUp className="size-3.5" />
+                    </Button>
+                    <Button type="button" variant="ghost" size="sm" disabled={!canEdit || i === order.length - 1} onClick={() => move(i, 1)} aria-label={t('dash.moveDown')}>
+                      <ArrowDown className="size-3.5" />
+                    </Button>
+                  </div>
+                );
+              })}
             </CardContent>
           </Card>
         </div>

@@ -7,6 +7,7 @@ const API_URL = process.env.API_URL ?? 'http://localhost:4000';
 const standalone = process.env.NEXT_STANDALONE === '1';
 
 const nextConfig: NextConfig = {
+  devIndicators: false,
   ...(standalone
     ? { output: 'standalone' as const, outputFileTracingRoot: join(process.cwd(), '../..') }
     : {}),
@@ -19,6 +20,7 @@ const nextConfig: NextConfig = {
       { protocol: 'http', hostname: 'localhost', port: '8333' },
       { protocol: 'https', hostname: 'picsum.photos' },
       { protocol: 'https', hostname: 'fastly.picsum.photos' },
+      { protocol: 'https', hostname: 'images.unsplash.com' },
     ],
   },
 };

@@ -199,8 +199,11 @@ export interface StoreSettingsData {
     plan: 'free' | 'pro';
   };
   settings: {
-    theme: 'minimal' | 'modern' | 'luxury' | 'fresh';
+    theme: 'atelier' | 'meridian' | 'obsidian' | 'linen';
     primaryColor: string;
+    accentColor: string | null;
+    radiusStyle: 'sharp' | 'soft' | 'round';
+    motionLevel: 'full' | 'reduced' | 'off';
     fontAr: string;
     fontEn: string;
     logoUrl: string | null;
@@ -212,6 +215,7 @@ export interface StoreSettingsData {
     announcementAr: string | null;
     announcementEn: string | null;
     sectionsOrder: string[];
+    hiddenSections: string[];
     webhookUrl: string | null;
     metaTitleAr: string | null;
     metaTitleEn: string | null;
@@ -242,11 +246,15 @@ export interface ShopConfig {
     heroSubtitleAr: string | null;
     heroSubtitleEn: string | null;
     heroImageUrl: string | null;
-    theme: 'minimal' | 'modern' | 'luxury' | 'fresh';
+    theme: 'atelier' | 'meridian' | 'obsidian' | 'linen';
     primaryColor: string;
+    accentColor: string | null;
+    radiusStyle: 'sharp' | 'soft' | 'round';
+    motionLevel: 'full' | 'reduced' | 'off';
     fontAr: string;
     fontEn: string;
     sectionsOrder: string[];
+    hiddenSections: string[];
   };
   categories: CategoryNode[];
   pages: { slug: string; titleAr: string; titleEn: string }[];

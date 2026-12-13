@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 const LOCALES = ['ar', 'en'] as const;
 const PUBLIC_FILES = /^\/(favicon\.ico|robots\.txt|sitemap\.xml|icon\.svg|manifest\.webmanifest)$/;
+const STATIC_ASSET = /\.(?:ico|png|jpe?g|webp|avif|gif|svg|css|js|txt|xml|webmanifest|woff2?)$/i;
 // Path-based tenancy is the default; subdomains are opt-in.
 const SUBDOMAINS_ENABLED = process.env.ENABLE_SUBDOMAINS === 'true';
 const PREVIEW_KEYS = [
@@ -28,7 +29,7 @@ function localeFromCookie(req: NextRequest): 'ar' | 'en' {
 
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
-  if (pathname.startsWith('/_next') || pathname.startsWith('/api') || PUBLIC_FILES.test(pathname)) {
+  if (pathname.startsWith('/_next') || pathname.startsWith('/api') || PUBLIC_FILES.test(pathname) || STATIC_ASSET.test(pathname)) {
     return NextResponse.next();
   }
 

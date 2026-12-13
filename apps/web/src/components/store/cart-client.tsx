@@ -159,40 +159,42 @@ export function CartClient({
                     {fmtMoney(item.unitPrice, currency, locale)}
                   </p>
                 </div>
-                <div
-                  className="inline-flex items-center rounded-[var(--st-radius)] border"
-                  style={{ borderColor: 'var(--st-border)' }}
-                >
+                <div className="flex w-full items-center justify-between gap-3 sm:ms-auto sm:w-auto sm:justify-end">
+                  <div
+                    className="inline-flex items-center rounded-[var(--st-radius)] border"
+                    style={{ borderColor: 'var(--st-border)' }}
+                  >
+                    <button
+                      type="button"
+                      disabled={busy || item.qty <= 1}
+                      onClick={() => void mutate(item.id, 'qty', item.qty - 1)}
+                      className="grid size-8 place-items-center disabled:opacity-40"
+                      aria-label="-"
+                    >
+                      <Minus className="size-3.5" />
+                    </button>
+                    <span className="w-8 text-center text-sm">{item.qty}</span>
+                    <button
+                      type="button"
+                      disabled={busy || item.qty >= Math.min(99, item.stock)}
+                      onClick={() => void mutate(item.id, 'qty', item.qty + 1)}
+                      className="grid size-8 place-items-center disabled:opacity-40"
+                      aria-label="+"
+                    >
+                      <Plus className="size-3.5" />
+                    </button>
+                  </div>
+                  <p className="text-sm font-medium">{fmtMoney(item.lineTotal, currency, locale)}</p>
                   <button
                     type="button"
-                    disabled={busy || item.qty <= 1}
-                    onClick={() => void mutate(item.id, 'qty', item.qty - 1)}
-                    className="grid size-8 place-items-center disabled:opacity-40"
-                    aria-label="-"
+                    disabled={busy}
+                    onClick={() => void mutate(item.id, 'remove')}
+                    className="grid size-8 place-items-center rounded-md text-red-600 hover:bg-red-50 disabled:opacity-40"
+                    aria-label={labels.remove}
                   >
-                    <Minus className="size-3.5" />
-                  </button>
-                  <span className="w-8 text-center text-sm">{item.qty}</span>
-                  <button
-                    type="button"
-                    disabled={busy || item.qty >= Math.min(99, item.stock)}
-                    onClick={() => void mutate(item.id, 'qty', item.qty + 1)}
-                    className="grid size-8 place-items-center disabled:opacity-40"
-                    aria-label="+"
-                  >
-                    <Plus className="size-3.5" />
+                    {busy ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
                   </button>
                 </div>
-                <p className="w-24 text-end text-sm font-medium">{fmtMoney(item.lineTotal, currency, locale)}</p>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void mutate(item.id, 'remove')}
-                  className="grid size-8 place-items-center rounded-md text-red-600 hover:bg-red-50 disabled:opacity-40"
-                  aria-label={labels.remove}
-                >
-                  {busy ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
-                </button>
               </li>
             );
           })}

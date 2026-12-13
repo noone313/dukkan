@@ -38,7 +38,15 @@ const productSchema = z.object({
   status: z.enum(['draft', 'active', 'archived']),
   isFeatured: z.boolean().optional(),
   categoryId: z.string().uuid().nullable().optional(),
-  images: z.array(z.string().url().max(500)).max(8).optional(),
+  images: z
+    .array(
+      z
+        .string()
+        .max(500)
+        .refine((v) => /^(https?:\/\/|\/api\/files\/)/.test(v), 'INVALID_MEDIA_URL'),
+    )
+    .max(8)
+    .optional(),
   seoTitleAr: z.string().max(160).optional(),
   seoTitleEn: z.string().max(160).optional(),
   seoDescriptionAr: z.string().max(300).optional(),

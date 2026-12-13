@@ -204,10 +204,28 @@ export function CheckoutClient({
 
   return (
     <form onSubmit={placeOrder} className="mx-auto max-w-6xl px-4 py-10">
-      <h1 className="text-2xl font-semibold tracking-tight">{t('sf.checkout')}</h1>
+      <h1 className="text-2xl font-semibold tracking-tight" style={{ fontFamily: 'var(--st-font-display, inherit)' }}>
+        {t('sf.checkout')}
+      </h1>
+      <ol className="mt-3 flex items-center gap-2 text-[11px]" style={{ color: 'var(--st-muted)' }}>
+        <li className="inline-flex items-center gap-1.5">
+          <span className="grid size-5 place-items-center rounded-full" style={{ backgroundColor: 'var(--st-primary)', color: 'var(--st-primary-fg)' }}>✓</span>
+          {locale === 'ar' ? 'السلة' : 'Cart'}
+        </li>
+        <li aria-hidden>—</li>
+        <li className="inline-flex items-center gap-1.5 font-medium" style={{ color: 'var(--st-fg)' }}>
+          <span className="grid size-5 place-items-center rounded-full border" style={{ borderColor: 'var(--st-primary)', color: 'var(--st-primary)' }}>2</span>
+          {locale === 'ar' ? 'الدفع' : 'Payment'}
+        </li>
+        <li aria-hidden>—</li>
+        <li className="inline-flex items-center gap-1.5">
+          <span className="grid size-5 place-items-center rounded-full border" style={{ borderColor: 'var(--st-border)' }}>3</span>
+          {locale === 'ar' ? 'التأكيد' : 'Confirmation'}
+        </li>
+      </ol>
 
       <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_360px]">
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <section
             className="rounded-[var(--st-radius)] border p-5"
             style={{ borderColor: 'var(--st-border)', backgroundColor: 'var(--st-card)' }}
@@ -424,7 +442,7 @@ export function CheckoutClient({
           </section>
         </div>
 
-        <aside className="h-fit space-y-4 lg:sticky lg:top-6">
+        <aside className="h-fit min-w-0 space-y-4 lg:sticky lg:top-6">
           <div
             className="rounded-[var(--st-radius)] border p-5"
             style={{ borderColor: 'var(--st-border)', backgroundColor: 'var(--st-card)' }}

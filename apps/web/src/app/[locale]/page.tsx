@@ -4,8 +4,10 @@ import { ArrowLeft, ArrowRight, Store } from 'lucide-react';
 import { isLocale } from '@/lib/format';
 
 const DEMOS = [
-  { slug: 'aura', nameAr: 'أورا · عطور', nameEn: 'Aura · Perfumes', noteAr: 'متجر عطور فاخر', noteEn: 'Luxury perfumery' },
-  { slug: 'sahara', nameAr: 'صحارى · المنزل', nameEn: 'Sahara · Home', noteAr: 'أثاث وديكور', noteEn: 'Furniture & decor' },
+  { slug: 'aura', nameAr: 'أورا · عطور', nameEn: 'Aura · Perfumes', noteAr: 'ثيم Atelier — بوتيك تحريري', noteEn: 'Atelier — editorial boutique' },
+  { slug: 'sahara', nameAr: 'صحارى · المنزل', nameEn: 'Sahara · Home', noteAr: 'ثيم Linen — حياة طبيعية', noteEn: 'Linen — soft natural lifestyle' },
+  { slug: 'maison', nameAr: 'ميزون نوار · جلود', nameEn: 'Maison Noir · Leather', noteAr: 'ثيم Obsidian — فخامة داكنة', noteEn: 'Obsidian — dark luxury' },
+  { slug: 'noor', nameAr: 'نور · كتب', nameEn: 'Noor · Books', noteAr: 'ثيم Meridian — بانتظار الموافقة', noteEn: 'Meridian — pending approval' },
 ];
 
 export default async function LandingPage({ params }: { params: Promise<{ locale: string }> }) {
@@ -67,7 +69,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
           <h2 className="mb-6 text-center text-lg font-semibold text-slate-900">
             {ar ? 'متاجر تجريبية جاهزة' : 'Demo stores'}
           </h2>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {DEMOS.map((demo) => (
               <Link
                 key={demo.slug}
