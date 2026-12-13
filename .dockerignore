@@ -1,0 +1,14 @@
+.git
+**/node_modules
+**/.pnpm-store
+**/.next
+**/.turbo
+**/dist
+**/coverage
+**/test-results
+**/playwright-report
+**/tsconfig.tsbuildinfo
+.env
+.env.local
+.env.production
+*.log

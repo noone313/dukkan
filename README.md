@@ -71,7 +71,7 @@ Seed contains 3 stores, 20+ bilingual products, categories, pages, coupons (`WEL
 | `pnpm build` | Production build of all packages (Next standalone output) |
 | `pnpm lint` / `pnpm typecheck` | ESLint (Next core-web-vitals) / TypeScript strict |
 | `pnpm test` | Vitest unit suites (config, api utils) |
-| `pnpm e2e` | Playwright e2e (starts servers automatically) |
+| `pnpm e2e` | Playwright e2e (starts servers automatically; `PW_CHANNEL=chrome` reuses the installed browser instead of downloading Chromium) |
 | `pnpm db:generate` / `db:migrate` / `db:seed` | Drizzle schema → SQL, apply, reseed |
 | `node scripts/e2e-smoke.mjs` | API-level smoke run of the full flow against running servers |
 

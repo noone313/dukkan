@@ -11,6 +11,8 @@ export default defineConfig({
     baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:3000',
     trace: 'on-first-retry',
     locale: 'ar-IQ',
+    // Locally we reuse the installed browser (no download); CI installs Chromium.
+    ...(process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL as 'chrome' } : {}),
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: [

@@ -7,15 +7,8 @@ WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 
 FROM base AS build
-COPY pnpm-lock.yaml pnpm-workspace.yaml package.json turbo.json tsconfig.base.json ./
-COPY apps/api/package.json apps/api/
-COPY packages/config/package.json packages/config/
-COPY packages/db/package.json packages/db/
-COPY packages/i18n/package.json packages/i18n/
-COPY packages/ui/package.json packages/ui/
+COPY . .
 RUN pnpm install --frozen-lockfile
-COPY packages packages
-COPY apps/api apps/api
 RUN pnpm --filter "@dukkan/api..." build
 
 # Keep the full workspace (dev deps included) for one-shot migration jobs:

@@ -8,15 +8,8 @@ ENV NEXT_TELEMETRY_DISABLED=1
 
 FROM base AS build
 ENV NEXT_STANDALONE=1
-COPY pnpm-lock.yaml pnpm-workspace.yaml package.json turbo.json tsconfig.base.json ./
-COPY apps/web/package.json apps/web/
-COPY packages/config/package.json packages/config/
-COPY packages/db/package.json packages/db/
-COPY packages/i18n/package.json packages/i18n/
-COPY packages/ui/package.json packages/ui/
+COPY . .
 RUN pnpm install --frozen-lockfile
-COPY packages packages
-COPY apps/web apps/web
 # API_URL only matters at runtime for the /api rewrite; the build needs no DB.
 RUN pnpm --filter "@dukkan/web..." build
 
