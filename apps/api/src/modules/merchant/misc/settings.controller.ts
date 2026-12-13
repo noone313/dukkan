@@ -1,0 +1,122 @@
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  ForbiddenException,
+  Get,
+  Inject,
+  Patch,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import { eq } from 'drizzle-orm';
+import { z } from 'zod';
+import { storeMembers, storeSettings, stores } from '@dukkan/db';
+import { PLANS } from '@dukkan/config';
+import { DB, type DbHandle } from '../../../core/db.module';
+import { CacheService } from '../../../core/cache.service';
+import { AuditService } from '../../../core/audit.service';
+import { JwtAuthGuard, StoreAccessGuard } from '../../../common/guards';
+import type { ApiRequest } from '../../../common/types';
+import { ZodPipe } from '../../../common/zod.pipe';
+import { isOwner } from '../../../common/utils';
+
+const settingsSchema = z.object({
+  store: z
+    .object({
+      name: z.string().min(2).max(80).optional(),
+      contactEmail: z.string().email().max(160).nullable().optional(),
+      contactPhone: z.string().max(40).nullable().optional(),
+      domain: z.string().max(160).nullable().optional(),
+      currency: z.enum(['IQD', 'USD']).optional(),
+      defaultLocale: z.enum(['ar', 'en']).optional(),
+    })
+    .optional(),
+  appearance: z
+    .object({
+      theme: z.enum(['minimal', 'modern', 'luxury', 'fresh']).optional(),
+      primaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+      fontAr: z.enum(['cairo', 'tajawal', 'plex', 'inter', 'space', 'playfair']).optional(),
+      fontEn: z.enum(['cairo', 'tajawal', 'plex', 'inter', 'space', 'playfair']).optional(),
+      logoUrl: z.string().url().max(500).nullable().optional(),
+      heroTitleAr: z.string().max(200).nullable().optional(),
+      heroTitleEn: z.string().max(200).nullable().optional(),
+      heroSubtitleAr: z.string().max(400).nullable().optional(),
+      heroSubtitleEn: z.string().max(400).nullable().optional(),
+      heroImageUrl: z.string().url().max(500).nullable().optional(),
+      announcementAr: z.string().max(200).nullable().optional(),
+      announcementEn: z.string().max(200).nullable().optional(),
+      sectionsOrder: z
+        .array(z.enum(['hero', 'categories', 'featured', 'newArrivals']))
+        .max(4)
+        .optional()
+        .refine((v) => !v || new Set(v).size === v.length, 'DUPLICATE_SECTIONS'),
+      webhookUrl: z.union([z.string().url().max(500), z.literal('')]).nullable().optional(),
+      metaTitleAr: z.string().max(200).nullable().optional(),
+      metaTitleEn: z.string().max(200).nullable().optional(),
+    })
+    .optional(),
+});
+
+@ApiTags('merchant-settings')
+@UseGuards(JwtAuthGuard, StoreAccessGuard)
+@Controller('merchant/settings')
+export class SettingsController {
+  constructor(
+    @Inject(DB) private readonly handle: DbHandle,
+    private readonly cache: CacheService,
+    private readonly audit: AuditService,
+  ) {}
+
+  @Get()
+  async get(@Req() req: ApiRequest) {
+    const [row] = await this.handle.db
+      .select({ store: stores, settings: storeSettings })
+      .from(stores)
+      .innerJoin(storeSettings, eq(storeSettings.storeId, stores.id))
+      .where(eq(stores.id, req.storeId!))
+      .limit(1);
+    if (!row) throw new BadRequestException('STORE_NOT_FOUND');
+    const members = await this.handle.db
+      .select()
+      .from(storeMembers)
+      .where(eq(storeMembers.storeId, req.storeId!));
+    return {
+      store: row.store,
+      settings: row.settings,
+      plan: { id: row.store.plan, ...PLANS[row.store.plan] },
+      memberRole: req.memberRole,
+      membersCount: members.length,
+    };
+  }
+
+  @Patch()
+  async update(@Req() req: ApiRequest, @Body(new ZodPipe(settingsSchema)) body: z.infer<typeof settingsSchema>) {
+    if (!isOwner(req.memberRole)) throw new ForbiddenException('OWNER_ONLY');
+    if (body.store) {
+      const patch = Object.fromEntries(Object.entries(body.store).filter(([, v]) => v !== undefined));
+      if (Object.keys(patch).length) {
+        await this.handle.db.update(stores).set({ ...patch, updatedAt: new Date() }).where(eq(stores.id, req.storeId!));
+      }
+    }
+    if (body.appearance) {
+      const patch = Object.fromEntries(Object.entries(body.appearance).filter(([, v]) => v !== undefined));
+      if (Object.keys(patch).length) {
+        await this.handle.db
+          .update(storeSettings)
+          .set({ ...patch, updatedAt: new Date() })
+          .where(eq(storeSettings.storeId, req.storeId!));
+      }
+    }
+    await this.cache.invalidate(req.storeId!);
+    void this.audit.log({
+      storeId: req.storeId!,
+      actorEmail: req.user!.email,
+      action: 'store.settings_updated',
+      entity: 'store',
+      entityId: req.storeId!,
+    });
+    return this.get(req);
+  }
+}

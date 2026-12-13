@@ -1,0 +1,58 @@
+name: dukkan
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: dukkan-postgres
+    environment:
+      POSTGRES_USER: dukkan
+      POSTGRES_PASSWORD: dukkan
+      POSTGRES_DB: dukkan
+    ports:
+      - '5433:5432'
+    volumes:
+      - dukkan-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U dukkan -d dukkan']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    container_name: dukkan-redis
+    ports:
+      - '6379:6379'
+    volumes:
+      - dukkan-redis:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: dukkan-mailpit
+    ports:
+      - '1025:1025'
+      - '8025:8025'
+
+  # MinIO stopped publishing free images; SeaweedFS is used instead.
+  # It is fully S3-compatible and exposes a public-read anonymous identity
+  # for the media bucket (local development convenience).
+  seaweedfs:
+    image: chrislusf/seaweedfs:latest
+    container_name: dukkan-s3
+    command: server -dir=/data -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json
+    ports:
+      - '8333:8333'
+      - '9333:9333'
+    volumes:
+      - dukkan-seaweed:/data
+      - ./docker/seaweedfs-s3.json:/etc/seaweedfs/s3.json:ro
+
+volumes:
+  dukkan-pg:
+  dukkan-redis:
+  dukkan-seaweed:

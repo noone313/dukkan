@@ -1,0 +1,300 @@
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { and, eq, gte, sql } from 'drizzle-orm';
+import {
+  cartItems,
+  carts,
+  coupons,
+  customers,
+  orderEvents,
+  orderItems,
+  orders,
+  paymentMethods,
+  payments,
+  productVariants,
+  products,
+  shippingMethods,
+  stores,
+} from '@dukkan/db';
+import { calculateTotals, validateCoupon } from '@dukkan/config';
+import { DB, type DbHandle } from '../../core/db.module';
+import { CacheService } from '../../core/cache.service';
+import { QueueService } from '../../core/queue.service';
+import { AuditService } from '../../core/audit.service';
+import { CartService } from '../cart/cart.service';
+import { StorefrontService } from '../storefront/storefront.service';
+import { money } from '../../common/utils';
+import { MockCardProvider, CodProvider } from './payment.provider';
+
+export interface CheckoutInput {
+  email: string;
+  name: string;
+  phone: string;
+  city: string;
+  street: string;
+  notes?: string;
+  shippingMethodId: string;
+  paymentMethod: 'card' | 'cod';
+  couponCode?: string;
+  card?: { number: string; expiry: string; cvc: string };
+}
+
+@Injectable()
+export class CheckoutService {
+  private card = new MockCardProvider();
+  private cod = new CodProvider();
+
+  constructor(
+    @Inject(DB) private readonly handle: DbHandle,
+    private readonly storefront: StorefrontService,
+    private readonly cart: CartService,
+    private readonly cache: CacheService,
+    private readonly queue: QueueService,
+    private readonly audit: AuditService,
+    private readonly config: ConfigService,
+  ) {}
+
+  private get db() {
+    return this.handle.db;
+  }
+
+  async checkout(slug: string, cartToken: string | undefined, input: CheckoutInput) {
+    const { store } = await this.storefront.requireStore(slug);
+
+    const cartRow = await this.cart.findCart(store.id, cartToken);
+    if (!cartRow) throw new BadRequestException('CART_EMPTY');
+    const cartView = await this.cart.view(cartRow.id);
+    if (!cartView.items.length) throw new BadRequestException('CART_EMPTY');
+
+    const [method] = await this.db
+      .select()
+      .from(shippingMethods)
+      .where(and(eq(shippingMethods.id, input.shippingMethodId), eq(shippingMethods.storeId, store.id), eq(shippingMethods.isActive, true)))
+      .limit(1);
+    if (!method) throw new BadRequestException('SHIPPING_METHOD_INVALID');
+
+    const [pm] = await this.db
+      .select()
+      .from(paymentMethods)
+      .where(and(eq(paymentMethods.storeId, store.id), eq(paymentMethods.type, input.paymentMethod), eq(paymentMethods.isActive, true)))
+      .limit(1);
+    if (!pm) throw new BadRequestException('PAYMENT_METHOD_INVALID');
+
+    if (input.paymentMethod === 'card' && !input.card) {
+      throw new BadRequestException('CARD_REQUIRED');
+    }
+
+    let coupon: { type: 'percent' | 'fixed'; value: number; code: string; id: string } | null = null;
+    if (input.couponCode?.trim()) {
+      const [row] = await this.db
+        .select()
+        .from(coupons)
+        .where(and(eq(coupons.storeId, store.id), eq(coupons.code, input.couponCode.toUpperCase().trim())))
+        .limit(1);
+      if (!row) throw new BadRequestException('COUPON_INVALID');
+      const check = validateCoupon(
+        { ...row, value: Number(row.value), minSubtotal: Number(row.minSubtotal) },
+        cartView.subtotal,
+      );
+      if (!check.ok) throw new BadRequestException(check.error);
+      coupon = { type: row.type, value: Number(row.value), code: row.code, id: row.id };
+    }
+
+    const totals = calculateTotals(
+      cartView.items.map((i) => ({ price: i.unitPrice, qty: i.qty })),
+      coupon,
+      Number(method.fee),
+    );
+
+    const isCard = input.paymentMethod === 'card';
+    let paymentRef = '';
+    if (isCard) {
+      const result = await this.card.charge({
+        amount: totals.total,
+        currency: store.currency,
+        card: input.card,
+        reference: `order-${Date.now()}`,
+      });
+      if (result.status === 'failed') throw new BadRequestException(result.error ?? 'PAYMENT_FAILED');
+      paymentRef = result.reference;
+    } else {
+      const result = await this.cod.charge({ amount: totals.total, currency: store.currency, reference: `order-${Date.now()}` });
+      paymentRef = result.reference;
+    }
+
+    const orderId = await this.db.transaction(async (tx) => {
+      let customerId: string | null = null;
+      const [existingCustomer] = await tx
+        .select()
+        .from(customers)
+        .where(and(eq(customers.storeId, store.id), eq(customers.email, input.email.toLowerCase().trim())))
+        .limit(1);
+      if (existingCustomer) {
+        customerId = existingCustomer.id;
+      } else {
+        const [created] = await tx
+          .insert(customers)
+          .values({
+            storeId: store.id,
+            email: input.email.toLowerCase().trim(),
+            name: input.name.trim(),
+            phone: input.phone,
+          })
+          .returning({ id: customers.id });
+        customerId = created!.id;
+      }
+
+      const [last] = await tx
+        .select({ max: sql<number>`coalesce(max(${orders.number}), 1000)` })
+        .from(orders)
+        .where(eq(orders.storeId, store.id));
+      const number = Number(last?.max ?? 1000) + 1;
+
+      const status = isCard ? 'paid' : 'pending';
+      const [order] = await tx
+        .insert(orders)
+        .values({
+          storeId: store.id,
+          number,
+          customerId,
+          email: input.email.toLowerCase().trim(),
+          phone: input.phone,
+          shippingName: input.name.trim(),
+          address: { city: input.city, street: input.street, notes: input.notes },
+          status,
+          paymentMethod: input.paymentMethod,
+          paymentStatus: isCard ? 'paid' : 'pending',
+          subtotal: money(totals.subtotal),
+          discount: money(totals.discount),
+          shippingFee: money(totals.shipping),
+          total: money(totals.total),
+          currency: store.currency,
+          couponCode: coupon?.code ?? null,
+          notes: input.notes ?? null,
+        })
+        .returning({ id: orders.id });
+      if (!order) throw new BadRequestException('ORDER_CREATE_FAILED');
+
+      for (const item of cartView.items) {
+        await tx.insert(orderItems).values({
+          orderId: order.id,
+          productId: item.productId,
+          variantId: item.variantId,
+          nameAr: item.nameAr,
+          nameEn: item.nameEn,
+          sku: '',
+          unitPrice: money(item.unitPrice),
+          qty: item.qty,
+          total: money(item.lineTotal),
+        });
+
+        const updated = await tx
+          .update(products)
+          .set({ stock: sql`${products.stock} - ${item.qty}`, updatedAt: new Date() })
+          .where(and(eq(products.id, item.productId), gte(products.stock, item.qty)))
+          .returning({ id: products.id });
+        if (!updated.length) throw new BadRequestException('OUT_OF_STOCK');
+
+        if (item.variantId) {
+          const v = await tx
+            .update(productVariants)
+            .set({ stock: sql`${productVariants.stock} - ${item.qty}` })
+            .where(and(eq(productVariants.id, item.variantId), gte(productVariants.stock, item.qty)))
+            .returning({ id: productVariants.id });
+          if (!v.length) throw new BadRequestException('OUT_OF_STOCK');
+        }
+      }
+
+      await tx.insert(orderEvents).values({
+        orderId: order.id,
+        type: status,
+        message: `status:${status}`,
+        actor: 'customer',
+      });
+      if (isCard) {
+        await tx.insert(orderEvents).values({
+          orderId: order.id,
+          type: 'paid',
+          message: 'payment captured',
+          actor: 'system',
+        });
+      }
+
+      await tx.insert(payments).values({
+        orderId: order.id,
+        provider: isCard ? 'mock_card' : 'cod',
+        status: isCard ? 'captured' : 'pending',
+        amount: money(totals.total),
+        reference: paymentRef,
+      });
+
+      if (coupon) {
+        await tx
+          .update(coupons)
+          .set({ usedCount: sql`${coupons.usedCount} + 1` })
+          .where(eq(coupons.id, coupon.id));
+      }
+
+      await tx.delete(cartItems).where(eq(cartItems.cartId, cartRow.id));
+      await tx.delete(carts).where(eq(carts.id, cartRow.id));
+
+      return order!.id;
+    });
+
+    await this.cache.invalidate(store.id);
+
+    const [created] = await this.db
+      .select({ number: orders.number })
+      .from(orders)
+      .where(eq(orders.id, orderId))
+      .limit(1);
+    const orderNumber = created?.number ?? 0;
+
+    const emailPayload = {
+      storeName: store.name,
+      storeSlug: store.slug,
+      currency: store.currency,
+      orderNumber,
+      customerName: input.name,
+      email: input.email,
+      subtotal: money(totals.subtotal),
+      discount: money(totals.discount),
+      shippingFee: money(totals.shipping),
+      total: money(totals.total),
+      status: isCard ? 'paid' : 'pending',
+      items: cartView.items.map((i) => ({ nameAr: i.nameAr, nameEn: i.nameEn, qty: i.qty, total: money(i.lineTotal) })),
+      webUrl: `${this.config.get('WEB_URL') ?? 'http://localhost:3000'}/ar/s/${store.slug}`,
+    };
+    void this.queue.enqueueOrderEmail({
+      type: 'order-confirmation',
+      to: input.email,
+      payload: emailPayload,
+    });
+    void this.queue.enqueueWebhook({
+      storeId: store.id,
+      event: 'order.created',
+      data: { orderId, number: orderNumber, total: totals.total, currency: store.currency, email: input.email },
+    });
+    if (isCard) {
+      void this.queue.enqueueWebhook({
+        storeId: store.id,
+        event: 'order.paid',
+        data: { orderId, total: totals.total, currency: store.currency, method: 'card' },
+      });
+    }
+    void this.audit.log({
+      storeId: store.id,
+      actorEmail: input.email,
+      action: 'order.created',
+      entity: 'order',
+      entityId: orderId,
+      meta: { total: totals.total, paymentMethod: input.paymentMethod },
+    });
+
+    return { orderId, orderNumber, email: input.email };
+  }
+}
