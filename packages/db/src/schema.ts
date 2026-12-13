@@ -83,9 +83,12 @@ export const storeSettings = pgTable('store_settings', {
   storeId: uuid('store_id')
     .primaryKey()
     .references(() => stores.id, { onDelete: 'cascade' }),
-  theme: text('theme').notNull().default('minimal'),
-  primaryColor: text('primary_color').notNull().default('#0d9488'),
-  fontAr: text('font_ar').notNull().default('cairo'),
+  theme: text('theme').notNull().default('atelier'),
+  primaryColor: text('primary_color').notNull().default('#2f4f43'),
+  accentColor: text('accent_color'),
+  radiusStyle: text('radius_style').notNull().default('soft'),
+  motionLevel: text('motion_level').notNull().default('full'),
+  fontAr: text('font_ar').notNull().default('notoNaskh'),
   fontEn: text('font_en').notNull().default('inter'),
   logoUrl: text('logo_url'),
   heroTitleAr: text('hero_title_ar'),
@@ -99,6 +102,10 @@ export const storeSettings = pgTable('store_settings', {
     .$type<string[]>()
     .notNull()
     .default(['hero', 'categories', 'featured', 'newArrivals']),
+  hiddenSections: jsonb('hidden_sections')
+    .$type<string[]>()
+    .notNull()
+    .default([]),
   webhookUrl: text('webhook_url'),
   metaTitleAr: text('meta_title_ar'),
   metaTitleEn: text('meta_title_en'),
@@ -476,8 +483,21 @@ export const auditLog = pgTable(
   (t) => [index('audit_store_idx').on(t.storeId), index('audit_created_idx').on(t.createdAt)],
 );
 
-export const apiKeys = pgTable(
-  'api_keys',
+export const emailLog = pgTable(
+  'email_log',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    to: text('to').notNull(),
+    subject: text('subject').notNull(),
+    html: text('html').notNull().default(''),
+    status: text('status').notNull().default('logged'),
+    error: text('error'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('email_log_created_idx').on(t.createdAt)],
+);
+
+export const apiKeys = pgTable(  'api_keys',
   {
     id: uuid('id').primaryKey().defaultRandom(),
     storeId: uuid('store_id')

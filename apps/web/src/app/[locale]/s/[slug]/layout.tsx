@@ -5,6 +5,7 @@ import type { Locale } from '@dukkan/i18n';
 import { isLocale } from '@/lib/format';
 import { FONT_VAR, getStoreConfig } from '@/lib/storefront';
 import { createTranslator } from '@/lib/i18n';
+import { storeCanonical } from '@/lib/urls';
 import { StoreChrome } from '@/components/store/store-chrome';
 
 export async function generateMetadata({
@@ -22,6 +23,7 @@ export async function generateMetadata({
   return {
     title: { default: config.store.name, template: `%s · ${config.store.name}` },
     description,
+    alternates: { canonical: await storeCanonical(locale, slug) },
     openGraph: { title: config.store.name, description, images: config.store.logoUrl ? [config.store.logoUrl] : [] },
   };
 }

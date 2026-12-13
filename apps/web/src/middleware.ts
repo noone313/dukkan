@@ -2,6 +2,24 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 const LOCALES = ['ar', 'en'] as const;
 const PUBLIC_FILES = /^\/(favicon\.ico|robots\.txt|sitemap\.xml|icon\.svg|manifest\.webmanifest)$/;
+// Path-based tenancy is the default; subdomains are opt-in.
+const SUBDOMAINS_ENABLED = process.env.ENABLE_SUBDOMAINS === 'true';
+const PREVIEW_KEYS = [
+  'theme',
+  'color',
+  'accent',
+  'radius',
+  'motion',
+  'hidden',
+  'fontAr',
+  'fontEn',
+  'annAr',
+  'annEn',
+  'hAr',
+  'hEn',
+  'hsAr',
+  'hsEn',
+] as const;
 
 function localeFromCookie(req: NextRequest): 'ar' | 'en' {
   const value = req.cookies.get('NEXT_LOCALE')?.value;
@@ -23,14 +41,14 @@ export function middleware(req: NextRequest) {
   const previewHeaders = new Headers(req.headers);
   if (req.nextUrl.searchParams.get('preview') === '1') {
     const overrides: Record<string, string> = {};
-    for (const key of ['theme', 'color', 'fontAr', 'fontEn', 'annAr', 'annEn', 'hAr', 'hEn', 'hsAr', 'hsEn'] as const) {
+    for (const key of PREVIEW_KEYS) {
       const value = req.nextUrl.searchParams.get(key);
       if (value) overrides[key] = value;
     }
     previewHeaders.set('x-store-preview', encodeURIComponent(JSON.stringify(overrides)));
   }
 
-  if (sub && sub !== 'www') {
+  if (SUBDOMAINS_ENABLED && sub && sub !== 'www') {
     const url = req.nextUrl.clone();
     const rest = pathname === '/' ? '' : pathname;
     const alreadyLocale = /^\/(ar|en)(\/|$)/.test(rest);

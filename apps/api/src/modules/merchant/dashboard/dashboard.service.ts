@@ -1,5 +1,5 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
-import { and, asc, count, desc, eq, gte, ilike, inArray, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, ilike, inArray, or, sql } from '@dukkan/db';
 import { customers, orderItems, orders, products } from '@dukkan/db';
 import { DB, type DbHandle } from '../../../core/db.module';
 import { CacheService } from '../../../core/cache.service';

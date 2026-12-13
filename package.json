@@ -16,7 +16,8 @@
     "e2e": "playwright test",
     "db:generate": "pnpm --filter @dukkan/db generate",
     "db:migrate": "pnpm --filter @dukkan/db migrate",
-    "db:seed": "pnpm --filter @dukkan/db seed"
+    "db:seed": "pnpm --filter @dukkan/db seed",
+    "start": "node scripts/start.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.66.0",

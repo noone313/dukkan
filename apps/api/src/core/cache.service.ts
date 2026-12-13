@@ -1,105 +1,91 @@
-import { Global, Injectable, Module, OnModuleDestroy } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import Redis from 'ioredis';
+import { Global, Injectable, Module } from '@nestjs/common';
 
+interface Entry {
+  value: unknown;
+  expiresAt: number;
+}
+
+/**
+ * Process-local LRU cache with TTL. Replaces Redis: the platform must run with
+ * PostgreSQL only. Keys embed a per-store version so invalidation stays O(1)
+ * (bump the version, old entries simply age out).
+ */
 @Injectable()
-export class CacheService implements OnModuleDestroy {
-  private redis: Redis | null = null;
+export class CacheService {
+  private readonly entries = new Map<string, Entry>();
+  private readonly versions = new Map<string, number>();
+  private readonly visits = new Map<string, Map<string, number>>();
+  private readonly maxEntries = 2000;
+  private readonly maxVisitsDays = 45;
 
-  constructor(config: ConfigService) {
-    const url = config.get<string>('REDIS_URL') ?? 'redis://localhost:6379';
-    try {
-      this.redis = new Redis(url, {
-        maxRetriesPerRequest: 1,
-        enableOfflineQueue: false,
-        lazyConnect: false,
-        retryStrategy: (times) => Math.min(times * 500, 5000),
-      });
-      this.redis.on('error', () => {
-        /* fail-open: cache is an optimization */
-      });
-    } catch {
-      this.redis = null;
+  private read(key: string): Entry | null {
+    const entry = this.entries.get(key);
+    if (!entry) return null;
+    if (entry.expiresAt < Date.now()) {
+      this.entries.delete(key);
+      return null;
     }
+    // LRU touch: re-insert so the key moves to the newest position.
+    this.entries.delete(key);
+    this.entries.set(key, entry);
+    return entry;
   }
 
-  private ready(): Redis | null {
-    return this.redis && this.redis.status === 'ready' ? this.redis : null;
+  private write(key: string, value: unknown, ttlSeconds: number) {
+    if (this.entries.size >= this.maxEntries) {
+      const oldest = this.entries.keys().next().value;
+      if (oldest !== undefined) this.entries.delete(oldest);
+    }
+    this.entries.set(key, { value, expiresAt: Date.now() + ttlSeconds * 1000 });
   }
 
   async version(storeId: string): Promise<number> {
-    try {
-      const v = await this.ready()?.get(`st:ver:${storeId}`);
-      return v ? parseInt(v, 10) : 0;
-    } catch {
-      return 0;
-    }
+    return this.versions.get(storeId) ?? 0;
   }
 
   async wrap<T>(storeId: string, key: string, ttlSeconds: number, loader: () => Promise<T>): Promise<T> {
-    const redis = this.ready();
-    if (!redis) return loader();
-    const version = await this.version(storeId);
+    const version = this.versions.get(storeId) ?? 0;
     const fullKey = `st:${storeId}:${version}:${key}`;
-    try {
-      const hit = await redis.get(fullKey);
-      if (hit) return JSON.parse(hit) as T;
-    } catch {
-      /* miss */
-    }
+    const hit = this.read(fullKey);
+    if (hit) return hit.value as T;
     const value = await loader();
-    try {
-      await redis.setex(fullKey, ttlSeconds, JSON.stringify(value));
-    } catch {
-      /* ignore */
-    }
+    this.write(fullKey, value, ttlSeconds);
     return value;
   }
 
   async invalidate(storeId: string): Promise<void> {
-    try {
-      await this.ready()?.incr(`st:ver:${storeId}`);
-    } catch {
-      /* ignore */
+    const next = (this.versions.get(storeId) ?? 0) + 1;
+    this.versions.set(storeId, next);
+    // Drop entries for older versions lazily; enforce a hard cap to avoid growth.
+    if (this.entries.size > this.maxEntries / 2) {
+      const prefix = `st:${storeId}:`;
+      for (const k of this.entries.keys()) {
+        if (k.startsWith(prefix)) this.entries.delete(k);
+      }
     }
   }
 
   async incrVisit(storeId: string): Promise<void> {
-    try {
-      const date = new Date().toISOString().slice(0, 10);
-      const key = `st:visits:${storeId}:${date}`;
-      const redis = this.ready();
-      if (!redis) return;
-      await redis.incr(key);
-      await redis.expire(key, 60 * 60 * 24 * 45);
-    } catch {
-      /* ignore */
+    const date = new Date().toISOString().slice(0, 10);
+    const perStore = this.visits.get(storeId) ?? new Map<string, number>();
+    perStore.set(date, (perStore.get(date) ?? 0) + 1);
+    this.visits.set(storeId, perStore);
+    if (perStore.size > this.maxVisitsDays) {
+      const oldest = perStore.keys().next().value;
+      if (oldest !== undefined) perStore.delete(oldest);
     }
   }
 
   async visitsInRange(storeId: string, days: number): Promise<number> {
-    const redis = this.ready();
-    if (!redis) return 0;
-    try {
-      const keys: string[] = [];
-      for (let i = 0; i < days; i++) {
-        const d = new Date();
-        d.setDate(d.getDate() - i);
-        keys.push(`st:visits:${storeId}:${d.toISOString().slice(0, 10)}`);
-      }
-      const values = await redis.mget(keys);
-      return values.reduce((sum, v) => sum + (v ? parseInt(v, 10) : 0), 0);
-    } catch {
-      return 0;
+    const perStore = this.visits.get(storeId);
+    if (!perStore) return 0;
+    let sum = 0;
+    for (let i = 0; i < days; i++) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      sum += perStore.get(d.toISOString().slice(0, 10)) ?? 0;
     }
-  }
-
-  async onModuleDestroy() {
-    try {
-      await this.redis?.quit();
-    } catch {
-      /* ignore */
-    }
+    return sum;
   }
 }
 

@@ -1,6 +1,6 @@
 import { Controller, Get, Inject } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { sql } from 'drizzle-orm';
+import { sql } from '@dukkan/db';
 import { DB, type DbHandle } from '../../core/db.module';
 
 @ApiTags('health')

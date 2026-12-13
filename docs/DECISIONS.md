@@ -136,3 +136,35 @@ merchant API credentials, and asserts preview themes change computed `--st-bg` w
 leaking into the saved theme. `scripts/e2e-smoke.mjs` is an API-level script covering the
 broader flow (product CRUD → storefront visibility → cart → checkout → status transitions →
 invoice → customer account → admin suspend/reactivate) for manual smoke runs.
+
+## D-023 PostgreSQL is the only external service
+Redis/BullMQ were removed. Background work uses **pg-boss** (schema `pgboss`) for emails,
+webhooks and order jobs with exponential-backoff retries. When the queue cannot be reached
+the service falls back to inline execution so user-facing flows never lose notifications.
+The cache is a process-local LRU with TTL behind the same `CacheService` interface; the
+per-store version counter keeps O(1) invalidation semantics unchanged.
+
+## D-024 Local-disk storage with API delivery
+`STORAGE_DRIVER=local` (default) writes uploads to `UPLOADS_DIR` and serves them at
+`GET /api/files/stores/:store/:file` with immutable cache headers, MIME allowlisting and
+strict filename validation. S3 remains selectable (`STORAGE_DRIVER=s3`) behind the same
+interface. Media URLs stored in the DB are relative (`/api/files/…`), which works on every
+host and tenancy mode; `PUBLIC_API_URL` can prefix them when an absolute URL is needed.
+
+## D-025 Path-first tenancy
+`/ar/s/<slug>` is the default and always available. Subdomains are opt-in through
+`ENABLE_SUBDOMAINS=true`, inlined into the Next middleware at build time; the API uses the
+same flag when building email/canonical links (`storeBaseUrl`). Canonicals and the sitemap
+follow the active mode.
+
+## D-026 One deployable image
+The root `Dockerfile` builds the Next standalone server and the Nest API into a single
+container; `scripts/start.mjs` launches both processes and forwards signals. Migrations run
+automatically at API startup (`runMigrations`, retried while Postgres warms up). Production
+compose is exactly `app` + `postgres` with `pgdata` and `uploads` volumes; TLS is delegated
+to the host (Caddy snippet in DEPLOYMENT.md).
+
+## D-027 Email is optional
+With `SMTP_HOST` empty the mailer logs the message to the console and inserts it into
+`email_log` (status `logged`). With SMTP configured, delivery failures are recorded and
+rethrown so the pg-boss job retries. Checkout never blocks on email.

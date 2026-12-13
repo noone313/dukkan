@@ -1,87 +1,96 @@
 # Deployment Guide — Dukkan
 
-The stack is fully containerized and env-driven. You need a Linux host with Docker Engine,
-Docker Compose v2, and DNS: an `A` record for `DOMAIN` plus a wildcard `*.DOMAIN` for tenant
-store subdomains (Caddy terminates TLS and obtains certificates automatically).
+Production needs **Node.js + PostgreSQL only**. Jobs run on Postgres (pg-boss), the cache is
+in-process, uploads live on local disk (served by the API), and email is optional.
 
-## 1. Prepare the server
+## Environment
+
+Copy [.env.production.example](../.env.production.example) and fill it in:
+
+| Variable | Required | Notes |
+| --- | --- | --- |
+| `DATABASE_URL` | yes | PostgreSQL connection string |
+| `JWT_ACCESS_SECRET` / `JWT_REFRESH_SECRET` | yes | `openssl rand -hex 48` |
+| `WEB_URL` | yes | Public URL of the app (used in emails/canonical links) |
+| `COOKIE_SECURE` / `COOKIE_DOMAIN` | yes | `true` + your domain behind TLS |
+| `ENABLE_SUBDOMAINS` | no | `false` (default) → `/ar/s/<slug>`; `true` → `<slug>.domain` (baked into the web build) |
+| `UPLOADS_DIR` | no | Defaults to `./uploads` (Docker: `/app/uploads`) |
+| `STORAGE_DRIVER` | no | `local` (default) or `s3` (+ `S3_*`) |
+| `SMTP_HOST` … | no | Leave empty to log emails to console + `email_log` table |
+| `AUTO_MIGRATE` | no | `true` by default — migrations run on API startup |
+
+Migrations are applied automatically on boot, so a fresh database just works.
+
+---
+
+## Recipe A — Railway / Render (managed Postgres)
+
+1. Create a PostgreSQL instance and note its `DATABASE_URL`.
+2. Create a **Dockerfile** service from the repo (the root `Dockerfile` builds web + API into
+   one image). Set the env vars above, `PORT=3000`.
+3. Persist uploads: mount a volume at `/app/uploads` (Railway: add a volume; Render: disk).
+   Without a disk, uploads reset on redeploy — acceptable for demos.
+4. Deploy. Health check path: `/api/health`. The first boot migrates the schema.
+5. `ENABLE_SUBDOMAINS=false` is recommended here; store links use `/ar/s/<slug>`.
+
+Any Node runtime works the same: `NEXT_STANDALONE=1 pnpm build` then `node scripts/start.mjs`
+(the script starts the API and the web server and forwards signals).
+
+## Recipe B — Single VPS with Docker
 
 ```bash
 git clone <repo> dukkan && cd dukkan
-cp .env.production.example .env.production
-# edit .env.production: DOMAIN, POSTGRES_PASSWORD, JWT secrets, MinIO keys, SMTP
-```
-
-Generate strong secrets:
-
-```bash
-openssl rand -hex 48   # JWT_ACCESS_SECRET
-openssl rand -hex 48   # JWT_REFRESH_SECRET
-```
-
-## 2. Build and start
-
-```bash
+cp .env.production.example .env.production   # fill it
 docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
-docker compose -f docker-compose.prod.yml --env-file .env.production run --rm migrate
 ```
 
-The `migrate` service (profile `tools`) reuses the API build stage, which still has
-`drizzle-kit`, and applies everything in `packages/db/migrations`. Run it after every deploy
-that includes new migrations.
+That starts exactly two containers: `app` and `postgres` (volumes `pgdata`, `uploads`).
+The app listens on `:3000`.
 
-Services and routing:
+Put any TLS proxy in front. Caddy example (Caddyfile, then `caddy run`):
 
-| Service | Role |
-| --- | --- |
-| `caddy` | TLS, `DOMAIN` and `*.DOMAIN` → web, `api.DOMAIN` → api |
-| `web` | Next.js standalone server (port 3000), rewrites `/api/*` to the API |
-| `api` | NestJS (port 4000), Swagger at `/api/docs` |
-| `postgres` / `redis` | Database and cache/queues — not exposed publicly |
-| `minio` + `minio-init` | S3-compatible media storage; bucket created + public reads enabled |
-| `migrate` | One-shot drizzle-kit migration runner |
+```
+shop.example.com {
+    reverse_proxy 127.0.0.1:3000
+}
+```
 
-Seed data is **not** applied in production. Create the first super-admin directly in
-Postgres (argon2 hash) or temporarily run the seed against a fresh production database and
-rotate its passwords afterwards.
+Optional wildcard tenants (only when `ENABLE_SUBDOMAINS=true` was set **at build time** and
+DNS `*.example.com` exists):
 
-## 3. Environment reference
+```
+shop.example.com, *.shop.example.com {
+    reverse_proxy 127.0.0.1:3000
+}
+```
 
-| Variable | Notes |
-| --- | --- |
-| `DOMAIN` | Public domain; tenant stores live at `*.DOMAIN` |
-| `DATABASE_URL` | Composed automatically for the `api`/`migrate` services |
-| `REDIS_URL` | Composed automatically |
-| `JWT_ACCESS_SECRET` / `JWT_REFRESH_SECRET` | ≥ 32 random bytes; rotate with cookie invalidation |
-| `COOKIE_DOMAIN` | Set to `DOMAIN` so auth cookies are shared across subdomains |
-| `COOKIE_SECURE` | `true` behind TLS |
-| `S3_ENDPOINT` / `S3_PUBLIC_URL` | Internal MinIO endpoint + public CDN/hostname for images |
-| `SMTP_*` / `MAIL_FROM` | Any SMTP provider (Resend, SES, Postmark…); emails go through BullMQ |
-| `PAYMENT_PROVIDER` | `mock` by default; implement a provider and swap by env |
+## Recipe C — Any Node.js host (no Docker)
 
-## 4. Continuous integration
+1. Install Node 22+, PostgreSQL 16+.
+2. `pnpm install --frozen-lockfile && NEXT_STANDALONE=1 pnpm build`
+3. Set the env vars, then `node scripts/start.mjs` (or run under systemd/PM2).
+4. Serve `:3000` with nginx/Caddy; enable gzip/brotli and long caching for `/_next/static`.
 
-`.github/workflows/ci.yml` runs on every push/PR: install → lint → typecheck → unit tests →
-build, then a second job boots Postgres + Redis, seeds the database and runs Playwright e2e
-(`checkout → merchant dashboard`, theme preview switch).
+Example systemd unit:
 
-The workflow uses only CI-local throwaway secrets. Production secrets never live in the repo
-— they are injected via `.env.production` (git-ignored) or your platform's secret manager.
+```ini
+[Service]
+WorkingDirectory=/srv/dukkan
+EnvironmentFile=/srv/dukkan/.env.production
+ExecStart=/usr/bin/node scripts/start.mjs
+Restart=always
+```
 
-## 5. Operational notes
+---
 
-- **Images**: uploads are proxied through the API into MinIO (25 MB cap, image MIME
-  allowlist). Serve them via `S3_PUBLIC_URL` (a CDN or `cdn.DOMAIN` reverse proxy to MinIO).
-- **Migrations**: additive SQL is generated by Drizzle (`pnpm db:generate`); review before
-  applying. Back up the database before destructive changes (`pg_dump`).
-- **Backups**: nightly `pg_dump` + MinIO bucket sync to off-host storage.
-- **Scaling**: web and api are stateless (auth in cookies, data in Postgres/Redis), so both
-  scale horizontally behind Caddy. BullMQ workers currently run inside the API process; for
-  heavier email/webhook volume split a worker container that imports the same processors.
-- **Health checks**: `GET /api/health` (API) and any storefront route (web).
+## Operations
 
-## 6. Upgrade path (documented in DECISIONS D-001)
-
-The project pins Next 15 / Nest 11 / TS 5.9 — the current stable lines at build time. Major
-upgrades (Next 16, Nest 12, TS 7) should be done as a dedicated migration with the e2e suite
-as the safety net.
+- **Backups**: `pg_dump` nightly; copy `UPLOADS_DIR` (or the S3 bucket).
+- **Scaling**: the web and API are stateless; the in-memory cache and pg-boss workers mean
+  each instance owns its own cache and shares the job queue through Postgres. Horizontally
+  scaling is safe; keep one API process unless you want concurrent job workers.
+- **Health**: `GET /api/health` (also proxied through the web app).
+- **Toggling subdomains**: `ENABLE_SUBDOMAINS` is inlined into the Next middleware at build
+  time — rebuild the image, update DNS, and set the same value for the API (email links).
+- **Email**: with SMTP unset, every email is written to the console and the `email_log`
+  table (status `logged`) — useful for staging and single-host demos.

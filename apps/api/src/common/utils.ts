@@ -105,3 +105,22 @@ export function parseBool(v: unknown): boolean {
 export function roleLabel(role: MemberRole | string): string {
   return role === 'merchant_owner' ? 'merchant_owner' : 'merchant_staff';
 }
+
+/**
+ * Public storefront base URL, honoring the tenancy mode:
+ * - path mode (default):  https://shop.example.com/ar/s/aura
+ * - subdomain mode:       https://aura.shop.example.com
+ */
+export function storeBaseUrl(webUrl: string, slug: string, locale: string, subdomains: boolean): string {
+  const trimmed = webUrl.replace(/\/$/, '');
+  if (subdomains) {
+    try {
+      const u = new URL(trimmed);
+      u.hostname = `${slug}.${u.hostname}`;
+      return u.toString().replace(/\/$/, '');
+    } catch {
+      /* fall through to path mode */
+    }
+  }
+  return `${trimmed}/${locale}/s/${slug}`;
+}

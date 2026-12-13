@@ -17,3 +17,5 @@ apps/web/next-env.d.ts
 .vercel
 *.tsbuildinfo
 uploads-tmp/
+
+uploads/

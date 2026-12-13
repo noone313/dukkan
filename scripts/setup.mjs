@@ -42,4 +42,4 @@ run('pnpm', ['--filter', '@dukkan/db', 'seed']);
 
 console.log('\n✅ Setup complete.');
 console.log('   Run `pnpm dev` → web http://localhost:3000  api http://localhost:4000/api/docs');
-console.log('   Mailpit UI: http://localhost:8025   S3 (SeaweedFS): http://localhost:8333');
+console.log('   Uploads: ./uploads (served by the API at /api/files)');

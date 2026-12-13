@@ -14,7 +14,7 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { hash } from '@node-rs/argon2';
-import { and, count, eq } from 'drizzle-orm';
+import { and, count, eq } from '@dukkan/db';
 import { z } from 'zod';
 import { storeMembers, stores, users } from '@dukkan/db';
 import { PLANS } from '@dukkan/config';

@@ -4,7 +4,7 @@ import {
   Injectable,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { and, eq, gte, sql } from 'drizzle-orm';
+import { and, eq, gte, sql } from '@dukkan/db';
 import {
   cartItems,
   carts,
@@ -23,11 +23,11 @@ import {
 import { calculateTotals, validateCoupon } from '@dukkan/config';
 import { DB, type DbHandle } from '../../core/db.module';
 import { CacheService } from '../../core/cache.service';
-import { QueueService } from '../../core/queue.service';
+import { QueueService, type WebhookJob } from '../../core/queue.service';
 import { AuditService } from '../../core/audit.service';
 import { CartService } from '../cart/cart.service';
 import { StorefrontService } from '../storefront/storefront.service';
-import { money } from '../../common/utils';
+import { money, storeBaseUrl } from '../../common/utils';
 import { MockCardProvider, CodProvider } from './payment.provider';
 
 export interface CheckoutInput {
@@ -267,25 +267,33 @@ export class CheckoutService {
       total: money(totals.total),
       status: isCard ? 'paid' : 'pending',
       items: cartView.items.map((i) => ({ nameAr: i.nameAr, nameEn: i.nameEn, qty: i.qty, total: money(i.lineTotal) })),
-      webUrl: `${this.config.get('WEB_URL') ?? 'http://localhost:3000'}/ar/s/${store.slug}`,
+      webUrl: storeBaseUrl(
+        this.config.get('WEB_URL') ?? 'http://localhost:3000',
+        store.slug,
+        'ar',
+        this.config.get('ENABLE_SUBDOMAINS') === 'true',
+      ),
     };
-    void this.queue.enqueueOrderEmail({
-      type: 'order-confirmation',
-      to: input.email,
-      payload: emailPayload,
-    });
-    void this.queue.enqueueWebhook({
-      storeId: store.id,
-      event: 'order.created',
-      data: { orderId, number: orderNumber, total: totals.total, currency: store.currency, email: input.email },
-    });
-    if (isCard) {
-      void this.queue.enqueueWebhook({
+    const webhooks: WebhookJob[] = [
+      {
         storeId: store.id,
-        event: 'order.paid',
-        data: { orderId, total: totals.total, currency: store.currency, method: 'card' },
-      });
-    }
+        event: 'order.created',
+        data: { orderId, number: orderNumber, total: totals.total, currency: store.currency, email: input.email },
+      },
+      ...(isCard
+        ? [
+            {
+              storeId: store.id,
+              event: 'order.paid',
+              data: { orderId, total: totals.total, currency: store.currency, method: 'card' },
+            },
+          ]
+        : []),
+    ];
+    void this.queue.enqueueOrderCreated({
+      email: { type: 'order-confirmation', to: input.email, payload: emailPayload },
+      webhooks,
+    });
     void this.audit.log({
       storeId: store.id,
       actorEmail: input.email,

@@ -1,6 +1,6 @@
 import { Controller, Get, Inject, NotFoundException, Param, Query, Req, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { and, count, desc, eq, ilike, or } from 'drizzle-orm';
+import { and, count, desc, eq, ilike, or } from '@dukkan/db';
 import { orders, products } from '@dukkan/db';
 import { parsePage, pageMeta } from '@dukkan/config';
 import { DB, type DbHandle } from '../../core/db.module';

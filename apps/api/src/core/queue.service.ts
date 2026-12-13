@@ -1,32 +1,42 @@
 import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Queue, Worker } from 'bullmq';
+import { PgBoss } from 'pg-boss';
 import { storeSettings } from '@dukkan/db';
-import { eq } from 'drizzle-orm';
+import { eq } from '@dukkan/db';
 import { DB, type DbHandle } from './db.module';
 import { MailerService } from './mailer.service';
 import { webhookSignature } from '../common/utils';
 
-interface EmailJob {
+export interface EmailJob {
   type: 'order-confirmation' | 'order-status';
   to: string;
   payload: Record<string, unknown>;
   statusLabel?: string;
 }
 
-interface WebhookJob {
+export interface WebhookJob {
   storeId: string;
   event: string;
   data: Record<string, unknown>;
 }
 
+interface OrderCreatedJob {
+  email: EmailJob;
+  webhooks: WebhookJob[];
+}
+
+const EMAIL_QUEUE = 'emails';
+const WEBHOOK_QUEUE = 'webhooks';
+const ORDER_QUEUE = 'orders';
+
+/**
+ * Background jobs on PostgreSQL (pg-boss). Removes the Redis dependency while
+ * keeping retries with exponential backoff for emails, webhooks and order jobs.
+ */
 @Injectable()
 export class QueueService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(QueueService.name);
-  private emailQueue!: Queue<EmailJob>;
-  private webhookQueue!: Queue<WebhookJob>;
-  private emailWorker!: Worker<EmailJob>;
-  private webhookWorker!: Worker<WebhookJob>;
+  private boss: PgBoss | null = null;
 
   constructor(
     private readonly config: ConfigService,
@@ -34,40 +44,45 @@ export class QueueService implements OnModuleInit, OnModuleDestroy {
     @Inject(DB) private readonly handle: DbHandle,
   ) {}
 
-  private connection() {
-    const url = new URL(this.config.get<string>('REDIS_URL') ?? 'redis://localhost:6379');
-    return { host: url.hostname, port: Number(url.port || 6379), password: url.password || undefined };
+  async onModuleInit() {
+    const connectionString = this.config.get<string>('DATABASE_URL');
+    if (!connectionString) {
+      this.logger.warn('DATABASE_URL missing — background jobs disabled');
+      return;
+    }
+    try {
+      const boss = new PgBoss({ connectionString, schema: 'pgboss' });
+      boss.on('error', (err) => this.logger.warn(`pg-boss: ${(err as Error).message}`));
+      await boss.start();
+      this.boss = boss;
+
+      await boss.createQueue(EMAIL_QUEUE);
+      await boss.createQueue(WEBHOOK_QUEUE);
+      await boss.createQueue(ORDER_QUEUE);
+
+      await boss.work<EmailJob>(EMAIL_QUEUE, async (jobs) => {
+        for (const job of jobs) await this.handleEmail(job.data);
+      });
+      await boss.work<WebhookJob>(WEBHOOK_QUEUE, async (jobs) => {
+        for (const job of jobs) await this.deliverWebhook(job.data);
+      });
+      await boss.work<OrderCreatedJob>(ORDER_QUEUE, async (jobs) => {
+        for (const job of jobs) {
+          await this.handleEmail(job.data.email);
+          for (const webhook of job.data.webhooks) await this.deliverWebhook(webhook);
+        }
+      });
+    } catch (err) {
+      this.boss = null;
+      this.logger.warn(`background jobs unavailable: ${(err as Error).message}`);
+    }
   }
 
-  async onModuleInit() {
-    const connection = this.connection();
-    this.emailQueue = new Queue('emails', { connection });
-    this.webhookQueue = new Queue('webhooks', { connection });
-
-    this.emailWorker = new Worker<EmailJob>(
-      'emails',
-      async (job) => {
-        if (job.data.type === 'order-confirmation') {
-          await this.mailer.sendOrderConfirmation(job.data.payload as never);
-        } else {
-          await this.mailer.sendStatusUpdate(job.data.payload as never, job.data.statusLabel ?? '');
-        }
-      },
-      { connection: this.connection() },
-    );
-
-    this.webhookWorker = new Worker<WebhookJob>(
-      'webhooks',
-      async (job) => {
-        await this.deliverWebhook(job.data);
-      },
-      { connection: this.connection() },
-    );
-
-    for (const worker of [this.emailWorker, this.webhookWorker]) {
-      worker.on('failed', (job, err) => {
-        this.logger.warn(`queue job ${job?.id} failed: ${err.message}`);
-      });
+  private async handleEmail(job: EmailJob) {
+    if (job.type === 'order-confirmation') {
+      await this.mailer.sendOrderConfirmation(job.payload as never);
+    } else {
+      await this.mailer.sendStatusUpdate(job.payload as never, job.statusLabel ?? '');
     }
   }
 
@@ -101,38 +116,45 @@ export class QueueService implements OnModuleInit, OnModuleDestroy {
     if (!res.ok) throw new Error(`webhook responded ${res.status}`);
   }
 
+  private async send(queue: string, data: object, retryLimit: number) {
+    if (!this.boss) return false;
+    await this.boss.send(queue, data, { retryLimit, retryDelay: 5, retryBackoff: true });
+    return true;
+  }
+
   async enqueueOrderEmail(job: EmailJob) {
     try {
-      await this.emailQueue.add('send', job, {
-        attempts: 3,
-        backoff: { type: 'exponential', delay: 2000 },
-        removeOnComplete: 100,
-        removeOnFail: 100,
-      });
+      if (!(await this.send(EMAIL_QUEUE, job, 2))) await this.handleEmail(job);
     } catch (err) {
-      this.logger.warn(`could not enqueue email: ${(err as Error).message}`);
+      this.logger.warn(`email queue failed, sending inline: ${(err as Error).message}`);
+      await this.handleEmail(job).catch((e) => this.logger.error(`email failed: ${(e as Error).message}`));
     }
   }
 
   async enqueueWebhook(job: WebhookJob) {
     try {
-      await this.webhookQueue.add('deliver', job, {
-        attempts: 5,
-        backoff: { type: 'exponential', delay: 2000 },
-        removeOnComplete: 100,
-        removeOnFail: 100,
-      });
+      if (!(await this.send(WEBHOOK_QUEUE, job, 4))) await this.deliverWebhook(job);
     } catch (err) {
-      this.logger.warn(`could not enqueue webhook: ${(err as Error).message}`);
+      this.logger.warn(`webhook queue failed: ${(err as Error).message}`);
+    }
+  }
+
+  async enqueueOrderCreated(job: OrderCreatedJob) {
+    try {
+      if (!(await this.send(ORDER_QUEUE, job, 2))) {
+        await this.handleEmail(job.email);
+        for (const webhook of job.webhooks) await this.deliverWebhook(webhook);
+      }
+    } catch (err) {
+      this.logger.warn(`order queue failed: ${(err as Error).message}`);
     }
   }
 
   async onModuleDestroy() {
-    await Promise.allSettled([
-      this.emailWorker?.close(),
-      this.webhookWorker?.close(),
-      this.emailQueue?.close(),
-      this.webhookQueue?.close(),
-    ]);
+    try {
+      await this.boss?.stop({ graceful: true });
+    } catch {
+      /* ignore */
+    }
   }
 }

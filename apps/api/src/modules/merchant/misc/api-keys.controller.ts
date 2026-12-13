@@ -11,7 +11,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq } from '@dukkan/db';
 import { z } from 'zod';
 import { apiKeys, stores } from '@dukkan/db';
 import { DB, type DbHandle } from '../../../core/db.module';

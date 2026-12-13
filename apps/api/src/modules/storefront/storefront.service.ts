@@ -21,7 +21,7 @@ import {
   isNull,
   or,
   sql,
-} from 'drizzle-orm';
+} from '@dukkan/db';
 import {
   customerAddresses,
   customers,
@@ -116,9 +116,13 @@ export class StorefrontService {
           heroImageUrl: settings.heroImageUrl,
           theme: settings.theme,
           primaryColor: settings.primaryColor,
+          accentColor: settings.accentColor,
+          radiusStyle: settings.radiusStyle,
+          motionLevel: settings.motionLevel,
           fontAr: settings.fontAr,
           fontEn: settings.fontEn,
           sectionsOrder: settings.sectionsOrder,
+          hiddenSections: settings.hiddenSections,
         },
         categories: buildCategoryTree(catRows),
         pages: pageRows,

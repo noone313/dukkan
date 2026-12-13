@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { and, asc, count, desc, eq, ilike, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, or, sql } from '@dukkan/db';
 import PDFDocument from 'pdfkit';
 import {
   customers,
@@ -22,7 +22,7 @@ import { DB, type DbHandle } from '../../../core/db.module';
 import { CacheService } from '../../../core/cache.service';
 import { AuditService } from '../../../core/audit.service';
 import { QueueService } from '../../../core/queue.service';
-import { money } from '../../../common/utils';
+import { money, storeBaseUrl } from '../../../common/utils';
 
 const STATUS_LABEL: Record<string, string> = {
   pending: 'Pending',
@@ -197,7 +197,12 @@ export class OrdersService {
           total: order.total,
           status: to,
           items: items.map((i) => ({ nameAr: i.nameAr, nameEn: i.nameEn, qty: i.qty, total: i.total })),
-          webUrl: `${this.config.get('WEB_URL') ?? 'http://localhost:3000'}/ar/s/${store.slug}/account/orders`,
+          webUrl: `${storeBaseUrl(
+            this.config.get('WEB_URL') ?? 'http://localhost:3000',
+            store.slug,
+            'ar',
+            this.config.get('ENABLE_SUBDOMAINS') === 'true',
+          )}/account/orders`,
         },
       });
     }

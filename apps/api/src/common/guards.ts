@@ -8,7 +8,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { apiKeys } from '@dukkan/db';
-import { eq } from 'drizzle-orm';
+import { eq } from '@dukkan/db';
 import { DB, type DbHandle } from '../core/db.module';
 import { Inject } from '@nestjs/common';
 import { sha256 } from './utils';

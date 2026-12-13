@@ -12,8 +12,8 @@ bilingual (Arabic RTL default, English) and currency-aware per store.
 | Monorepo | pnpm workspaces + Turborepo, TypeScript strict |
 | Web | Next.js 15 App Router, React 19, Tailwind CSS 4 (CSS-first), Recharts, TanStack Table, RHF + Zod |
 | API | NestJS 11 (REST + Swagger at `/api/docs`), Zod validation pipes, JWT in httpOnly cookies, argon2, RBAC |
-| Data | PostgreSQL 16 + Drizzle ORM, Redis (cache-aside + BullMQ queues) |
-| Storage / Mail | S3-compatible object storage (SeaweedFS locally), Mailpit SMTP locally |
+| Data | PostgreSQL 16 + Drizzle ORM — pg-boss job queue + in-process LRU cache (no Redis) |
+| Storage / Mail | Local-disk uploads served by the API (S3 optional), SMTP optional (console + DB logging) |
 | Tests | Vitest (unit), Playwright (e2e: checkout → dashboard, theme preview) |
 
 ## Quick start (local, single setup)
@@ -21,7 +21,7 @@ bilingual (Arabic RTL default, English) and currency-aware per store.
 Prerequisites: Node ≥ 20, pnpm 10 (`corepack enable`), Docker Desktop.
 
 ```bash
-pnpm setup   # copies .env.example → .env, installs deps, starts Postgres/Redis/Mailpit/S3,
+pnpm setup   # copies .env.example → .env, installs deps, starts PostgreSQL,
              # runs migrations and seeds demo data
 pnpm dev     # web: http://localhost:3000  ·  api: http://localhost:4000/api
 ```
@@ -34,7 +34,6 @@ pnpm dev     # web: http://localhost:3000  ·  api: http://localhost:4000/api
 | Merchant dashboard | http://localhost:3000/ar/dashboard |
 | Super admin | http://localhost:3000/ar/admin |
 | API docs (Swagger) | http://localhost:4000/api/docs |
-| Mailpit inbox | http://localhost:8025 |
 
 ### Demo accounts (seeded)
 
@@ -72,6 +71,7 @@ Seed contains 3 stores, 20+ bilingual products, categories, pages, coupons (`WEL
 | `pnpm lint` / `pnpm typecheck` | ESLint (Next core-web-vitals) / TypeScript strict |
 | `pnpm test` | Vitest unit suites (config, api utils) |
 | `pnpm e2e` | Playwright e2e (starts servers automatically; `PW_CHANNEL=chrome` reuses the installed browser instead of downloading Chromium) |
+| `pnpm start` | Run the production build as one process (web + API) — requires `NEXT_STANDALONE=1 pnpm build` |
 | `pnpm db:generate` / `db:migrate` / `db:seed` | Drizzle schema → SQL, apply, reseed |
 | `node scripts/e2e-smoke.mjs` | API-level smoke run of the full flow against running servers |
 
@@ -84,16 +84,15 @@ packages/db     Drizzle schema, migrations, seed
 packages/ui     Shared UI + theme engine (@dukkan/ui/themes: minimal|modern|luxury|fresh)
 packages/config Pure logic: order state machine, coupons, money, slug, CSV
 packages/i18n   ar/en message catalogs + translator
-docker/         Dev + prod container config (SeaweedFS identity, Caddyfile)
 docs/           DECISIONS.md (architecture decisions), DEPLOYMENT.md, FINAL_REPORT.md
 ```
 
 ## Deployment
 
-Everything is env-driven and containerized (multi-stage Dockerfiles for web and api,
-`docker-compose.prod.yml` with Postgres, Redis, MinIO, Caddy TLS + wildcard tenant routing,
-GitHub Actions CI). See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) and
-[.env.production.example](.env.production.example).
+Production runs with **Node.js + PostgreSQL only**: one root `Dockerfile` builds web + API
+into a single container, `docker-compose.prod.yml` is just `app` + `postgres`, and
+migrations run automatically on boot. TLS and optional wildcard subdomains are documented
+in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) — see [.env.production.example](.env.production.example).
 
 ## Known limitations
 

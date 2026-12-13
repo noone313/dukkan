@@ -12,7 +12,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { and, count, desc, eq, ilike, or, sql } from 'drizzle-orm';
+import { and, count, desc, eq, ilike, or, sql } from '@dukkan/db';
 import { z } from 'zod';
 import { auditLog, orders, storeMembers, stores, users } from '@dukkan/db';
 import { PLANS, parsePage, pageMeta } from '@dukkan/config';

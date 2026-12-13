@@ -10,7 +10,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { eq } from 'drizzle-orm';
+import { eq } from '@dukkan/db';
 import { z } from 'zod';
 import { storeMembers, storeSettings, stores } from '@dukkan/db';
 import { PLANS } from '@dukkan/config';
@@ -21,6 +21,29 @@ import { JwtAuthGuard, StoreAccessGuard } from '../../../common/guards';
 import type { ApiRequest } from '../../../common/types';
 import { ZodPipe } from '../../../common/zod.pipe';
 import { isOwner } from '../../../common/utils';
+
+const FONT_IDS = [
+  'notoNaskh',
+  'amiri',
+  'alexandria',
+  'readex',
+  'cairo',
+  'tajawal',
+  'plex',
+  'cormorant',
+  'manrope',
+  'fraunces',
+  'playfair',
+  'space',
+  'inter',
+  'dmSans',
+] as const;
+
+const mediaRef = z
+  .string()
+  .max(500)
+  .refine((v) => /^(https?:\/\/|\/api\/files\/|\/uploads\/)/.test(v), 'INVALID_MEDIA_URL')
+  .nullable();
 
 const settingsSchema = z.object({
   store: z
@@ -35,19 +58,27 @@ const settingsSchema = z.object({
     .optional(),
   appearance: z
     .object({
-      theme: z.enum(['minimal', 'modern', 'luxury', 'fresh']).optional(),
+      theme: z.enum(['atelier', 'meridian', 'obsidian', 'linen']).optional(),
       primaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
-      fontAr: z.enum(['cairo', 'tajawal', 'plex', 'inter', 'space', 'playfair']).optional(),
-      fontEn: z.enum(['cairo', 'tajawal', 'plex', 'inter', 'space', 'playfair']).optional(),
-      logoUrl: z.string().url().max(500).nullable().optional(),
+      accentColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional(),
+      radiusStyle: z.enum(['sharp', 'soft', 'round']).optional(),
+      motionLevel: z.enum(['full', 'reduced', 'off']).optional(),
+      fontAr: z.enum(FONT_IDS).optional(),
+      fontEn: z.enum(FONT_IDS).optional(),
+      logoUrl: mediaRef.optional(),
       heroTitleAr: z.string().max(200).nullable().optional(),
       heroTitleEn: z.string().max(200).nullable().optional(),
       heroSubtitleAr: z.string().max(400).nullable().optional(),
       heroSubtitleEn: z.string().max(400).nullable().optional(),
-      heroImageUrl: z.string().url().max(500).nullable().optional(),
+      heroImageUrl: mediaRef.optional(),
       announcementAr: z.string().max(200).nullable().optional(),
       announcementEn: z.string().max(200).nullable().optional(),
       sectionsOrder: z
+        .array(z.enum(['hero', 'categories', 'featured', 'newArrivals']))
+        .max(4)
+        .optional()
+        .refine((v) => !v || new Set(v).size === v.length, 'DUPLICATE_SECTIONS'),
+      hiddenSections: z
         .array(z.enum(['hero', 'categories', 'featured', 'newArrivals']))
         .max(4)
         .optional()

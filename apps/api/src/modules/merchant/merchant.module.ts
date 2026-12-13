@@ -11,7 +11,7 @@ import { PaymentMethodsController, ShippingController } from './misc/shipping.co
 import { StaffController } from './misc/staff.controller';
 import { SettingsController } from './misc/settings.controller';
 import { ApiKeysController } from './misc/api-keys.controller';
-import { UploadsController, StorageService } from './uploads/storage.service';
+import { StorageModule } from './uploads/storage.service';
 import { DashboardController } from './dashboard/dashboard.controller';
 import { DashboardService } from './dashboard/dashboard.service';
 
@@ -28,9 +28,9 @@ import { DashboardService } from './dashboard/dashboard.service';
     StaffController,
     SettingsController,
     ApiKeysController,
-    UploadsController,
     DashboardController,
   ],
-  providers: [ProductsService, OrdersService, StorageService, DashboardService],
+  imports: [StorageModule],
+  providers: [ProductsService, OrdersService, DashboardService],
 })
 export class MerchantModule {}

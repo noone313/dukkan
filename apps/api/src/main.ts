@@ -6,6 +6,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { ConfigService } from '@nestjs/config';
 import pino from 'pino';
 import pinoHttp from 'pino-http';
+import { runMigrations } from '@dukkan/db';
 import { AppModule } from './app.module';
 import { AllExceptionsFilter } from './core/exception.filter';
 
@@ -14,6 +15,11 @@ async function bootstrap() {
   const config = app.get(ConfigService);
   const port = Number(config.get('API_PORT') ?? 4000);
   const webUrl = config.get('WEB_URL') ?? 'http://localhost:3000';
+  const databaseUrl = config.get<string>('DATABASE_URL');
+
+  if (databaseUrl && config.get('AUTO_MIGRATE') !== 'false') {
+    await runMigrations(databaseUrl);
+  }
 
   const logger = pino({ level: process.env.NODE_ENV === 'production' ? 'info' : 'debug' });
 

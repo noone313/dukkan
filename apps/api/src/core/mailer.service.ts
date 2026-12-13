@@ -1,7 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import nodemailer, { type Transporter } from 'nodemailer';
 import { formatMoney } from '@dukkan/config';
+import { emailLog } from '@dukkan/db';
+import { DB, type DbHandle } from './db.module';
 
 interface OrderEmailItem {
   nameAr: string;
@@ -34,29 +36,58 @@ function layout(title: string, body: string): string {
 <div style="max-width:560px;margin:24px auto;background:#fff;border-radius:12px;overflow:hidden;border:1px solid #e5e5e5">
   <div style="background:#0f766e;color:#fff;padding:18px 24px;font-size:18px;font-weight:bold">${title}</div>
   <div style="padding:24px;line-height:1.8;font-size:14px">${body}</div>
-  <div style="padding:16px 24px;background:#fafafa;font-size:11px;color:#888;text-align:center">Dukkan — local development mail (Mailpit)</div>
+  <div style="padding:16px 24px;background:#fafafa;font-size:11px;color:#888;text-align:center">Dukkan — sent by your store platform</div>
 </div></body></html>`;
 }
 
 @Injectable()
 export class MailerService {
-  private transporter: Transporter;
+  private readonly logger = new Logger(MailerService.name);
+  private transporter: Transporter | null = null;
   private from: string;
 
-  constructor(config: ConfigService) {
+  constructor(
+    config: ConfigService,
+    @Inject(DB) private readonly handle: DbHandle,
+  ) {
     this.from = config.get<string>('MAIL_FROM') ?? 'Dukkan <no-reply@dukkan.local>';
-    this.transporter = nodemailer.createTransport({
-      host: config.get<string>('SMTP_HOST') ?? 'localhost',
-      port: Number(config.get<string>('SMTP_PORT') ?? 1025),
-      secure: false,
-      auth: config.get<string>('SMTP_USER')
-        ? { user: config.get<string>('SMTP_USER')!, pass: config.get<string>('SMTP_PASS') ?? '' }
-        : undefined,
-    });
+    const host = config.get<string>('SMTP_HOST') ?? '';
+    if (host) {
+      this.transporter = nodemailer.createTransport({
+        host,
+        port: Number(config.get<string>('SMTP_PORT') ?? 587),
+        secure: Number(config.get<string>('SMTP_PORT') ?? 587) === 465,
+        auth: config.get<string>('SMTP_USER')
+          ? { user: config.get<string>('SMTP_USER')!, pass: config.get<string>('SMTP_PASS') ?? '' }
+          : undefined,
+      });
+    } else {
+      this.logger.log('SMTP not configured — emails are logged to console and the email_log table');
+    }
+  }
+
+  private async record(to: string, subject: string, html: string, status: string, error?: string) {
+    try {
+      await this.handle.db.insert(emailLog).values({ to, subject, html, status, error: error ?? null });
+    } catch {
+      /* email logging must never break the caller */
+    }
   }
 
   async send(to: string, subject: string, html: string): Promise<void> {
-    await this.transporter.sendMail({ from: this.from, to, subject, html });
+    if (!this.transporter) {
+      this.logger.log(`[email] to=${to} subject="${subject}"`);
+      await this.record(to, subject, html, 'logged');
+      return;
+    }
+    try {
+      await this.transporter.sendMail({ from: this.from, to, subject, html });
+      await this.record(to, subject, html, 'sent');
+    } catch (err) {
+      const message = (err as Error).message;
+      await this.record(to, subject, html, 'failed', message);
+      throw err;
+    }
   }
 
   async sendOrderConfirmation(data: OrderEmailData): Promise<void> {

@@ -1,6 +1,6 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull } from '@dukkan/db';
 import { cartItems, carts, productVariants, products } from '@dukkan/db';
 import { DB, type DbHandle } from '../../core/db.module';
 import { StorefrontService } from '../storefront/storefront.service';

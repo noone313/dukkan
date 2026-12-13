@@ -52,24 +52,14 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U dukkan -d dukkan"
           --health-interval 5s --health-timeout 5s --health-retries 20
-      redis:
-        image: redis:7-alpine
-        ports: ['6379:6379']
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 5s --health-timeout 3s --health-retries 20
     env:
       DATABASE_URL: postgres://dukkan:dukkan@localhost:5432/dukkan
-      REDIS_URL: redis://localhost:6379
       JWT_ACCESS_SECRET: ci-access-secret
       JWT_REFRESH_SECRET: ci-refresh-secret
       COOKIE_DOMAIN: localhost
       COOKIE_SECURE: 'false'
-      S3_ENDPOINT: http://localhost:8333
-      S3_PUBLIC_URL: http://localhost:8333
-      S3_BUCKET: dukkan-media
-      S3_ACCESS_KEY: dukkan
-      S3_SECRET_KEY: dukkan
+      STORAGE_DRIVER: local
+      UPLOADS_DIR: uploads
       API_URL: http://localhost:4000
       WEB_URL: http://localhost:3000
       DEFAULT_LOCALE: ar
