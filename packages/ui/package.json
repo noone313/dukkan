@@ -10,7 +10,8 @@
   },
   "scripts": {
     "lint": "echo ok",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
   },
   "peerDependencies": {
     "next": "^15.0.0",
@@ -24,6 +25,7 @@
   "devDependencies": {
     "@types/react": "^19.1.0",
     "react": "19.1.10",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "vitest": "3.2.7"
   }
 }

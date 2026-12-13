@@ -1,6 +1,8 @@
 import type { CSSProperties, FC } from 'react';
 
 export type Locale = 'ar' | 'en';
+export type MotionLevel = 'full' | 'reduced' | 'off';
+export type RadiusStyle = 'sharp' | 'soft' | 'round';
 
 export interface StoreCategoryNode {
   id: string;
@@ -20,6 +22,21 @@ export interface StoreProductSummary {
   salePrice: string | null;
   images: string[];
   stock: number;
+  sku?: string | null;
+}
+
+export interface StoreVariant {
+  id: string;
+  nameAr: string;
+  nameEn: string;
+  price: string | null;
+  stock: number;
+}
+
+export interface StoreProductDetail extends StoreProductSummary {
+  descriptionAr: string | null;
+  descriptionEn: string | null;
+  sku: string | null;
 }
 
 export interface StoreView {
@@ -38,6 +55,14 @@ export interface StoreView {
   heroSubtitleEn: string | null;
   heroImageUrl: string | null;
   sectionsOrder: string[];
+  hiddenSections?: string[];
+  theme: string;
+  primaryColor: string;
+  accentColor?: string | null;
+  radiusStyle?: RadiusStyle;
+  motionLevel?: MotionLevel;
+  fontAr?: string;
+  fontEn?: string;
 }
 
 export interface StorePageRef {
@@ -47,14 +72,31 @@ export interface StorePageRef {
 
 export interface ThemeTokens {
   bg: string;
+  card: string;
   fg: string;
   muted: string;
-  card: string;
   border: string;
   primary: string;
   primaryFg: string;
   accent: string;
+  accentFg: string;
   radius: string;
+  shadow: string;
+  /** Extra theme-only surfaces (e.g. a tinted band). */
+  band?: string;
+}
+
+export interface ThemePalette {
+  primary: string[];
+  accent: string[];
+}
+
+export interface ThemeFonts {
+  displayAr: string;
+  displayEn: string;
+  /** Body fonts merchants may pick from for this theme. */
+  ar: string[];
+  en: string[];
 }
 
 export interface ThemeBaseProps {
@@ -75,6 +117,8 @@ export interface ThemeGridSectionProps extends ThemeBaseProps {
   title: string;
   subtitle?: string;
   viewAllHref?: string;
+  /** Some themes alternate card sizes — pass the index. */
+  variant?: 'default' | 'feature';
 }
 
 export interface ThemeFooterProps extends ThemeBaseProps {
@@ -86,17 +130,31 @@ export interface AnnouncementProps {
   locale: Locale;
 }
 
+export interface ThemeProductPageProps extends ThemeBaseProps {
+  product: StoreProductDetail;
+  variants: StoreVariant[];
+  related: StoreProductSummary[];
+  categoryName?: string | null;
+  categorySlug?: string | null;
+}
+
 export interface ThemeDefinition {
   id: string;
   name: string;
+  tagline: { ar: string; en: string };
   tokens: ThemeTokens;
+  fonts: ThemeFonts;
+  palette: ThemePalette;
+  AnnouncementBar: FC<AnnouncementProps>;
   Header: FC<ThemeHeaderProps>;
   Hero: FC<ThemeBaseProps>;
   CategoryStrip: FC<ThemeBaseProps>;
   ProductCard: FC<ThemeProductCardProps>;
   ProductGridSection: FC<ThemeGridSectionProps>;
+  ProductPage: FC<ThemeProductPageProps>;
   Footer: FC<ThemeFooterProps>;
-  AnnouncementBar: FC<AnnouncementProps>;
+  /** Optional extra chrome (e.g. Linen's mobile tab bar). */
+  MobileNav?: FC<ThemeBaseProps>;
 }
 
 export type ThemeStyle = CSSProperties & Record<`--st-${string}`, string>;

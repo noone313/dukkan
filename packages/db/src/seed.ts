@@ -16,7 +16,58 @@ const daysAgo = (n: number, h = 0) => {
   d.setHours(9 + h, 15, 0, 0);
   return d;
 };
-const img = (seed: string) => `https://picsum.photos/seed/${seed}/800/800`;
+// Curated Unsplash photography keeps the demos looking like real brand sites.
+const UNSPLASH = {
+  perfume: ['1523293182086-7651a899d37f', '1594035910387-fea47794261f', '1588405748880-12d1d2a59f75'],
+  skincare: ['1556228578-8c89e6adf883', '1608248543803-ba4f8c70ae0b', '1608248543803-ba4f8c70ae0b'],
+  cosmetics: ['1596462502278-27bfdc403348', '1512496015851-a90fb38ba796'],
+  interior: ['1616486338812-3dadae4b4ace', '1586023492125-27b2c045efd7'],
+  ceramic: ['1578749556568-bc2c40e68b61', '1565193566173-7a0ee3dbe261'],
+  candle: ['1603006905003-be475563bc59', '1616486338812-3dadae4b4ace'],
+  linen: ['1584100936595-c0654b55a2e2', '1522771739844-6a9f6d5f14af'],
+  books: ['1544947950-fa07a98d237f', '1512820790803-83ca734da794'],
+  office: ['1497366216548-37526070297c', '1497215728101-856f4ea42174'],
+  fashion: ['1523170335258-f5ed11844a49', '1548036328-c9fa89d128fa'],
+  leather: ['1553062407-98eeb64c6a62', '1590874103328-eac38a683ce7'],
+  coffee: ['1495474472287-4d71bcdd2085', '1447933601403-0c6688de566e'],
+  flowers: ['1490750967868-88aa4486c946', '1526047932273-341f2a7631f9'],
+  editorial: ['1483985988355-763728e1935b', '1441986300917-64674bd600d8'],
+} as const;
+
+type PhotoSet = keyof typeof UNSPLASH;
+
+function photoSetFor(seed: string): PhotoSet {
+  const s = seed.toLowerCase();
+  if (/perfume-hero|hero-perfume/.test(s)) return 'perfume';
+  if (/linen-hero|sahara-hero/.test(s)) return 'interior';
+  if (/noir-hero|maison-hero/.test(s)) return 'leather';
+  if (/books|book-hero|noor-hero/.test(s)) return 'books';
+  if (/candle/.test(s)) return 'candle';
+  if (/vase|ceramic|plate|cup|pottery|bowl|dinner/.test(s)) return 'ceramic';
+  if (/linen|cushion|bedspread|rug|throw|blanket|textile/.test(s)) return 'linen';
+  if (/office|desk|stationery|pen/.test(s)) return 'office';
+  if (/leather|tote|bag|duffel|card-holder|scarf|handbag/.test(s)) return 'leather';
+  if (/watch|timepiece|bracelet|sunglass|eyewear|aviator|oval/.test(s)) return 'fashion';
+  if (/coffee|kitchen|board/.test(s)) return 'coffee';
+  if (/perfume|oud|musk|edp|parfum|scent|cologne/.test(s)) return 'perfume';
+  if (/skin|serum|argan|soap|wash|cream|moist|oil/.test(s)) return 'skincare';
+  if (/cosmetic|makeup|lip/.test(s)) return 'cosmetics';
+  if (/flower|bouquet|botanic/.test(s)) return 'flowers';
+  if (/cat-/.test(s)) return 'editorial';
+  return 'editorial';
+}
+
+function hashOf(seed: string): number {
+  return createHash('sha1').update(seed).digest().readUInt32BE(0);
+}
+
+const img = (seed: string) => {
+  const set = photoSetFor(seed);
+  const count = UNSPLASH[set].length;
+  const index = (hashOf(seed) % count) + 1;
+  return `/demo/${set}-${index}.jpg`;
+};
+const imgWide = img;
 const money = (n: number) => n.toFixed(2);
 const sha256 = (v: string) => createHash('sha256').update(v).digest('hex');
 
@@ -64,6 +115,10 @@ async function main() {
     .insert(s.users)
     .values({ email: 'owner@noor.dev', name: 'Noor Abbas', passwordHash: merchantHash })
     .returning({ id: s.users.id });
+  const [maisonOwner = null!] = await db
+    .insert(s.users)
+    .values({ email: 'owner@maison.dev', name: 'Rania Kareem', passwordHash: merchantHash })
+    .returning({ id: s.users.id });
 
   console.log('⟳ Stores…');
   const [aura = null!] = await db
@@ -104,58 +159,104 @@ async function main() {
       contactEmail: 'hello@noor.dev',
     })
     .returning({ id: s.stores.id });
+  const [maison = null!] = await db
+    .insert(s.stores)
+    .values({
+      slug: 'maison',
+      name: 'Maison Noir ميزون نوار',
+      status: 'active',
+      plan: 'pro',
+      currency: 'USD',
+      defaultLocale: 'en',
+      contactEmail: 'atelier@maison.dev',
+      contactPhone: '+971 50 000 0000',
+    })
+    .returning({ id: s.stores.id });
 
   await db.insert(s.storeMembers).values([
     { storeId: aura.id, userId: layla.id, role: 'merchant_owner' },
     { storeId: aura.id, userId: omar.id, role: 'merchant_staff' },
     { storeId: sahara.id, userId: yousef.id, role: 'merchant_owner' },
     { storeId: noor.id, userId: noorOwner.id, role: 'merchant_owner' },
+    { storeId: maison.id, userId: maisonOwner.id, role: 'merchant_owner' },
   ]);
 
   await db.insert(s.storeSettings).values([
     {
       storeId: aura.id,
-      theme: 'modern',
-      primaryColor: '#7c3aed',
-      fontAr: 'cairo',
-      fontEn: 'space',
-      logoUrl: img('aura-logo'),
-      heroTitleAr: 'جمال يليق بك، كل يوم',
-      heroTitleEn: 'Everyday beauty, elevated',
-      heroSubtitleAr: 'عطور وأسرار عناية مختارة بعناية — توصيل لكل بغداد',
-      heroSubtitleEn: 'Perfumes and skincare rituals, delivered across Baghdad.',
-      heroImageUrl: img('aura-hero'),
-      announcementAr: 'توصيل مجاني للطلبات فوق 100,000 د.ع',
-      announcementEn: 'Free delivery on orders over IQD 100,000',
-      metaTitleAr: 'أورا — عطور وعناية',
-      metaTitleEn: 'Aura — Perfume & Skincare',
+      theme: 'atelier',
+      primaryColor: '#2f4f43',
+      accentColor: '#a67c52',
+      radiusStyle: 'sharp',
+      motionLevel: 'full',
+      fontAr: 'notoNaskh',
+      fontEn: 'inter',
+      heroTitleAr: 'طقوس جمال تُروى بهدوء',
+      heroTitleEn: 'Beauty rituals, told quietly',
+      heroSubtitleAr: 'عطور ومستحضرات عناية مختارة بعناية، من بغداد إلى بابك.',
+      heroSubtitleEn: 'Perfumes and skincare chosen with intention, from Baghdad to your door.',
+      heroImageUrl: imgWide('perfume-hero'),
+      announcementAr: 'توصيل مجاني للطلبات فوق 100,000 د.ع — تغليف هدايا مجاني',
+      announcementEn: 'Free delivery over IQD 100,000 — complimentary gift wrapping',
+      metaTitleAr: 'أورا أتيليه — عطور وعناية',
+      metaTitleEn: 'Aura Atelier — Perfume & Skincare',
     },
     {
       storeId: sahara.id,
-      theme: 'luxury',
-      primaryColor: '#b8860b',
-      fontAr: 'plex',
-      fontEn: 'playfair',
-      logoUrl: img('sahara-logo'),
-      heroTitleAr: 'لمسة دافئة لمنزلك',
-      heroTitleEn: 'A warm touch for your home',
-      heroSubtitleAr: 'قطع يدوية محدودة لمساحاتك اليومية',
-      heroSubtitleEn: 'Limited handmade pieces for everyday spaces.',
-      heroImageUrl: img('sahara-hero'),
-      announcementAr: 'شحن مجاني داخل بغداد للطلبات فوق 50$',
-      announcementEn: 'Free Baghdad delivery over $50',
-      metaTitleAr: 'صحارى هوم — ديكور منزلي',
-      metaTitleEn: 'Sahara Home — Home Decor',
+      theme: 'linen',
+      primaryColor: '#5c6d59',
+      accentColor: '#a05a40',
+      radiusStyle: 'round',
+      motionLevel: 'full',
+      fontAr: 'alexandria',
+      fontEn: 'nunito',
+      heroTitleAr: 'لمسات دافئة تُشبه بيتك',
+      heroTitleEn: 'Warm touches that feel like home',
+      heroSubtitleAr: 'قطع يدوية من ورش صغيرة — أقمشة وخزف وشموع تُصنع لتبقى.',
+      heroSubtitleEn: 'Handmade pieces from small studios — textiles, ceramics, candles made to last.',
+      heroImageUrl: imgWide('sahara-hero-linen'),
+      announcementAr: 'شحن مجاني للطلبات فوق 50$ — إرجاع خلال 14 يوماً',
+      announcementEn: 'Free shipping over $50 — 14-day returns',
+      metaTitleAr: 'صحارى هوم — ديكور طبيعي',
+      metaTitleEn: 'Sahara Home — Natural Homeware',
     },
     {
       storeId: noor.id,
-      theme: 'fresh',
-      primaryColor: '#16a34a',
-      fontAr: 'tajawal',
-      fontEn: 'inter',
-      heroTitleAr: 'كتب تستحق القراءة',
-      heroTitleEn: 'Books worth reading',
-      heroImageUrl: img('noor-hero'),
+      theme: 'meridian',
+      primaryColor: '#1d3557',
+      accentColor: '#9c7c46',
+      radiusStyle: 'soft',
+      motionLevel: 'reduced',
+      fontAr: 'plex',
+      fontEn: 'manrope',
+      heroTitleAr: 'كتب مختارة بعقل وذوق',
+      heroTitleEn: 'Books chosen with care',
+      heroSubtitleAr: 'مكتبة عراقية مستقلة — توصيل سريع وضمان الأصالة.',
+      heroSubtitleEn: 'An independent Iraqi bookshop — fast delivery, guaranteed editions.',
+      heroImageUrl: imgWide('noor-hero-books'),
+      announcementAr: 'خصم 10% على أول طلب — كود WELCOME10',
+      announcementEn: '10% off your first order — code WELCOME10',
+      metaTitleAr: 'نور بوكس — كتب',
+      metaTitleEn: 'Noor Books',
+    },
+    {
+      storeId: maison.id,
+      theme: 'obsidian',
+      primaryColor: '#d8c7a8',
+      accentColor: '#7a684b',
+      radiusStyle: 'sharp',
+      motionLevel: 'full',
+      fontAr: 'amiri',
+      fontEn: 'playfair',
+      heroTitleAr: 'هدوء الفخامة في اللغة',
+      heroTitleEn: 'The quiet language of luxury',
+      heroSubtitleAr: 'قطع جلدية وساعات مختارة، بإصدارات محدودة لكل موسم.',
+      heroSubtitleEn: 'Leather goods and timepieces, released in limited seasonal editions.',
+      heroImageUrl: imgWide('watch-hero'),
+      announcementAr: 'إصدار الشتاء متوفر الآن بكميات محدودة',
+      announcementEn: 'The winter edition is available in limited quantities',
+      metaTitleAr: 'ميزون نوار — فخامة هادئة',
+      metaTitleEn: 'Maison Noir — Quiet Luxury',
     },
   ]);
 
@@ -186,6 +287,10 @@ async function main() {
   const saharaCushions = await cat(sahara.id, saharaDecor, 'cushions', 'الوسائد', 'Cushions', 2);
   const saharaKitchen = await cat(sahara.id, null, 'kitchen', 'المطبخ', 'Kitchen', 2);
   const saharaTextiles = await cat(sahara.id, null, 'textiles', 'المنسوجات', 'Textiles', 3);
+
+  const maisonLeather = await cat(maison.id, null, 'leather', 'الجلود', 'Leather Goods', 1);
+  const maisonTime = await cat(maison.id, null, 'timepieces', 'الساعات', 'Timepieces', 2);
+  const maisonEyewear = await cat(maison.id, null, 'eyewear', 'النظارات', 'Eyewear', 3);
 
   console.log('⟳ Products…');
   interface P {
@@ -235,6 +340,17 @@ async function main() {
     { c: saharaDecor, slug: 'rattan-basket', ar: 'سلة خيزران', en: 'Rattan Basket', price: 42, stock: 27, descAr: 'سلة منسوجة يدويًا لتخزين الأغراض.', descEn: 'A handwoven basket for everyday storage.', seed: 'sahara-p12' },
   ];
 
+  const maisonProducts: P[] = [
+    { c: maisonLeather, slug: 'noir-tote', ar: 'حقيبة توت نوار', en: 'Noir Structured Tote', price: 420, stock: 14, featured: true, descAr: 'حقيبة جلد بقرة مدبوغ نباتياً بحواف مخيطة يدوياً.', descEn: 'Vegetable-tanned calf leather with hand-stitched edges.', seed: 'maison-tote' },
+    { c: maisonLeather, slug: 'card-holder', ar: 'حافظة بطاقات جلدية', en: 'Leather Card Holder', price: 95, sale: 78, stock: 40, descAr: 'جلد ناعم بست جيوب، يحمل الاسم الأول بالحفر.', descEn: 'Soft leather with six pockets, monogram optional.', seed: 'maison-card' },
+    { c: maisonLeather, slug: 'weekender-duffel', ar: 'حقيبة سفر ويكندر', en: 'Weekender Duffel', price: 780, stock: 6, featured: true, descAr: 'حقيبة سفر كبيرة بجلد خشن وبطانة قطنية.', descEn: 'A large travel duffel in pebbled leather with cotton lining.', seed: 'maison-duffel' },
+    { c: maisonTime, slug: 'heritage-watch', ar: 'ساعة التراث', en: 'Heritage Timepiece', price: 1450, stock: 5, featured: true, descAr: 'حركة سويسرية أوتوماتيكية وعلبة فولاذية 38مم.', descEn: 'Swiss automatic movement in a 38 mm steel case.', seed: 'maison-watch' },
+    { c: maisonTime, slug: 'moonphase-watch', ar: 'ساعة وجه القمر', en: 'Moonphase Watch', price: 2100, stock: 3, descAr: 'إصدار محدود من 100 قطعة بحزام جلد أليغاتور.', descEn: 'A limited run of 100 with an alligator strap.', seed: 'maison-moon' },
+    { c: maisonEyewear, slug: 'noir-aviator', ar: 'نظارة أفياتور نوار', en: 'Noir Aviator', price: 260, stock: 22, descAr: 'إطار معدني رفيع وعدسات مستقطبة.', descEn: 'A slim metal frame with polarized lenses.', seed: 'maison-aviator' },
+    { c: maisonEyewear, slug: 'oval-sunglasses', ar: 'نظارة بيضاوية كلاسيكية', en: 'Classic Oval Sunglasses', price: 240, sale: 195, stock: 18, descAr: 'إطار أسيتات يدوي بلمعة خفيفة.', descEn: 'Hand-polished acetate with a subtle sheen.', seed: 'maison-oval' },
+    { c: maisonLeather, slug: 'silk-scarf', ar: 'وشاح حرير مطبوع', en: 'Printed Silk Scarf', price: 180, stock: 25, descAr: 'حرير طبيعي 100% بطبعة أرشيفية.', descEn: '100% silk with an archive-inspired print.', seed: 'maison-scarf' },
+  ];
+
   const insertProducts = async (storeId: string, list: P[], skuPrefix: string) => {
     const rows: { id: string; p: P }[] = [];
     for (let i = 0; i < list.length; i++) {
@@ -255,7 +371,7 @@ async function main() {
           stock: p.stock,
           status: 'active',
           isFeatured: p.featured ?? false,
-          images: [img(`${p.seed}-a`), img(`${p.seed}-b`)],
+          images: [img(p.slug), img(`${p.slug}-alt`)],
           seoTitleAr: `${p.ar} | ${p.en}`,
           seoTitleEn: `${p.en}`,
           createdAt: daysAgo(Math.floor(Math.random() * 70)),
@@ -280,6 +396,7 @@ async function main() {
 
   const auraRows = await insertProducts(aura.id, auraProducts, 'AUR');
   const saharaRows = await insertProducts(sahara.id, saharaProducts, 'SAH');
+  await insertProducts(maison.id, maisonProducts, 'MNR');
 
   console.log('⟳ Customers…');
   const [ali = null!] = await db
@@ -328,6 +445,15 @@ async function main() {
     { storeId: aura.id, type: 'cod', nameAr: 'الدفع عند الاستلام', nameEn: 'Cash on Delivery' },
     { storeId: sahara.id, type: 'card', nameAr: 'بطاقة ائتمان / ماستر', nameEn: 'Credit / Debit Card' },
     { storeId: sahara.id, type: 'cod', nameAr: 'الدفع عند الاستلام', nameEn: 'Cash on Delivery' },
+    { storeId: noor.id, type: 'card', nameAr: 'بطاقة ائتمان / ماستر', nameEn: 'Credit / Debit Card' },
+    { storeId: maison.id, type: 'card', nameAr: 'بطاقة ائتمان / ماستر', nameEn: 'Credit / Debit Card' },
+    { storeId: maison.id, type: 'cod', nameAr: 'الدفع عند الاستلام', nameEn: 'Cash on Delivery' },
+  ]);
+
+  await db.insert(s.shippingMethods).values([
+    { storeId: noor.id, nameAr: 'توصيل عادي', nameEn: 'Standard Delivery', fee: '5000', sortOrder: 1 },
+    { storeId: maison.id, nameAr: 'شحن عالمي — 5 أيام', nameEn: 'Worldwide Express — 5 days', fee: '25', sortOrder: 1 },
+    { storeId: maison.id, nameAr: 'توصيل خليجي سريع', nameEn: 'Gulf Same-Week', fee: '12', sortOrder: 2 },
   ]);
 
   await db.insert(s.coupons).values([
@@ -342,6 +468,8 @@ async function main() {
     { storeId: aura.id, slug: 'contact', titleAr: 'اتصل بنا', titleEn: 'Contact', bodyAr: '<p>واتساب: 0770 000 0000 — البريد: hello@aura.dev</p>', bodyEn: '<p>WhatsApp: 0770 000 0000 — Email: hello@aura.dev</p>' },
     { storeId: sahara.id, slug: 'about', titleAr: 'قصتنا', titleEn: 'Our Story', bodyAr: '<p>صحارى هوم تصنع قطعًا منزلية يدوية بكميات محدودة.</p>', bodyEn: '<p>Sahara Home crafts handmade homeware in limited runs.</p>' },
     { storeId: sahara.id, slug: 'shipping-returns', titleAr: 'الشحن والاسترجاع', titleEn: 'Shipping & Returns', bodyAr: '<p>شحن خلال 2–5 أيام. الاسترجاع خلال 14 يومًا.</p>', bodyEn: '<p>Ships in 2–5 days. Returns within 14 days.</p>' },
+    { storeId: maison.id, slug: 'about', titleAr: 'قصة الدار', titleEn: 'The House', bodyAr: '<p>ميزون نوار دار قطع جلدية وساعات، تأسست على فكرة أن الفخامة هادئة.</p>', bodyEn: '<p>Maison Noir is a house of leather goods and timepieces founded on the idea that luxury is quiet.</p>' },
+    { storeId: maison.id, slug: 'shipping-returns', titleAr: 'الشحن والاسترجاع', titleEn: 'Shipping & Returns', bodyAr: '<p>شحن عالمي مؤمّن خلال 5 أيام عمل، وإرجاع خلال 30 يوماً.</p>', bodyEn: '<p>Insured worldwide shipping in 5 business days; returns within 30 days.</p>' },
   ]);
 
   console.log('⟳ Orders…');
