@@ -57,9 +57,10 @@ Additional verifications: ESLint and TypeScript strict pass across the workspace
 dashboard and admin route renders 200 for its role (merchant hitting `/admin` is redirected);
 customer account login returns order history; production compose file validates
 (`docker compose config`); Playwright suite: **3/3 passed** (checkout → merchant order,
-merchant login → dashboard overview/orders table, theme preview switching); the web image
-builds successfully via Docker (standalone output; the API image build is validated the same
-way). The API-level smoke script re-ran green on a freshly reseeded database.
+merchant login → dashboard overview/orders table, theme preview switching); **both Docker
+images build**, and the API container was booted against local Postgres/Redis and served
+`/api/health` and `/api/storefront/aura` successfully. The API-level smoke script re-ran
+green on a freshly reseeded database.
 
 ## Known limitations
 
