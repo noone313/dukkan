@@ -35,6 +35,20 @@ test('checkout from the storefront creates an order visible to the merchant', as
   await api.dispose();
 });
 
+test('merchant logs in, sees the overview and the seeded orders list', async ({ page }) => {
+  await page.goto('/ar/login');
+  await page.locator('input[type="email"]').fill('owner@aura.dev');
+  await page.locator('input[type="password"]').fill('Merchant@1234');
+  await page.getByRole('button', { name: 'تسجيل الدخول' }).click();
+
+  await expect(page).toHaveURL(/\/ar\/dashboard/);
+  await expect(page.getByText('نظرة عامة').first()).toBeVisible();
+
+  await page.getByRole('link', { name: 'الطلبات' }).click();
+  await expect(page).toHaveURL(/\/dashboard\/orders/);
+  await expect(page.locator('table tbody tr').first()).toBeVisible();
+});
+
 test('theme switch renders different branding instantly via preview', async ({ page }) => {
   const bg = async (url: string) => {
     await page.goto(url);
