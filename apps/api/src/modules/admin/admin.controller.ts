@@ -19,7 +19,7 @@ import { PLANS, parsePage, pageMeta } from '@dukkan/config';
 import { DB, type DbHandle } from '../../core/db.module';
 import { CacheService } from '../../core/cache.service';
 import { AuditService } from '../../core/audit.service';
-import { JwtAuthGuard, StoreAccessGuard, SuperAdminGuard } from '../../common/guards';
+import { JwtAuthGuard, SuperAdminGuard } from '../../common/guards';
 import type { ApiRequest } from '../../common/types';
 import { ZodPipe } from '../../common/zod.pipe';
 import { num } from '../../common/utils';
@@ -30,7 +30,7 @@ const updateStoreSchema = z.object({
 });
 
 @ApiTags('admin')
-@UseGuards(JwtAuthGuard, StoreAccessGuard, SuperAdminGuard)
+@UseGuards(JwtAuthGuard, SuperAdminGuard)
 @Controller('admin')
 export class AdminController {
   constructor(
