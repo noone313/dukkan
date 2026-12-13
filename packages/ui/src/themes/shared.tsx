@@ -65,9 +65,15 @@ export function ThemedImage({
 }) {
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  // Callers may position the wrapper itself (e.g. absolute hero layers); only
+  // add `relative` when no explicit position is supplied, otherwise Tailwind's
+  // source order lets `relative` win and the fill image collapses to 0 height.
+  const base = /(^|\s)(absolute|fixed|sticky)(\s|$)/.test(className ?? '')
+    ? 'overflow-hidden'
+    : 'relative overflow-hidden';
   if (!src || failed) {
     return (
-      <div className={cx('st-placeholder relative overflow-hidden', className)} aria-hidden>
+      <div className={cx('st-placeholder', base, className)} aria-hidden>
         <span className="absolute inset-0 grid place-items-center font-[family-name:var(--st-font-display)] text-4xl opacity-35">
           {alt.slice(0, 1)}
         </span>
@@ -75,7 +81,7 @@ export function ThemedImage({
     );
   }
   return (
-    <div className={cx('relative overflow-hidden', className)}>
+    <div className={cx(base, className)}>
       {!loaded && <span className="st-skeleton absolute inset-0" aria-hidden />}
       <Image
         src={src}
