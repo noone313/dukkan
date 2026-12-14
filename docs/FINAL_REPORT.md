@@ -110,12 +110,13 @@ sitting above its mobile tab bar.
 
 | Requirement | Result |
 | --- | --- |
-| Lint / typecheck / unit tests / production build | ✅ all green. Unit suites now include theme-registry, palette and WCAG contrast tests in `packages/ui`. |
-| Playwright e2e | ✅ 11/11 locally **and against the production container**: checkout → merchant order, merchant login → dashboard orders, theme preview switching, plus a per-theme smoke matrix (4 themes × ar/en) asserting rendered theme, **zero console errors** and **no horizontal overflow** on 390px. |
-| Full checkout with upload, only app+postgres | ✅ upload → `/api/files` → product → cart → COD checkout → dashboard → status flow; queue/email operate on Postgres only. |
-| Production container boot (app + postgres) | ✅ root `Dockerfile` rebuilt and booted with only `app` + `postgres` on fresh volumes: both migrations auto-applied, `pgboss` schema created, `/api/health` 200, seeded storefront/dashboard served, the 11 e2e tests passed against it, upload → serve → product page verified, and emails/webhooks/order jobs completed in Postgres (5 emails logged). Two build fixes came out of this run: `.dockerignore` no longer hides the API `uploads` module, and `public/` is copied into the runtime image. |
-| Theme screenshots | ✅ `docs/screenshots/` contains home, category, product, cart and checkout for each theme × ar/en × desktop/mobile (80 images) generated with zero console-error or overflow warnings. Meridian's hero fill-image height bug found during review was fixed and regenerated. |
-| Docs | ✅ FINAL_REPORT (this file), DEPLOYMENT recipes, DECISIONS D-023…D-033, README refreshed. |
+| Lint / typecheck / unit tests / production build | ✅ `pnpm lint`, `pnpm typecheck`, `pnpm test` green (5 unit suites incl. template-registry, structure and WCAG contrast tests); the Docker build runs `next build` with lint/type-check and the Nest build inside the image. |
+| Playwright e2e (updated for templates) | ✅ **12/12 locally and 12/12 against the production container**: Journal accordion checkout → merchant order, **Market four-step stepper checkout**, merchant dashboard orders, template preview switching, and a per-template smoke matrix (4 templates × ar/en at 390px) asserting the rendered `data-theme`, zero console errors and no horizontal overflow. |
+| Full checkout with image upload, only app+postgres | ✅ On the container: upload 201 → `/api/files/...` served with `public, max-age=31536000, immutable` → product created → its storefront page 200 with the uploaded image → cleanup. Cart/COD checkout exercised by e2e; emails logged (12 rows) and pg-boss jobs completed (orders 10, emails 2, webhooks 1). |
+| Production container boot (app + postgres) | ✅ Root `Dockerfile` built once more with the final templates and booted with only `app` + `postgres` on fresh volumes: **3 migrations auto-applied** (including the new template default), `pgboss` schema created, `/api/health` 200, `/demo` assets served, seeded storefronts/dashboard available; rebuilds after fixes were verified the same way. |
+| Performance (Lighthouse mobile, production container) | ✅ **Market home 94**, **Market product 96** (initial run 76/7.5 s LCP; fixed by removing Next font preload headers — 600 KiB → 355 KiB — and painting priority hero images immediately). `prefers-reduced-motion` respected; animations are transform/opacity only. |
+| Template screenshots | ✅ `docs/screenshots/` holds the final 80-image matrix (home, category, product, cart, checkout × 4 templates × ar/en × desktop/mobile) plus the Appearance studio capture; generated with **zero console-error or overflow warnings** after two review iterations. |
+| Docs | ✅ FINAL_REPORT (this file), `docs/templates/{gallery,market,journal}.md` briefs, DECISIONS D-034…D-040, README and screenshot-script updates. |
 
 ---
 

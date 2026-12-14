@@ -264,3 +264,15 @@ summary page and single form; Gallery renders a slide-over-style cart panel and 
 single-page checkout; Market renders an editable data table and a four-step stepper with a
 sticky summary; Journal renders a full-height side sheet and an accordion checkout with a
 single place-order action. Cart drawer remains available everywhere as a quick peek.
+
+## D-040 Performance budget after the template review
+Lighthouse mobile on the production container initially scored **76** on the Market home
+(LCP 7.5 s, 600 KiB). Two fixes moved it to **94/96** (home/product) at 355 KiB:
+1. **No font preload headers.** `next/font` emitted `Link: …; rel=preload; as=font` for every
+   imported family even inside `variable` classes, queueing ~250 KiB of unused Inter/Cairo/Plex
+   before the hero image. All 14 fonts now set `preload: false`; families are fetched only when
+   a template actually uses them, and platform fonts (Inter/Cairo) are scoped to non-storefront
+   routes through a middleware `x-pathname` header + `headers()` in the locale layout.
+2. **Priority images paint immediately.** `ThemedImage` no longer applies the skeleton fade to
+   `priority` images, removing the render delay from the hero LCP. A `data-hydrated` marker on
+   the storefront root also lets e2e wait for hydration before clicking add-to-cart.

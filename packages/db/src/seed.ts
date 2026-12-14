@@ -32,7 +32,7 @@ const UNSPLASH = {
   coffee: ['1495474472287-4d71bcdd2085', '1447933601403-0c6688de566e'],
   flowers: ['1490750967868-88aa4486c946', '1526047932273-341f2a7631f9'],
   editorial: ['1483985988355-763728e1935b', '1441986300917-64674bd600d8'],
-  electronics: ['curated-1', 'curated-2', 'curated-3', 'curated-4', 'curated-5'],
+  electronics: ['curated-1', 'curated-2', 'curated-3', 'curated-4', 'curated-5', 'curated-6'],
   tools: ['curated-1', 'curated-2', 'curated-3'],
 } as const;
 
@@ -83,7 +83,7 @@ const PHOTO_INDEX: Record<string, number> = {
   tools: 1,
   'smart-home': 4,
   'studio-headphones': 1,
-  'wireless-earbuds': 2,
+  'wireless-earbuds': 6,
   'desk-speaker': 2,
   'mech-keyboard': 3,
   'ultrawide-monitor': 3,
