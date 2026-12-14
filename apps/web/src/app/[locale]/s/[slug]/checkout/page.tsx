@@ -1,8 +1,14 @@
 import { notFound } from 'next/navigation';
 import type { Locale } from '@dukkan/i18n';
-import { CheckoutClient } from '@/components/store/checkout-client';
+import { CheckoutClient, type CheckoutVariant } from '@/components/store/checkout-client';
 import { isLocale } from '@/lib/format';
 import { getCustomer, getStoreConfig } from '@/lib/storefront';
+
+const VARIANTS: Record<string, CheckoutVariant> = {
+  gallery: 'single',
+  market: 'stepper',
+  journal: 'accordion',
+};
 
 export default async function CheckoutPage({ params }: { params: Promise<{ locale: string; slug: string }> }) {
   const { locale, slug } = await params;
@@ -20,6 +26,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ local
       shippingMethods={config.shippingMethods}
       paymentMethods={config.paymentMethods}
       customer={customer ? { name: customer.name, email: customer.email, phone: customer.phone } : null}
+      variant={VARIANTS[config.store.theme] ?? 'default'}
     />
   );
 }

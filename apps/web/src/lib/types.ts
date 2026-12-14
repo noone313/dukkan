@@ -199,7 +199,7 @@ export interface StoreSettingsData {
     plan: 'free' | 'pro';
   };
   settings: {
-    theme: 'atelier' | 'meridian' | 'obsidian' | 'linen';
+    theme: 'meridian' | 'gallery' | 'market' | 'journal';
     primaryColor: string;
     accentColor: string | null;
     radiusStyle: 'sharp' | 'soft' | 'round';
@@ -246,7 +246,7 @@ export interface ShopConfig {
     heroSubtitleAr: string | null;
     heroSubtitleEn: string | null;
     heroImageUrl: string | null;
-    theme: 'atelier' | 'meridian' | 'obsidian' | 'linen';
+    theme: 'meridian' | 'gallery' | 'market' | 'journal';
     primaryColor: string;
     accentColor: string | null;
     radiusStyle: 'sharp' | 'soft' | 'round';

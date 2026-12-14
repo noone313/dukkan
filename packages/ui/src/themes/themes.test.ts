@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { THEMES, THEME_IDS, contrastOn, getTheme, luminance, storeThemeStyle } from './index';
 
 describe('theme registry', () => {
-  it('registers exactly the four bespoke themes', () => {
-    expect(THEME_IDS.sort()).toEqual(['atelier', 'linen', 'meridian', 'obsidian']);
+  it('registers exactly the four bespoke templates', () => {
+    expect(THEME_IDS.sort()).toEqual(['gallery', 'journal', 'market', 'meridian']);
     for (const id of THEME_IDS) {
       const theme = THEMES[id]!;
       expect(theme.id).toBe(id);
@@ -20,9 +20,20 @@ describe('theme registry', () => {
     }
   });
 
-  it('falls back to Atelier for unknown ids', () => {
-    expect(getTheme('nope').id).toBe('atelier');
-    expect(getTheme(null).id).toBe('atelier');
+  it('falls back to Meridian for unknown ids', () => {
+    expect(getTheme('nope').id).toBe('meridian');
+    expect(getTheme(null).id).toBe('meridian');
+  });
+
+  it('gives each new template its own home and listing composition', () => {
+    for (const id of ['gallery', 'market', 'journal']) {
+      const theme = THEMES[id]!;
+      expect(typeof theme.Home).toBe('function');
+      expect(typeof theme.Listing).toBe('function');
+    }
+    expect(THEMES.gallery!.Home).not.toBe(THEMES.market!.Home);
+    expect(THEMES.market!.Listing).not.toBe(THEMES.journal!.Listing);
+    expect(THEMES.meridian!.Home).toBeUndefined();
   });
 
   it('keeps WCAG AA text contrast on every palette color', () => {
@@ -40,7 +51,7 @@ describe('theme registry', () => {
   });
 
   it('applies overrides and radius styles', () => {
-    const style = storeThemeStyle(THEMES.atelier!, { primaryColor: '#123456', accentColor: '#abcdef', radiusStyle: 'round' });
+    const style = storeThemeStyle(THEMES.meridian!, { primaryColor: '#123456', accentColor: '#abcdef', radiusStyle: 'round' });
     expect(style['--st-primary']).toBe('#123456');
     expect(style['--st-accent']).toBe('#abcdef');
     expect(style['--st-radius']).toBe('22px');

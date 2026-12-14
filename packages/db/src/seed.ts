@@ -32,22 +32,28 @@ const UNSPLASH = {
   coffee: ['1495474472287-4d71bcdd2085', '1447933601403-0c6688de566e'],
   flowers: ['1490750967868-88aa4486c946', '1526047932273-341f2a7631f9'],
   editorial: ['1483985988355-763728e1935b', '1441986300917-64674bd600d8'],
+  electronics: ['curated-1', 'curated-2', 'curated-3'],
+  tools: ['curated-1', 'curated-2', 'curated-3'],
 } as const;
 
 type PhotoSet = keyof typeof UNSPLASH;
 
 function photoSetFor(seed: string): PhotoSet {
   const s = seed.toLowerCase();
+  if (/watt-hero|market-hero/.test(s)) return 'electronics';
   if (/perfume-hero|hero-perfume/.test(s)) return 'perfume';
   if (/linen-hero|sahara-hero/.test(s)) return 'interior';
   if (/noir-hero|maison-hero/.test(s)) return 'leather';
   if (/books|book-hero|noor-hero/.test(s)) return 'books';
+  if (/decor|interior|homeware/.test(s)) return 'interior';
   if (/candle/.test(s)) return 'candle';
   if (/vase|ceramic|plate|cup|pottery|bowl|dinner/.test(s)) return 'ceramic';
   if (/linen|cushion|bedspread|rug|throw|blanket|textile/.test(s)) return 'linen';
   if (/office|desk|stationery|pen/.test(s)) return 'office';
   if (/leather|tote|bag|duffel|card-holder|scarf|handbag/.test(s)) return 'leather';
   if (/watch|timepiece|bracelet|sunglass|eyewear|aviator|oval/.test(s)) return 'fashion';
+  if (/(headphone|earbud|speaker|keyboard|monitor|laptop|computer|hub|charger|camera|smart|lamp|audio)/.test(s)) return 'electronics';
+  if (/(drill|screwdriver|toolbox|wrench|measure|laser|tool)/.test(s)) return 'tools';
   if (/coffee|kitchen|board/.test(s)) return 'coffee';
   if (/perfume|oud|musk|edp|parfum|scent|cologne/.test(s)) return 'perfume';
   if (/skin|serum|argan|soap|wash|cream|moist|oil/.test(s)) return 'skincare';
@@ -61,13 +67,50 @@ function hashOf(seed: string): number {
   return createHash('sha1').update(seed).digest().readUInt32BE(0);
 }
 
+const PHOTO_INDEX: Record<string, number> = {
+  perfumes: 2,
+  skincare: 1,
+  accessories: 1,
+  decor: 1,
+  kitchen: 1,
+  textiles: 1,
+  leather: 1,
+  timepieces: 1,
+  eyewear: 2,
+  audio: 1,
+  computers: 3,
+  tools: 1,
+  'smart-home': 2,
+  'studio-headphones': 1,
+  'wireless-earbuds': 2,
+  'desk-speaker': 2,
+  'mech-keyboard': 3,
+  'ultrawide-monitor': 3,
+  'usb-c-hub': 3,
+  'laptop-stand': 3,
+  'cordless-drill': 2,
+  'precision-screwdriver-set': 1,
+  'steel-toolbox': 3,
+  'laser-measure': 1,
+  'smart-lamp': 2,
+  'security-camera': 2,
+};
+
 const img = (seed: string) => {
   const set = photoSetFor(seed);
   const count = UNSPLASH[set].length;
-  const index = (hashOf(seed) % count) + 1;
+  const index = PHOTO_INDEX[seed] ?? (hashOf(seed) % count) + 1;
   return `/demo/${set}-${index}.jpg`;
 };
 const imgWide = img;
+const imgAlt = (seed: string, primary: string) => {
+  const set = photoSetFor(seed);
+  const count = UNSPLASH[set].length;
+  const primaryIdx = primary.match(/-(\d+)\.jpg$/)?.[1] ?? '0';
+  let index = (hashOf(`${seed}-alt`) % count) + 1;
+  if (String(index) === primaryIdx) index = (index % count) + 1;
+  return `/demo/${set}-${index}.jpg`;
+};
 const money = (n: number) => n.toFixed(2);
 const sha256 = (v: string) => createHash('sha256').update(v).digest('hex');
 
@@ -119,6 +162,10 @@ async function main() {
     .insert(s.users)
     .values({ email: 'owner@maison.dev', name: 'Rania Kareem', passwordHash: merchantHash })
     .returning({ id: s.users.id });
+  const [wattOwner = null!] = await db
+    .insert(s.users)
+    .values({ email: 'owner@watt.dev', name: 'Dilan Ahmed', passwordHash: merchantHash })
+    .returning({ id: s.users.id });
 
   console.log('⟳ Stores…');
   const [aura = null!] = await db
@@ -168,8 +215,22 @@ async function main() {
       plan: 'pro',
       currency: 'USD',
       defaultLocale: 'en',
-      contactEmail: 'atelier@maison.dev',
+      contactEmail: 'hello@maison.dev',
       contactPhone: '+971 50 000 0000',
+    })
+    .returning({ id: s.stores.id });
+
+  const [watt = null!] = await db
+    .insert(s.stores)
+    .values({
+      slug: 'watt',
+      name: 'Watt واط',
+      status: 'active',
+      plan: 'pro',
+      currency: 'USD',
+      defaultLocale: 'en',
+      contactEmail: 'hello@watt.dev',
+      contactPhone: '+964 780 222 2222',
     })
     .returning({ id: s.stores.id });
 
@@ -179,17 +240,18 @@ async function main() {
     { storeId: sahara.id, userId: yousef.id, role: 'merchant_owner' },
     { storeId: noor.id, userId: noorOwner.id, role: 'merchant_owner' },
     { storeId: maison.id, userId: maisonOwner.id, role: 'merchant_owner' },
+    { storeId: watt.id, userId: wattOwner.id, role: 'merchant_owner' },
   ]);
 
   await db.insert(s.storeSettings).values([
     {
       storeId: aura.id,
-      theme: 'atelier',
-      primaryColor: '#2f4f43',
-      accentColor: '#a67c52',
-      radiusStyle: 'sharp',
+      theme: 'journal',
+      primaryColor: '#343d33',
+      accentColor: '#7c4034',
+      radiusStyle: 'soft',
       motionLevel: 'full',
-      fontAr: 'notoNaskh',
+      fontAr: 'readex',
       fontEn: 'inter',
       heroTitleAr: 'طقوس جمال تُروى بهدوء',
       heroTitleEn: 'Beauty rituals, told quietly',
@@ -203,13 +265,13 @@ async function main() {
     },
     {
       storeId: sahara.id,
-      theme: 'linen',
-      primaryColor: '#5c6d59',
-      accentColor: '#a05a40',
-      radiusStyle: 'round',
+      theme: 'gallery',
+      primaryColor: '#3a3936',
+      accentColor: '#96593f',
+      radiusStyle: 'sharp',
       motionLevel: 'full',
-      fontAr: 'alexandria',
-      fontEn: 'nunito',
+      fontAr: 'notoNaskh',
+      fontEn: 'inter',
       heroTitleAr: 'لمسات دافئة تُشبه بيتك',
       heroTitleEn: 'Warm touches that feel like home',
       heroSubtitleAr: 'قطع يدوية من ورش صغيرة — أقمشة وخزف وشموع تُصنع لتبقى.',
@@ -222,12 +284,12 @@ async function main() {
     },
     {
       storeId: noor.id,
-      theme: 'meridian',
-      primaryColor: '#1d3557',
-      accentColor: '#9c7c46',
+      theme: 'journal',
+      primaryColor: '#343d33',
+      accentColor: '#7c4034',
       radiusStyle: 'soft',
       motionLevel: 'reduced',
-      fontAr: 'plex',
+      fontAr: 'readex',
       fontEn: 'manrope',
       heroTitleAr: 'كتب مختارة بعقل وذوق',
       heroTitleEn: 'Books chosen with care',
@@ -241,22 +303,41 @@ async function main() {
     },
     {
       storeId: maison.id,
-      theme: 'obsidian',
-      primaryColor: '#d8c7a8',
-      accentColor: '#7a684b',
-      radiusStyle: 'sharp',
+      theme: 'meridian',
+      primaryColor: '#1d3557',
+      accentColor: '#9c7c46',
+      radiusStyle: 'soft',
       motionLevel: 'full',
-      fontAr: 'amiri',
-      fontEn: 'playfair',
+      fontAr: 'plex',
+      fontEn: 'manrope',
       heroTitleAr: 'هدوء الفخامة في اللغة',
       heroTitleEn: 'The quiet language of luxury',
       heroSubtitleAr: 'قطع جلدية وساعات مختارة، بإصدارات محدودة لكل موسم.',
       heroSubtitleEn: 'Leather goods and timepieces, released in limited seasonal editions.',
-      heroImageUrl: imgWide('watch-hero'),
+      heroImageUrl: imgWide('maison-hero'),
       announcementAr: 'إصدار الشتاء متوفر الآن بكميات محدودة',
       announcementEn: 'The winter edition is available in limited quantities',
       metaTitleAr: 'ميزون نوار — فخامة هادئة',
       metaTitleEn: 'Maison Noir — Quiet Luxury',
+    },
+    {
+      storeId: watt.id,
+      theme: 'market',
+      primaryColor: '#1f4f4a',
+      accentColor: '#8a5d28',
+      radiusStyle: 'sharp',
+      motionLevel: 'reduced',
+      fontAr: 'plex',
+      fontEn: 'manrope',
+      heroTitleAr: 'تقنية وأدوات تُنجز العمل',
+      heroTitleEn: 'Technology and tools that get it done',
+      heroSubtitleAr: 'سماعات، حواسيب، وعدد منزلية مختارة بعناية — أسعار واضحة وضمان سنة.',
+      heroSubtitleEn: 'Audio, computing and tools chosen with care — clear pricing and a one-year warranty.',
+      heroImageUrl: imgWide('watt-hero'),
+      announcementAr: 'شحن مجاني فوق 200$ — خصم 10% على الأدوات بكود TOOLS10',
+      announcementEn: 'Free shipping over $200 — 10% off tools with TOOLS10',
+      metaTitleAr: 'واط — إلكترونيات وأدوات',
+      metaTitleEn: 'Watt — Electronics & Tools',
     },
   ]);
 
@@ -271,7 +352,7 @@ async function main() {
   ) => {
     const [row = null!] = await db
       .insert(s.categories)
-      .values({ storeId, parentId, slug, nameAr, nameEn, sortOrder, imageUrl: img(`cat-${slug}`) })
+      .values({ storeId, parentId, slug, nameAr, nameEn, sortOrder, imageUrl: img(slug) })
       .returning({ id: s.categories.id });
     return row.id;
   };
@@ -291,6 +372,11 @@ async function main() {
   const maisonLeather = await cat(maison.id, null, 'leather', 'الجلود', 'Leather Goods', 1);
   const maisonTime = await cat(maison.id, null, 'timepieces', 'الساعات', 'Timepieces', 2);
   const maisonEyewear = await cat(maison.id, null, 'eyewear', 'النظارات', 'Eyewear', 3);
+
+  const wattAudio = await cat(watt.id, null, 'audio', 'الصوتيات', 'Audio', 1);
+  const wattComputers = await cat(watt.id, null, 'computers', 'الحاسوب', 'Computers', 2);
+  const wattTools = await cat(watt.id, null, 'tools', 'العدد والأدوات', 'Tools', 3);
+  const wattSmart = await cat(watt.id, null, 'smart-home', 'المنزل الذكي', 'Smart Home', 4);
 
   console.log('⟳ Products…');
   interface P {
@@ -351,6 +437,22 @@ async function main() {
     { c: maisonLeather, slug: 'silk-scarf', ar: 'وشاح حرير مطبوع', en: 'Printed Silk Scarf', price: 180, stock: 25, descAr: 'حرير طبيعي 100% بطبعة أرشيفية.', descEn: '100% silk with an archive-inspired print.', seed: 'maison-scarf' },
   ];
 
+  const wattProducts: P[] = [
+    { c: wattAudio, slug: 'studio-headphones', ar: 'سماعات استوديو', en: 'Studio Headphones', price: 189, sale: 149, stock: 18, featured: true, descAr: 'سماعات فوق الأذن بعزل صوتي نشط وبطارية 40 ساعة.', descEn: 'Over-ear headphones with active noise cancelling and a 40-hour battery.', seed: 'watt-headphones' },
+    { c: wattAudio, slug: 'wireless-earbuds', ar: 'سماعات لاسلكية صغيرة', en: 'Wireless Earbuds', price: 89, stock: 42, featured: true, descAr: 'سماعات لاسلكية مقاومة للماء مع علبة شحن.', descEn: 'Sweat-resistant earbuds with a pocket charging case.', seed: 'watt-earbuds' },
+    { c: wattAudio, slug: 'desk-speaker', ar: 'مكبر صوت مكتبي', en: 'Desk Speaker', price: 129, stock: 25, descAr: 'مكبر صوت مكتبي أنيق ببلوتوث 5.3.', descEn: 'A compact desk speaker with Bluetooth 5.3.', seed: 'watt-speaker' },
+    { c: wattComputers, slug: 'mech-keyboard', ar: 'لوحة مفاتيح ميكانيكية', en: 'Mechanical Keyboard', price: 119, sale: 99, stock: 30, featured: true, descAr: 'لوحة مفاتيح ميكانيكية بمفاتيح صامتة وإضاءة خلفية.', descEn: 'Hot-swappable mechanical keyboard with silent switches and backlight.', seed: 'watt-keyboard' },
+    { c: wattComputers, slug: 'ultrawide-monitor', ar: 'شاشة 27 بوصة', en: '27" Monitor', price: 349, stock: 12, descAr: 'شاشة QHD بدقة 1440p و75 هرتز.', descEn: 'A 27-inch QHD panel at 75 Hz.', seed: 'watt-monitor' },
+    { c: wattComputers, slug: 'usb-c-hub', ar: 'موزع USB-C', en: 'USB-C Hub', price: 49, stock: 60, descAr: 'موزع بسبعة منافذ يشمل HDMI وEthernet.', descEn: 'A seven-port hub with HDMI and Ethernet.', seed: 'watt-hub' },
+    { c: wattComputers, slug: 'laptop-stand', ar: 'حامل حاسوب ألمنيوم', en: 'Aluminium Laptop Stand', price: 39, stock: 35, descAr: 'حامل ألمنيوم قابل للطي بارتفاعين.', descEn: 'A foldable aluminium stand with two heights.', seed: 'watt-stand' },
+    { c: wattTools, slug: 'cordless-drill', ar: 'مثقاب لاسلكي', en: 'Cordless Drill', price: 159, sale: 135, stock: 20, featured: true, descAr: 'مثقاب 18 فولت بعزمين، يأتي ببطارية أو بطاريتين.', descEn: 'An 18 V drill with two torque ranges, one or two batteries.', seed: 'watt-drill', variants: [ { ar: 'بطارية واحدة', en: 'One battery', price: 135, stock: 12 }, { ar: 'بطاريتان', en: 'Two batteries', price: 175, stock: 8 } ] },
+    { c: wattTools, slug: 'precision-screwdriver-set', ar: 'طقم مفكات دقيقة', en: 'Precision Screwdriver Set', price: 29, stock: 80, descAr: 'طقم 24 رأسًا مغناطيسيًا للإصلاحات الدقيقة.', descEn: 'A 24-bit magnetic set for fine repairs.', seed: 'watt-screwdriver' },
+    { c: wattTools, slug: 'steel-toolbox', ar: 'صندوق عدة فولاذي', en: 'Steel Toolbox', price: 59, stock: 40, descAr: 'صندوق فولاذي بدرجين ومقبض مطاطي.', descEn: 'A two-drawer steel box with a rubber grip handle.', seed: 'watt-toolbox' },
+    { c: wattTools, slug: 'laser-measure', ar: 'مقياس مسافة ليزر', en: 'Laser Measure', price: 45, stock: 28, descAr: 'مقياس ليزر حتى 40 مترًا ودقة ملليمتر.', descEn: 'A 40 m laser measure with millimetre accuracy.', seed: 'watt-measure' },
+    { c: wattSmart, slug: 'smart-lamp', ar: 'مصباح ذكي', en: 'Smart Lamp', price: 69, stock: 33, featured: true, descAr: 'مصباح مكتبي بدرجات حرارة لونية متعددة وتطبيق.', descEn: 'A desk lamp with tunable white and an app.', seed: 'watt-lamp' },
+    { c: wattSmart, slug: 'security-camera', ar: 'كاميرا مراقبة', en: 'Security Camera', price: 99, stock: 22, descAr: 'كاميرا داخلية 2K مع رؤية ليلية.', descEn: 'A 2K indoor camera with night vision.', seed: 'watt-camera' },
+  ];
+
   const insertProducts = async (storeId: string, list: P[], skuPrefix: string) => {
     const rows: { id: string; p: P }[] = [];
     for (let i = 0; i < list.length; i++) {
@@ -371,7 +473,7 @@ async function main() {
           stock: p.stock,
           status: 'active',
           isFeatured: p.featured ?? false,
-          images: [img(p.slug), img(`${p.slug}-alt`)],
+          images: [img(p.slug), imgAlt(p.slug, img(p.slug))],
           seoTitleAr: `${p.ar} | ${p.en}`,
           seoTitleEn: `${p.en}`,
           createdAt: daysAgo(Math.floor(Math.random() * 70)),
@@ -397,6 +499,7 @@ async function main() {
   const auraRows = await insertProducts(aura.id, auraProducts, 'AUR');
   const saharaRows = await insertProducts(sahara.id, saharaProducts, 'SAH');
   await insertProducts(maison.id, maisonProducts, 'MNR');
+  await insertProducts(watt.id, wattProducts, 'WTT');
 
   console.log('⟳ Customers…');
   const [ali = null!] = await db
@@ -448,18 +551,23 @@ async function main() {
     { storeId: noor.id, type: 'card', nameAr: 'بطاقة ائتمان / ماستر', nameEn: 'Credit / Debit Card' },
     { storeId: maison.id, type: 'card', nameAr: 'بطاقة ائتمان / ماستر', nameEn: 'Credit / Debit Card' },
     { storeId: maison.id, type: 'cod', nameAr: 'الدفع عند الاستلام', nameEn: 'Cash on Delivery' },
+    { storeId: watt.id, type: 'card', nameAr: 'بطاقة ائتمان / ماستر', nameEn: 'Credit / Debit Card' },
+    { storeId: watt.id, type: 'cod', nameAr: 'الدفع عند الاستلام', nameEn: 'Cash on Delivery' },
   ]);
 
   await db.insert(s.shippingMethods).values([
     { storeId: noor.id, nameAr: 'توصيل عادي', nameEn: 'Standard Delivery', fee: '5000', sortOrder: 1 },
     { storeId: maison.id, nameAr: 'شحن عالمي — 5 أيام', nameEn: 'Worldwide Express — 5 days', fee: '25', sortOrder: 1 },
     { storeId: maison.id, nameAr: 'توصيل خليجي سريع', nameEn: 'Gulf Same-Week', fee: '12', sortOrder: 2 },
+    { storeId: watt.id, nameAr: 'شحن قياسي — 3 أيام', nameEn: 'Standard — 3 days', fee: '12', sortOrder: 1 },
+    { storeId: watt.id, nameAr: 'شحن سريع — اليوم التالي', nameEn: 'Next-day Express', fee: '25', sortOrder: 2 },
   ]);
 
   await db.insert(s.coupons).values([
     { storeId: aura.id, code: 'WELCOME10', type: 'percent', value: '10', minSubtotal: '20000', maxUses: 100, usedCount: 4 },
     { storeId: aura.id, code: 'SAVE5K', type: 'fixed', value: '5000', minSubtotal: '50000', maxUses: 50, usedCount: 2 },
     { storeId: sahara.id, code: 'SAVE5', type: 'fixed', value: '5', minSubtotal: '30', maxUses: null, usedCount: 1 },
+    { storeId: watt.id, code: 'TOOLS10', type: 'percent', value: '10', minSubtotal: '50', maxUses: 200, usedCount: 7 },
   ]);
 
   await db.insert(s.pages).values([
@@ -470,6 +578,9 @@ async function main() {
     { storeId: sahara.id, slug: 'shipping-returns', titleAr: 'الشحن والاسترجاع', titleEn: 'Shipping & Returns', bodyAr: '<p>شحن خلال 2–5 أيام. الاسترجاع خلال 14 يومًا.</p>', bodyEn: '<p>Ships in 2–5 days. Returns within 14 days.</p>' },
     { storeId: maison.id, slug: 'about', titleAr: 'قصة الدار', titleEn: 'The House', bodyAr: '<p>ميزون نوار دار قطع جلدية وساعات، تأسست على فكرة أن الفخامة هادئة.</p>', bodyEn: '<p>Maison Noir is a house of leather goods and timepieces founded on the idea that luxury is quiet.</p>' },
     { storeId: maison.id, slug: 'shipping-returns', titleAr: 'الشحن والاسترجاع', titleEn: 'Shipping & Returns', bodyAr: '<p>شحن عالمي مؤمّن خلال 5 أيام عمل، وإرجاع خلال 30 يوماً.</p>', bodyEn: '<p>Insured worldwide shipping in 5 business days; returns within 30 days.</p>' },
+    { storeId: watt.id, slug: 'about', titleAr: 'من نحن', titleEn: 'About Us', bodyAr: '<p>واط متجر إلكترونيات وأدوات، نختار القطع التي تدوم ونضمنها لسنة كاملة.</p>', bodyEn: '<p>Watt is an electronics and tools store. We pick gear that lasts and back it for a full year.</p>' },
+    { storeId: watt.id, slug: 'shipping-returns', titleAr: 'الشحن والإرجاع', titleEn: 'Shipping & Returns', bodyAr: '<p>شحن خلال 1–3 أيام عمل. إرجاع خلال 14 يومًا للقطع غير المستخدمة.</p>', bodyEn: '<p>Ships in 1–3 business days. Returns within 14 days on unused items.</p>' },
+    { storeId: watt.id, slug: 'contact', titleAr: 'اتصل بنا', titleEn: 'Contact', bodyAr: '<p>واتساب: 0780 222 2222 — البريد: hello@watt.dev</p>', bodyEn: '<p>WhatsApp: 0780 222 2222 — Email: hello@watt.dev</p>' },
   ]);
 
   console.log('⟳ Orders…');
@@ -630,6 +741,7 @@ async function main() {
   console.log('   Super admin : admin@dukkan.dev / Admin@1234');
   console.log('   Aura owner  : owner@aura.dev / Merchant@1234  (staff: staff@aura.dev / Staff@1234)');
   console.log('   Sahara owner: owner@sahara.dev / Merchant@1234');
+  console.log('   Watt owner  : owner@watt.dev / Merchant@1234');
   console.log('   Customer    : customer@aura.dev / Customer@1234 (also customer@sahara.dev)');
   console.log('   Pending store for approval: owner@noor.dev / Merchant@1234');
   console.log('   Public API keys: aura => dk_live_aura_demo_key_123456 | sahara => dk_live_sahara_demo_key_654321');

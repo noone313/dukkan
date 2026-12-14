@@ -10,8 +10,11 @@ test('checkout from the storefront creates an order visible to the merchant', as
   await page.getByLabel('الاسم الكامل').fill('Ali E2E');
   await page.getByLabel('الهاتف').fill('+9647700000000');
   await page.getByLabel('البريد الإلكتروني').fill(email);
+  // Journal checkout is an accordion: open delivery, then payment.
+  await page.getByRole('button', { name: /التوصيل/ }).click();
   await page.getByLabel('المدينة').fill('بغداد');
   await page.getByLabel('العنوان').fill('شارع الاختبار 12');
+  await page.getByRole('button', { name: /طريقة الدفع/ }).click();
   await page.getByLabel('الدفع عند الاستلام').check();
   await page.getByRole('button', { name: 'تأكيد الطلب' }).click();
 
@@ -35,6 +38,28 @@ test('checkout from the storefront creates an order visible to the merchant', as
   await api.dispose();
 });
 
+test('market template completes the multi-step checkout', async ({ page }) => {
+  await page.goto('/ar/s/watt/p/studio-headphones');
+  await page.getByRole('button', { name: 'أضف إلى السلة' }).first().click();
+  await page.goto('/ar/s/watt/checkout');
+
+  await page.getByLabel('الاسم الكامل').fill('Market E2E');
+  await page.getByLabel('الهاتف').fill('+9647801111111');
+  await page.getByLabel('البريد الإلكتروني').fill(`market-${Date.now()}@example.com`);
+  await page.getByRole('button', { name: 'متابعة' }).click();
+
+  await page.getByLabel('المدينة').fill('بغداد');
+  await page.getByLabel('العنوان').fill('شارع السوق 7');
+  await page.getByRole('button', { name: 'متابعة' }).click();
+
+  await page.getByLabel('الدفع عند الاستلام').check();
+  await page.getByRole('button', { name: 'متابعة' }).click();
+  await page.getByRole('button', { name: 'تأكيد الطلب' }).click();
+
+  await expect(page).toHaveURL(/\/ar\/s\/watt\/order\/\d+/);
+  await expect(page.getByText('تم استلام طلبك!')).toBeVisible();
+});
+
 test('merchant logs in, sees the overview and the seeded orders list', async ({ page }) => {
   await page.goto('/ar/login');
   await page.locator('input[type="email"]').fill('owner@aura.dev');
@@ -49,31 +74,31 @@ test('merchant logs in, sees the overview and the seeded orders list', async ({ 
   await expect(page.locator('table tbody tr').first()).toBeVisible();
 });
 
-test('theme switch renders different branding instantly via preview', async ({ page }) => {
+test('template preview renders different branding instantly', async ({ page }) => {
   const bg = async (url: string) => {
     await page.goto(url);
     return page.locator('.storefront').evaluate((el) => getComputedStyle(el).getPropertyValue('--st-bg').trim());
   };
 
-  const obsidian = await bg('/ar/s/aura?preview=1&theme=obsidian');
-  const linen = await bg('/ar/s/aura?preview=1&theme=linen');
+  const gallery = await bg('/ar/s/aura?preview=1&theme=gallery');
+  const market = await bg('/ar/s/aura?preview=1&theme=market');
   const saved = await bg('/ar/s/aura');
 
-  expect(obsidian).not.toBe(linen);
-  expect(saved).not.toBe(obsidian);
-  expect(saved).not.toBe(linen);
+  expect(gallery).not.toBe(market);
+  expect(saved).not.toBe(gallery);
+  expect(saved).not.toBe(market);
 });
 
-const THEME_STORES = [
-  { theme: 'atelier', url: '/s/aura' },
-  { theme: 'linen', url: '/s/sahara' },
-  { theme: 'obsidian', url: '/s/maison' },
-  { theme: 'meridian', url: '/s/aura?preview=1&theme=meridian' },
+const TEMPLATES = [
+  { theme: 'journal', url: '/s/aura' },
+  { theme: 'gallery', url: '/s/sahara' },
+  { theme: 'market', url: '/s/watt' },
+  { theme: 'meridian', url: '/s/maison' },
 ];
 
-for (const { theme, url } of THEME_STORES) {
+for (const { theme, url } of TEMPLATES) {
   for (const locale of ['ar', 'en']) {
-    test(`theme ${theme} (${locale}) renders cleanly on mobile`, async ({ page }) => {
+    test(`template ${theme} (${locale}) renders cleanly on mobile`, async ({ page }) => {
       const errors: string[] = [];
       page.on('console', (msg) => msg.type() === 'error' && errors.push(msg.text()));
       page.on('pageerror', (err) => errors.push(String(err)));

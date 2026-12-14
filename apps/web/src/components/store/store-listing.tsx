@@ -3,7 +3,7 @@ import type { Locale } from '@dukkan/i18n';
 import { serverFetch } from '@/lib/api';
 import type { Paged, ShopConfig } from '@/lib/types';
 import { StoreToolbar } from './store-toolbar';
-import { ProductCardGrid } from './theme-blocks';
+import { ListingSwitch, ProductCardGrid } from './theme-blocks';
 
 interface Summary {
   id: string;
@@ -33,12 +33,14 @@ export async function StoreListing({ config, locale, base, path, title, subtitle
   if (query.category) params.set('category', query.category);
   if (query.page) params.set('page', query.page);
   params.set('limit', '24');
+  params.set('facets', 'true');
 
-  const data = await serverFetch<Paged<Summary>>(`/storefront/${config.store.slug}/products?${params.toString()}`).catch(
-    () => null,
-  );
+  const data = await serverFetch<Paged<Summary> & { facets?: { categories: { categoryId: string | null; count: number }[] } }>(
+    `/storefront/${config.store.slug}/products?${params.toString()}`,
+  ).catch(() => null);
   const items = data?.items ?? [];
   const meta = data?.meta ?? { page: 1, limit: 24, total: 0, totalPages: 1, hasNext: false, hasPrev: false };
+  const facets = data?.facets?.categories;
 
   const pageHref = (page: number) => {
     const p = new URLSearchParams();
@@ -69,7 +71,21 @@ export async function StoreListing({ config, locale, base, path, title, subtitle
   ];
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10">
+    <ListingSwitch
+      themeId={config.store.theme}
+      store={config.store}
+      locale={locale}
+      base={base}
+      categories={config.categories}
+      products={items}
+      meta={meta}
+      facets={facets}
+      path={path}
+      query={query}
+      title={title}
+      subtitle={subtitle}
+    >
+      <div className="mx-auto max-w-6xl px-4 py-10">
       <div className="mb-6">
         <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
         {subtitle ? (
@@ -155,6 +171,7 @@ export async function StoreListing({ config, locale, base, path, title, subtitle
           )}
         </div>
       ) : null}
-    </div>
+      </div>
+    </ListingSwitch>
   );
 }

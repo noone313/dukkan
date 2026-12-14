@@ -83,8 +83,8 @@ export const storeSettings = pgTable('store_settings', {
   storeId: uuid('store_id')
     .primaryKey()
     .references(() => stores.id, { onDelete: 'cascade' }),
-  theme: text('theme').notNull().default('atelier'),
-  primaryColor: text('primary_color').notNull().default('#2f4f43'),
+  theme: text('theme').notNull().default('meridian'),
+  primaryColor: text('primary_color').notNull().default('#1d3557'),
   accentColor: text('accent_color'),
   radiusStyle: text('radius_style').notNull().default('soft'),
   motionLevel: text('motion_level').notNull().default('full'),

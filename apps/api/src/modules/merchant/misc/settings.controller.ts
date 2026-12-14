@@ -58,7 +58,7 @@ const settingsSchema = z.object({
     .optional(),
   appearance: z
     .object({
-      theme: z.enum(['atelier', 'meridian', 'obsidian', 'linen']).optional(),
+      theme: z.enum(['meridian', 'gallery', 'market', 'journal']).optional(),
       primaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
       accentColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional(),
       radiusStyle: z.enum(['sharp', 'soft', 'round']).optional(),

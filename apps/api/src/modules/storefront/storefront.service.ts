@@ -22,6 +22,7 @@ import {
   or,
   sql,
 } from '@dukkan/db';
+import type { SQL } from '@dukkan/db';
 import {
   customerAddresses,
   customers,
@@ -134,7 +135,7 @@ export class StorefrontService {
 
   async listProducts(
     slug: string,
-    query: { page?: string; limit?: string; q?: string; category?: string; sort?: string; featured?: string },
+    query: { page?: string; limit?: string; q?: string; category?: string; sort?: string; featured?: string; facets?: string },
   ) {
     const { store } = await this.requireStore(slug);
     const key = `products:${JSON.stringify(query)}`;
@@ -148,13 +149,18 @@ export class StorefrontService {
           or(ilike(products.nameAr, term), ilike(products.nameEn, term), ilike(products.sku, term))!,
         );
       }
+      const needsTree = Boolean(query.category) || query.facets === 'true';
+      const catRows = needsTree
+        ? await this.db.select().from(categories).where(eq(categories.storeId, store.id))
+        : [];
+      const tree = needsTree ? buildCategoryTree(catRows) : [];
+      const facetConditions = [...conditions];
       if (query.category) {
-        const catRows = await this.db
-          .select()
-          .from(categories)
-          .where(eq(categories.storeId, store.id));
-        const ids = nestedCategoryIds(buildCategoryTree(catRows), query.category);
-        if (!ids) return { items: [], meta: pageMeta(0, params) };
+        const ids = nestedCategoryIds(tree, query.category);
+        if (!ids) {
+          const facets = query.facets === 'true' ? await this.categoryFacets(store.id, conditions, []) : undefined;
+          return { items: [], meta: pageMeta(0, params), ...(facets ? { facets } : {}) };
+        }
         conditions.push(inArray(products.categoryId, ids));
       }
 
@@ -167,7 +173,7 @@ export class StorefrontService {
             ? desc(sql`coalesce(${products.salePrice}, ${products.price})`)
             : desc(products.createdAt);
 
-      const [rows, totalRow] = await Promise.all([
+      const [rows, totalRow, facets] = await Promise.all([
         this.db
           .select({
             id: products.id,
@@ -187,9 +193,43 @@ export class StorefrontService {
           .limit(params.limit)
           .offset(params.offset),
         this.db.select({ value: count() }).from(products).where(where),
+        query.facets === 'true' ? this.categoryFacets(store.id, facetConditions, tree) : Promise.resolve(undefined),
       ]);
-      return { items: rows, meta: pageMeta(Number(totalRow[0]?.value ?? 0), params) };
+      return {
+        items: rows,
+        meta: pageMeta(Number(totalRow[0]?.value ?? 0), params),
+        ...(facets ? { facets } : {}),
+      };
     });
+  }
+
+  private async categoryFacets(
+    storeId: string,
+    conditions: SQL[],
+    tree: ReturnType<typeof buildCategoryTree>,
+  ) {
+    const rows = await this.db
+      .select({ categoryId: products.categoryId, value: count() })
+      .from(products)
+      .where(and(...conditions))
+      .groupBy(products.categoryId);
+    const rootOf = new Map<string, string>();
+    const assign = (nodes: ReturnType<typeof buildCategoryTree>, rootId: string | null) => {
+      for (const node of nodes) {
+        const root = rootId ?? node.id;
+        rootOf.set(node.id, root);
+        assign(node.children, root);
+      }
+    };
+    assign(tree, null);
+    const totals = new Map<string | null, number>();
+    for (const row of rows) {
+      const key = row.categoryId ? rootOf.get(row.categoryId) ?? row.categoryId : null;
+      totals.set(key, (totals.get(key) ?? 0) + Number(row.value));
+    }
+    return {
+      categories: [...totals.entries()].map(([categoryId, value]) => ({ categoryId, count: value })),
+    };
   }
 
   async getProduct(slug: string, productSlug: string) {

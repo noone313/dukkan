@@ -53,7 +53,7 @@ export function StoreChrome({
       style={style}
     >
       <theme.AnnouncementBar store={store} locale={locale} />
-      <theme.Header store={store} locale={locale} base={base} categories={categories} />
+      <theme.Header store={store} locale={locale} base={base} categories={categories} pages={pages} />
       <main className="flex-1">{children}</main>
       <theme.Footer store={store} locale={locale} base={base} categories={categories} pages={pages} />
       {theme.MobileNav ? <theme.MobileNav store={store} locale={locale} base={base} categories={categories} /> : null}

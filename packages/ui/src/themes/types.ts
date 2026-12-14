@@ -106,7 +106,9 @@ export interface ThemeBaseProps {
   categories: StoreCategoryNode[];
 }
 
-export interface ThemeHeaderProps extends ThemeBaseProps {}
+export interface ThemeHeaderProps extends ThemeBaseProps {
+  pages: StorePageRef[];
+}
 
 export interface ThemeProductCardProps extends ThemeBaseProps {
   product: StoreProductSummary;
@@ -138,6 +140,34 @@ export interface ThemeProductPageProps extends ThemeBaseProps {
   categorySlug?: string | null;
 }
 
+export interface ListingMeta {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  hasNext: boolean;
+  hasPrev: boolean;
+}
+
+export interface ThemeHomeProps extends ThemeBaseProps {
+  /** Visible section keys in the merchant's order (hero, categories, featured, newArrivals). */
+  sections: string[];
+  featured: StoreProductSummary[];
+  latest: StoreProductSummary[];
+  pages: StorePageRef[];
+  viewAllHref: string;
+}
+
+export interface ThemeListingProps extends ThemeBaseProps {
+  products: StoreProductSummary[];
+  meta: ListingMeta;
+  facets?: { categoryId: string | null; count: number }[];
+  path: string;
+  query: { q?: string; sort?: string; category?: string };
+  title: string;
+  subtitle?: string;
+}
+
 export interface ThemeDefinition {
   id: string;
   name: string;
@@ -153,8 +183,12 @@ export interface ThemeDefinition {
   ProductGridSection: FC<ThemeGridSectionProps>;
   ProductPage: FC<ThemeProductPageProps>;
   Footer: FC<ThemeFooterProps>;
-  /** Optional extra chrome (e.g. Linen's mobile tab bar). */
+  /** Optional extra chrome (e.g. a mobile tab bar). */
   MobileNav?: FC<ThemeBaseProps>;
+  /** Fully bespoke homepage composition; falls back to the generic sections. */
+  Home?: FC<ThemeHomeProps>;
+  /** Fully bespoke listing page (grid density, filters, sort placement). */
+  Listing?: FC<ThemeListingProps>;
 }
 
 export type ThemeStyle = CSSProperties & Record<`--st-${string}`, string>;

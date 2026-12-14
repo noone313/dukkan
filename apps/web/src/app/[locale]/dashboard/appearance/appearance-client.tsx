@@ -22,7 +22,7 @@ import { errorMessage } from '@/lib/errors';
 import type { StoreSettingsData } from '@/lib/types';
 
 type Locale = 'ar' | 'en';
-type ThemeId = 'atelier' | 'meridian' | 'obsidian' | 'linen';
+type ThemeId = 'meridian' | 'gallery' | 'market' | 'journal';
 type FontId =
   | 'nunito'
   | 'notoNaskh'
@@ -72,7 +72,7 @@ const MOTION_OPTIONS = [
   { id: 'off', labelAr: 'إيقاف', labelEn: 'Off' },
 ];
 
-const THEME_ORDER: ThemeId[] = ['atelier', 'meridian', 'obsidian', 'linen'];
+const THEME_ORDER: ThemeId[] = ['meridian', 'gallery', 'market', 'journal'];
 
 export function AppearanceClient({
   locale,
@@ -116,7 +116,7 @@ export function AppearanceClient({
   const logoRef = useRef<HTMLInputElement>(null);
   const heroRef = useRef<HTMLInputElement>(null);
 
-  const activeTheme = THEMES[theme] ?? THEMES.atelier!;
+  const activeTheme = THEMES[theme] ?? THEMES.meridian!;
   const cards = THEME_ORDER.map((id) => ({ id, theme: THEMES[id] as ThemeDefinition }));
 
   const previewUrl = useMemo(() => {
@@ -242,7 +242,7 @@ export function AppearanceClient({
         <div className="space-y-4 lg:col-span-3">
           <Card>
             <CardHeader>
-              <CardTitle>{arLabel('الثيم', 'Theme')}</CardTitle>
+              <CardTitle>{arLabel('القالب', 'Template')}</CardTitle>
             </CardHeader>
             <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {cards.map(({ id, theme: def }) => (
@@ -272,7 +272,7 @@ export function AppearanceClient({
 
           <Card>
             <CardHeader>
-              <CardTitle>{arLabel('ألوان الثيم', 'Theme colors')}</CardTitle>
+              <CardTitle>{arLabel('ألوان القالب', 'Template colors')}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-5">
               <div>

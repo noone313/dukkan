@@ -37,7 +37,7 @@ interface PreviewOverrides {
   hsEn?: string;
 }
 
-const THEME_IDS = ['atelier', 'meridian', 'obsidian', 'linen'];
+const THEME_IDS = ['meridian', 'gallery', 'market', 'journal'];
 const RADIUS_IDS = ['sharp', 'soft', 'round'];
 const MOTION_IDS = ['full', 'reduced', 'off'];
 const SECTION_IDS = ['hero', 'categories', 'featured', 'newArrivals'];

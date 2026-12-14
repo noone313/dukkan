@@ -58,10 +58,12 @@ in every status. Demo photography is bundled under `apps/web/public/demo`.
 2. **Storefront checkout** — browse `aura`, add to cart, checkout with *الدفع عند الاستلام*;
    the order shows up under *الطلبات* in the dashboard and can move through
    `pending → paid → processing → shipped → delivered`.
-3. **Themes** — dashboard → *المظهر*: switch among **Atelier** (editorial boutique),
-   **Meridian** (corporate retail), **Obsidian** (dark luxury) and **Linen** (soft natural
-   lifestyle), with a live preview (`?preview=1&theme=…`), then save. Each theme has its own
-   layout, typography, product-page composition and motion — see `docs/screenshots/`.
+3. **Templates** — dashboard → *المظهر*: pick among **Meridian** (search-first corporate
+   retail), **Gallery** (fixed rail, visual-first editorial), **Market** (dense catalogue with
+   a category sidebar) and **Journal** (story-led magazine), with a live preview
+   (`?preview=1&theme=…`), then save. Each template has its own navigation, homepage
+   composition, listing logic, product page, cart/checkout pattern and motion — see
+   `docs/templates/` and `docs/screenshots/`.
 4. **Approvals** — as super admin, approve the pending `noor` store or suspend `sahara`;
    a non-active store serves a branded “store unavailable” screen instead of content.
 

@@ -1,24 +1,24 @@
 import type { ThemeDefinition, ThemeStyle } from './types';
-import atelier from './atelier';
+import gallery from './gallery';
+import market from './market';
+import journal from './journal';
 import meridian from './meridian';
-import obsidian from './obsidian';
-import linen from './linen';
 
 export * from './types';
 export * from './shared';
 export * from './cart-drawer';
 
 export const THEMES: Record<string, ThemeDefinition> = {
-  atelier,
   meridian,
-  obsidian,
-  linen,
+  gallery,
+  market,
+  journal,
 };
 
 export const THEME_IDS = Object.keys(THEMES);
 
 export function getTheme(id: string | null | undefined): ThemeDefinition {
-  return (id && THEMES[id]) || atelier;
+  return (id && THEMES[id]) || meridian;
 }
 
 export const RADIUS_STYLES: Record<string, string> = {
