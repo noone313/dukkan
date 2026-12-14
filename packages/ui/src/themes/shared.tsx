@@ -92,8 +92,9 @@ export function ThemedImage({
         onLoad={() => setLoaded(true)}
         onError={() => setFailed(true)}
         className={cx(
-          'object-cover transition-opacity duration-700',
-          loaded ? 'opacity-100' : 'opacity-0',
+          'object-cover',
+          !priority && 'transition-opacity duration-700',
+          priority || loaded ? 'opacity-100' : 'opacity-0',
           imgClassName,
         )}
       />

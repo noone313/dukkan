@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { getTheme, storeThemeStyle } from '@dukkan/ui/themes';
 import { CartDrawer } from '@dukkan/ui/themes';
 import type { Locale, StoreCategoryNode, StorePageRef, StoreView } from '@dukkan/ui/themes';
@@ -32,6 +32,8 @@ export function StoreChrome({
   fonts,
   children,
 }: StoreChromeProps) {
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => setHydrated(true), []);
   const theme = getTheme(store.theme);
   const display = locale === 'ar' ? theme.fonts.displayAr : theme.fonts.displayEn;
   const motion = motionLevel === 'off' || motionLevel === 'reduced' ? motionLevel : 'full';
@@ -49,6 +51,7 @@ export function StoreChrome({
       className="storefront flex min-h-screen flex-col"
       data-theme={theme.id}
       data-motion={motion}
+      data-hydrated={hydrated ? 'true' : undefined}
       data-scroll-behavior
       style={style}
     >

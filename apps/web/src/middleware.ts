@@ -40,6 +40,7 @@ export function middleware(req: NextRequest) {
   // Live theme preview: pass appearance overrides from the query string to the
   // storefront layout through a request header (layouts cannot read searchParams).
   const previewHeaders = new Headers(req.headers);
+  previewHeaders.set('x-pathname', pathname);
   if (req.nextUrl.searchParams.get('preview') === '1') {
     const overrides: Record<string, string> = {};
     for (const key of PREVIEW_KEYS) {
@@ -54,6 +55,7 @@ export function middleware(req: NextRequest) {
     const rest = pathname === '/' ? '' : pathname;
     const alreadyLocale = /^\/(ar|en)(\/|$)/.test(rest);
     url.pathname = alreadyLocale ? rest : `/${locale}/s/${sub}${rest}`;
+    previewHeaders.set('x-pathname', url.pathname);
     return NextResponse.rewrite(url, { request: { headers: previewHeaders } });
   }
 
@@ -61,7 +63,7 @@ export function middleware(req: NextRequest) {
     return NextResponse.next({ request: { headers: previewHeaders } });
   }
 
-  if (/^\/(ar|en)(\/|$)/.test(pathname)) return NextResponse.next();
+  if (/^\/(ar|en)(\/|$)/.test(pathname)) return NextResponse.next({ request: { headers: previewHeaders } });
   if (pathname === '/' || pathname === '') {
     const url = req.nextUrl.clone();
     url.pathname = `/${locale}`;
