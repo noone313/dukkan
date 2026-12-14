@@ -38,6 +38,7 @@ COPY --chown=node:node --from=build /app/packages/db/dist /app/api/packages/db/d
 COPY --chown=node:node --from=build /app/packages/db/migrations /app/api/packages/db/migrations
 COPY --chown=node:node --from=build /app/apps/web/.next/standalone /app/web
 COPY --chown=node:node --from=build /app/apps/web/.next/static /app/web/apps/web/.next/static
+COPY --chown=node:node --from=build /app/apps/web/public /app/web/apps/web/public
 COPY --chown=node:node scripts/start.mjs /app/start.mjs
 ENV API_ENTRY=/app/api/apps/api/dist/main.js \
     WEB_ENTRY=/app/web/apps/web/server.js
