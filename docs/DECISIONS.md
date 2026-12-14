@@ -212,3 +212,30 @@ Seed photography is a curated set downloaded into `apps/web/public/demo` (perfum
 interior, ceramics, linen, books, office, leather, coffee, florals). This keeps screenshots,
 CI and local demos deterministic and offline-safe, and gives every theme appropriate imagery
 without third-party requests at runtime.
+
+## D-034 Templates, not themes
+Merchants now choose a **template** (Arabic: «قالب») — a complete storefront design, not a
+colour skin. The user-facing term is "template"; the persistence column (`store_settings.theme`),
+registry and CSS hooks keep the `theme` name internally to avoid a data migration. The engine
+stays: one folder per template + one registry entry.
+
+## D-035 Template contract extensions
+`ThemeDefinition` gains three optional components so templates can replace whole page
+experiences instead of reskinning shared ones: `Home` (bespoke homepage composition with
+featured/latest feeds), `Listing` (own grid density, card anatomy, filter placement) and —
+selected in the web app by template id — cart and checkout **layout variants** that share the
+existing cart/checkout business logic (fetching, validation, coupons, submit) but render as
+drawer-style panel, editable table, side sheet, single page, stepper or accordion. Meridian
+keeps the generic composition; nothing is forced onto it.
+
+## D-036 Template demo cast
+The demo stores were remapped to suit each template: `sahara` → **Gallery** (handmade decor),
+`aura` → **Journal** (perfume & skincare story), `maison` → **Meridian** (leather & timepieces,
+general retail), and a new `watt` store → **Market** (electronics & tools, USD). `noor` remains
+the pending-approval store. Market photography (electronics/tools) is bundled under
+`apps/web/public/demo` from Unsplash like the rest of the demo set.
+
+## D-037 No fabricated commerce data
+Market's data-rich cards show real fields we store (SKU, stock, struck price, discount).
+Ratings are not in the schema, so no synthetic scores are displayed; the product Reviews tab
+ships an honest empty state. Filters use real category facet counts computed by the API.
