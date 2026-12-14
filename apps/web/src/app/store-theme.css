@@ -166,6 +166,11 @@
 @media (max-width: 767px) {
   .storefront main:has(.st-sticky-buy) { padding-bottom: 4.5rem; }
 }
+/* Gallery's mobile tab bar sits at bottom-0; keep the buy bar above it. */
+@media (max-width: 1023px) {
+  .storefront[data-theme='gallery'] .st-sticky-buy { bottom: 58px; }
+  .storefront[data-theme='gallery'] main:has(.st-sticky-buy) { padding-bottom: 8.5rem; }
+}
 
 .st-no-scrollbar { scrollbar-width: none; }
 .st-no-scrollbar::-webkit-scrollbar { display: none; }

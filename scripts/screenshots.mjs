@@ -5,12 +5,11 @@ import { chromium } from '@playwright/test';
 
 const BASE = process.env.E2E_BASE_URL ?? 'http://localhost:3000';
 const THEMES = [
-  { id: 'atelier', store: 'aura', preview: false, product: 'cambodian-oud', category: 'perfumes' },
-  { id: 'linen', store: 'sahara', preview: false, product: 'small-rug', category: 'decor' },
-  { id: 'obsidian', store: 'maison', preview: false, product: 'heritage-watch', category: 'leather' },
-  { id: 'meridian', store: 'aura', preview: true, product: 'cambodian-oud', category: 'perfumes' },
+  { id: 'journal', store: 'aura', preview: false, product: 'cambodian-oud', category: 'perfumes' },
+  { id: 'gallery', store: 'sahara', preview: false, product: 'small-rug', category: 'decor' },
+  { id: 'market', store: 'watt', preview: false, product: 'studio-headphones', category: 'audio' },
+  { id: 'meridian', store: 'maison', preview: false, product: 'heritage-watch', category: 'timepieces' },
 ];
-const PREVIEW_QS = '&color=%231d3557&accent=%239c7c46&fontAr=plex&fontEn=manrope';
 const DEVICES = [
   { id: 'desktop', viewport: { width: 1440, height: 950 }, mobile: false },
   { id: 'mobile', viewport: { width: 390, height: 844 }, mobile: true },
@@ -40,7 +39,7 @@ for (const theme of THEMES) {
       page.on('console', (msg) => msg.type() === 'error' && errors.push(msg.text()));
       page.on('pageerror', (err) => errors.push(String(err)));
 
-      const qs = theme.preview ? `?preview=1&theme=${theme.id}${PREVIEW_QS}` : '';
+      const qs = '';
       const base = `/${locale}/s/${theme.store}`;
       const home = `${base}${qs}`;
 

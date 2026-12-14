@@ -384,7 +384,7 @@ const market: ThemeDefinition = {
                     <div className="absolute inset-0 bg-gradient-to-t from-[#13201f]/75 via-[#13201f]/15 to-transparent" aria-hidden />
                     <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-4 p-6 text-[#f4f8f7]">
                       <div>
-                        <p className="mb-2 text-[10px] tracking-[0.28em] uppercase opacity-80">{t(locale, 'عرض الأسبوع', 'Deal of the week')}</p>
+                        <p className="mb-2 text-[10px] tracking-[0.28em] uppercase opacity-80">{t(locale, 'مختارات المتجر', 'Store picks')}</p>
                         <p className="max-w-md text-xl font-semibold leading-snug md:text-2xl">{pName(current, locale)}</p>
                         <p className="mt-2 text-sm opacity-90">{money(effectivePrice(current).current, store.currency, locale)}</p>
                       </div>

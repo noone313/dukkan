@@ -239,3 +239,28 @@ the pending-approval store. Market photography (electronics/tools) is bundled un
 Market's data-rich cards show real fields we store (SKU, stock, struck price, discount).
 Ratings are not in the schema, so no synthetic scores are displayed; the product Reviews tab
 ships an honest empty state. Filters use real category facet counts computed by the API.
+
+## D-038 Template review loop found four structural fixes
+Reviewing the first 80-shot matrix against the briefs changed real code, not just styling:
+1. **Listing dispatch must happen on the client.** Reading `theme.Listing` inside the server
+   page returned client-reference proxies without the extra component fields, so Journal and
+   Gallery listing pages silently fell back to the generic grid. `ListingSwitch` (a client
+   wrapper that receives the server-rendered fallback as children) now decides per template.
+2. **Category imagery is mapped by category slug**, not a synthetic `cat-*` seed, and the
+   electronics/tools keyword rules run before the generic `office`/editorial rules — Market
+   products and category tiles now show headphones, keyboards, drills and tools instead of
+   fashion stock.
+3. **Carousel hero art follows the active product** (Market shows the keyboard deal with a
+   keyboard photograph, not the store hero image).
+4. **Overflow and key stability on mobile**: Journal/Gallery card header rows wrap instead of
+   pushing the price 9 px past the viewport, Market deal rows dedupe shared featured/latest
+   products, and Market finally requests `facets=true` (the earlier `facets=1` flag silently
+   disabled the category counts).
+
+## D-039 Cart and checkout differ by template, logic does not
+The cart/checkout **presentation** is chosen per template in the web app while business logic
+is shared (`useCart`, one checkout component with a `variant`): Meridian keeps the split
+summary page and single form; Gallery renders a slide-over-style cart panel and a calm
+single-page checkout; Market renders an editable data table and a four-step stepper with a
+sticky summary; Journal renders a full-height side sheet and an accordion checkout with a
+single place-order action. Cart drawer remains available everywhere as a quick peek.

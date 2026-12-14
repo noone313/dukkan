@@ -74,8 +74,8 @@ export function CartGallery({ slug, base, locale, currency }: { slug: string; ba
                             <Plus className="size-3" />
                           </button>
                         </div>
-                        <p className="text-[13px] tabular-nums text-[var(--st-muted)]">
-                          {fmtMoney(item.unitPrice, currency, locale)} × {item.qty}
+                        <p className="text-[11px] tracking-[0.14em] uppercase text-[var(--st-muted)]">
+                          {fmtMoney(item.unitPrice, currency, locale)}
                         </p>
                         <p className="text-[14px] tabular-nums">{fmtMoney(item.lineTotal, currency, locale)}</p>
                       </div>

@@ -32,7 +32,7 @@ const UNSPLASH = {
   coffee: ['1495474472287-4d71bcdd2085', '1447933601403-0c6688de566e'],
   flowers: ['1490750967868-88aa4486c946', '1526047932273-341f2a7631f9'],
   editorial: ['1483985988355-763728e1935b', '1441986300917-64674bd600d8'],
-  electronics: ['curated-1', 'curated-2', 'curated-3'],
+  electronics: ['curated-1', 'curated-2', 'curated-3', 'curated-4', 'curated-5'],
   tools: ['curated-1', 'curated-2', 'curated-3'],
 } as const;
 
@@ -47,13 +47,14 @@ function photoSetFor(seed: string): PhotoSet {
   if (/books|book-hero|noor-hero/.test(s)) return 'books';
   if (/decor|interior|homeware/.test(s)) return 'interior';
   if (/candle/.test(s)) return 'candle';
-  if (/vase|ceramic|plate|cup|pottery|bowl|dinner/.test(s)) return 'ceramic';
-  if (/linen|cushion|bedspread|rug|throw|blanket|textile/.test(s)) return 'linen';
-  if (/office|desk|stationery|pen/.test(s)) return 'office';
-  if (/leather|tote|bag|duffel|card-holder|scarf|handbag/.test(s)) return 'leather';
-  if (/watch|timepiece|bracelet|sunglass|eyewear|aviator|oval/.test(s)) return 'fashion';
+  if (/basket|rattan|vase|ceramic|plate|cup|pottery|bowl|dinner/.test(s)) return 'ceramic';
+  if (/rug|runner/.test(s)) return 'interior';
+  if (/linen|cushion|bedspread|throw|blanket|textile/.test(s)) return 'linen';
   if (/(headphone|earbud|speaker|keyboard|monitor|laptop|computer|hub|charger|camera|smart|lamp|audio)/.test(s)) return 'electronics';
   if (/(drill|screwdriver|toolbox|wrench|measure|laser|tool)/.test(s)) return 'tools';
+  if (/office|desk|stationery|pen/.test(s)) return 'office';
+  if (/leather|tote|bag|duffel|card-holder|scarf|handbag/.test(s)) return 'leather';
+  if (/watch|timepiece|bracelet|sunglass|eyewear|aviator|oval/.test(s)) return 'fashion';
   if (/coffee|kitchen|board/.test(s)) return 'coffee';
   if (/perfume|oud|musk|edp|parfum|scent|cologne/.test(s)) return 'perfume';
   if (/skin|serum|argan|soap|wash|cream|moist|oil/.test(s)) return 'skincare';
@@ -80,7 +81,7 @@ const PHOTO_INDEX: Record<string, number> = {
   audio: 1,
   computers: 3,
   tools: 1,
-  'smart-home': 2,
+  'smart-home': 4,
   'studio-headphones': 1,
   'wireless-earbuds': 2,
   'desk-speaker': 2,
@@ -92,8 +93,8 @@ const PHOTO_INDEX: Record<string, number> = {
   'precision-screwdriver-set': 1,
   'steel-toolbox': 3,
   'laser-measure': 1,
-  'smart-lamp': 2,
-  'security-camera': 2,
+  'smart-lamp': 4,
+  'security-camera': 5,
 };
 
 const img = (seed: string) => {

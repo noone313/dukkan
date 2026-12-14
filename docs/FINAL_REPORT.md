@@ -6,9 +6,11 @@ This iteration delivered two things on top of the existing platform:
 
 1. **A minimal deployment footprint** — production now runs with **Node.js + PostgreSQL only**.
    Redis, BullMQ, SeaweedFS/MinIO, Mailpit and wildcard DNS are gone from the path.
-2. **A complete storefront theme redesign** — the four generic themes were replaced by
-   **Atelier, Meridian, Obsidian and Linen**: bespoke layouts, typography, motion and
-   product-page compositions, each with its own merchandising personality.
+2. **A template system instead of themes** — the storefront now ships four genuinely
+   different site designs: **Meridian** (kept as the reference), **Gallery**, **Market** and
+   **Journal**. Each has its own navigation pattern, homepage composition, listing logic,
+   product-page structure, cart/checkout pattern, typography, palette and motion — not a
+   recolour of the same page. Design briefs live in `docs/templates/`.
 
 No user-facing feature was removed.
 
@@ -35,67 +37,72 @@ admin suspend/reactivate. Image upload stores on disk and is served back through
 
 ---
 
-## Part B — Theme redesign
+## Part B — Template system
 
-### Design principles applied to all themes
+### What changed conceptually
 
-- Restrained, formal palettes (no neon, no pure black/white), one controlled accent,
-  WCAG AA text contrast auto-corrected from luminance.
-- Different **structure**, not recoloring: distinct header patterns, hero compositions,
-  product-card anatomy, grid rhythm, footer, radius language, typography and imagery.
-- Display + text face pairing for Latin and Arabic (Cormorant/Inter, Manrope/IBM Plex Sans
-  Arabic, Playfair/Amiri, Nunito/Alexandria…), fluid type scale, proper Arabic line-height,
-  no letter-spacing on Arabic.
-- Motion is CSS-first (transform/opacity): scroll reveals, marquees, cinematic zooms,
-  hover image swaps, animated underlines, fly-to-cart, spring-like drawer, sticky condensing
-  headers. `data-motion="reduced|off"` and `prefers-reduced-motion` disable non-essential
-  motion.
-- Logical CSS properties throughout; RTL mirrors correctly (drawer slides from the inline
-  end, arrows flip, text alignment follows direction).
+A "theme" can be four colours and a font swap; a **template** is a different website. The UI
+now says «قالب» (Template). The engine, registry and persistence column keep the internal
+name `theme` (no migration), but the contract grew optional `Home` and `Listing` components so
+a template can replace whole page experiences, and the web app renders template-specific
+**cart page** and **checkout layout** variants on top of shared business logic. Merchant
+customisation (palette, fonts, hero copy, section order/visibility, motion) still applies to
+every template.
 
-### The four themes
+### Shared design principles
 
-| Theme | Identity | Signature structure | Motion |
-| --- | --- | --- | --- |
-| **Atelier** | Warm ivory, forest green, bronze; Cormorant + Noto Naskh display | Split-nav centered wordmark, asymmetric editorial hero with overlapping text card, alternating-size grid, slim numbered categories, rich four-column footer | Slow 0.9s fades, gentle image cross-fades |
-| **Meridian** | Paper white, deep navy, brass; Manrope + IBM Plex Sans Arabic | Two-tier header with search-forward bar, split hero with value-prop strip, spec-style cards with SKU/meta rows, trust badges, structured footer | Crisp 0.3–0.5s slides |
-| **Obsidian** | Charcoal, champagne, warm grey; Playfair + Amiri | Floating minimal header that condenses on scroll, full-bleed cinematic hero with slow zoom, large-image cards with hover detail reveal, understated single-row footer | Cinematic 1.1s+ reveals, 28s hero zoom |
-| **Linen** | Oat, sage, terracotta; Nunito + Alexandria | Collage hero with layered images, scrolling category rail, pill chips, soft rounded cards, marquee announcements, sticky mobile tab bar | Springy 0.65s pop-eases |
+- Muted, formal palettes only (no pure black/white, no neon, no rainbow gradients); WCAG AA
+  contrast enforced by unit tests and computed foregrounds.
+- Logical CSS properties throughout; rails, drawers, sliders and arrows mirror in RTL.
+- Motion is CSS-first (transform/opacity only); `prefers-reduced-motion` and the merchant's
+  Reduced/Off setting remove non-essential movement.
+- Typography pairs a Latin display/body face with an Arabic face per template; no letter
+  spacing on Arabic; bundled demo photography only (no third-party calls at runtime).
 
-Every theme ships: announcement bar, header, hero, category rail, product card, product grid,
-full **product page layout**, footer and (Linen) mobile navigation. Shared, theme-agnostic
-utilities: cart drawer, quick view, predictive search, recently viewed, purchase panel,
-delivery/returns block, reveals and sticky header.
+### The four templates
 
-### Merchant customization (Appearance)
+| Template | Navigation | Homepage composition | Listing | Product page | Cart / checkout | Type & palette | Motion |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **Meridian** (kept) | Utility strip, search-forward two-tier bar, category row | Split hero + value strip, departments, featured/new grids | 4-up spec cards with SKU/stock meta | Split gallery + purchase panel + details + related | Split cart page · single checkout | Manrope + IBM Plex Sans Arabic · paper/navy/brass | Crisp 0.3–0.5 s slides |
+| **Gallery** | **Fixed left vertical rail** (right in RTL) with overlay menu/search; **mobile bottom tabs** | Full-viewport cinematic hero, scroll-snap showcase rail, alternating collection chapters, asymmetric lookbook mosaic | 2–3 column oversized imagery, hover second image, **slide-out filter panel with counts** | **Vertical image stack + sticky details panel + lightbox zoom** | **Slide-over-style cart page** · calm single-page checkout | Cormorant + Noto Naskh · stone/greige/charcoal/clay | Slow cinematic reveals, hero zoom, image scale |
+| **Market** | **Utility strip + large search-first bar + persistent category sidebar/tree** (chips on mobile) | Sidebar shell, product-led hero carousel, promo tiles, deal rail, best-seller tabs, brand strip, recently viewed | **Compact data-rich cards**, grid/list toggle, sticky filter panel with **facet counts**, sort bar | Split gallery + **sticky buy box**, **tabbed Overview/Specifications/Shipping/Reviews**, comparison strip | **Editable data-table cart page** · **four-step stepper checkout** with sticky summary | Manrope + IBM Plex Sans Arabic · graphite/teal/muted amber | Crisp functional slides, tab underlines, no parallax |
+| **Journal** | Minimal centered logo, **full-screen overlay menu** with large type, search inside overlay | **Typographic cover**, story chapters, pull-quote, magazine-style picks, newsletter block | **Single-column feature + staggered 2-up rows** with editorial intro | **Long editorial scroll**, details/usage/shipping, **FAQ accordion**, **floating buy bar**, reading progress | **Full-height side-sheet cart** · **accordion checkout** | Playfair + Readex Pro/Noto Naskh · warm paper/ink/oxblood | Text reveals, scroll progress, soft fades |
 
-- Choose among the four themes; each shows its palette and bilingual tagline.
-- Primary + accent colors from curated palettes **and** a restricted picker; foreground
-  colors are computed for contrast automatically.
-- Font pairing limited to the theme’s approved list; corner style (sharp/soft/round);
-  motion level (full/reduced/off); logo; hero image/copy; announcements; section order and
-  per-section visibility.
-- **Instant live preview** through validated `?preview=1&theme=…&color=…&accent=…&radius=…&motion=…&hidden=…`
-  overrides (request headers, nothing persisted). Saving writes per-store settings to the DB.
-- Adding a theme = one folder under `packages/ui/src/themes` + one registry entry.
+Each template ships announcement bar, header/rail, hero, categories, cards, grid, full product
+page and footer. Shared shopper utilities are reused in the template's own style: predictive
+search, quick view, recently viewed, cart drawer, sticky mobile add-to-cart, delivery/returns
+and checkout progress.
 
-### Seeded demos (review every theme immediately)
+### Merchant customisation (Appearance studio)
 
-| Store | Theme | Story |
+- Pick one of the four templates (cards show palette + bilingual tagline).
+- Primary/accent colours from curated palettes or a restricted picker; foreground contrast
+  computed automatically. Approved font pairings per template; corner style; motion level;
+  logo; hero image/copy; announcements; section order and per-section visibility.
+- **Instant live preview** with validated `?preview=1&theme=…&color=…&accent=…&radius=…&motion=…&hidden=…`
+  overrides (headers only, nothing persisted); Save writes per-store settings. New homes
+  honour section order and hidden sections.
+- Adding a template = one folder under `packages/ui/src/themes` + one registry entry.
+
+### Seeded demos
+
+| Store | Template | Story |
 | --- | --- | --- |
-| `aura` | Atelier | Perfume & skincare atelier (IQD) |
-| `sahara` | Linen | Handmade natural homeware (USD) |
-| `maison` | Obsidian | Leather goods & timepieces (USD) — new demo store |
-| `noor` | Meridian | Independent bookshop — pending approval (shows the admin flow) |
+| `sahara` | Gallery | Handmade natural homeware (USD) |
+| `watt` | Market | Electronics & tools, new demo store (USD) |
+| `aura` | Journal | Perfume & skincare house (IQD) |
+| `maison` | Meridian | Leather goods & timepieces (USD) |
+| `noor` | Journal | Independent bookshop — pending approval (admin flow) |
 
-All stores carry bilingual copy, curated bundled photography (`apps/web/public/demo`,
-no third-party image calls at runtime) and full catalog/shipping/payment seeds.
+Demo photography is bundled under `apps/web/public/demo` (now including electronics and tools
+sets); every store carries bilingual copy and full catalog/shipping/payment seeds.
 
-### Shopper utilities added
+### Self-review loop
 
-Quick view with live variants, predictive search with thumbnails, cart drawer on every
-header, recently-viewed rail, mobile sticky add-to-cart, delivery/returns block, animated
-price/discount states, skeleton image loading, focus-visible rings and semantic landmarks.
+The 80-shot matrix was reviewed template by template. The loop produced real fixes (recorded
+in D-038): client-side listing dispatch, category/product image mapping, hero art following
+the active deal, facet counts, mobile overflow and card wrapping, and Gallery's sticky buy bar
+sitting above its mobile tab bar.
 
 ---
 
