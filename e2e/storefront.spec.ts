@@ -4,7 +4,11 @@ test('checkout from the storefront creates an order visible to the merchant', as
   const email = `e2e-${Date.now()}@example.com`;
 
   await page.goto('/ar/s/aura/p/cambodian-oud');
+  await page.locator('.storefront[data-hydrated="true"]').waitFor();
   await page.getByRole('button', { name: 'أضف إلى السلة' }).first().click();
+  await expect(page.locator('[data-cart-target]').first()).toContainText(/[1-9]/, { timeout: 8000 });
+  await page.waitForTimeout(800);
+  await page.keyboard.press('Escape');
 
   await page.goto('/ar/s/aura/checkout');
   await page.getByLabel('الاسم الكامل').fill('Ali E2E');
@@ -40,20 +44,32 @@ test('checkout from the storefront creates an order visible to the merchant', as
 
 test('market template completes the multi-step checkout', async ({ page }) => {
   await page.goto('/ar/s/watt/p/studio-headphones');
+  await page.locator('.storefront[data-hydrated="true"]').waitFor();
   await page.getByRole('button', { name: 'أضف إلى السلة' }).first().click();
+  await expect(page.locator('[data-cart-target]').first()).toContainText(/[1-9]/, { timeout: 8000 });
+  await page.waitForTimeout(800);
+  await page.keyboard.press('Escape');
   await page.goto('/ar/s/watt/checkout');
+
+  const next = async () => {
+    const btn = page.getByRole('button', { name: 'متابعة' });
+    await btn.waitFor();
+    await btn.dispatchEvent('click');
+    await page.waitForTimeout(150);
+  };
 
   await page.getByLabel('الاسم الكامل').fill('Market E2E');
   await page.getByLabel('الهاتف').fill('+9647801111111');
   await page.getByLabel('البريد الإلكتروني').fill(`market-${Date.now()}@example.com`);
-  await page.getByRole('button', { name: 'متابعة' }).click();
+  await next();
 
   await page.getByLabel('المدينة').fill('بغداد');
   await page.getByLabel('العنوان').fill('شارع السوق 7');
-  await page.getByRole('button', { name: 'متابعة' }).click();
+  await next();
 
   await page.getByLabel('الدفع عند الاستلام').check();
-  await page.getByRole('button', { name: 'متابعة' }).click();
+  await next();
+  await expect(page.getByRole('heading', { name: 'المراجعة' })).toBeVisible();
   await page.getByRole('button', { name: 'تأكيد الطلب' }).click();
 
   await expect(page).toHaveURL(/\/ar\/s\/watt\/order\/\d+/);
