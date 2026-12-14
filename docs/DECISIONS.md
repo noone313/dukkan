@@ -168,3 +168,47 @@ to the host (Caddy snippet in DEPLOYMENT.md).
 With `SMTP_HOST` empty the mailer logs the message to the console and inserts it into
 `email_log` (status `logged`). With SMTP configured, delivery failures are recorded and
 rethrown so the pg-boss job retries. Checkout never blocks on email.
+
+## D-028 Theme engine v2: bespoke themes, not color swaps
+The four themes are full design systems: **Atelier** (editorial ivory/forest, serif display,
+asymmetric hero, alternating grid), **Meridian** (navy/paper, two-tier mega header, spec
+cards, trust strip), **Obsidian** (charcoal/champagne, cinematic full-bleed hero, floating
+condensed header, hover-reveal cards) and **Linen** (oat/sage/terracotta, collage hero,
+pill chips, soft cards, mobile tab bar). Each theme defines tokens (colors, radius, shadow,
+display fonts), an approved font/palette set, and its own section components plus a
+`ProductPage` composition. Adding a theme = one folder + one registry entry.
+
+## D-029 Theme composition stays client-side
+Theme modules remain `'use client'`; server pages pass serializable data only. Home sections
+(`StoreHomeSections`), product cards (`ProductCardGrid`) and the full product page
+(`ProductPageRenderer` → `theme.ProductPage`) are rendered through client boundaries.
+`StoreChrome` computes CSS variables (`--st-*`), display fonts and `data-motion`, renders
+announcement/header/footer, the shared cart drawer and the optional mobile nav.
+
+## D-030 Merchant customization is bounded
+Appearance settings now include theme, primary/accent colors (curated palette + restricted
+picker; text contrast auto-corrected via WCAG luminance), approved font pairing per theme,
+corner style (sharp/soft/round), motion level (full/reduced/off), section order and per-
+section visibility. Settings live in `store_settings` (new columns + migration) and preview
+instantly through validated `?preview=1&theme=…&accent=…&radius=…&motion=…&hidden=…`
+overrides — nothing persists until Save.
+
+## D-031 Motion system
+Animation is CSS-first (transform/opacity only): scroll reveals via one IntersectionObserver,
+marquee announcements, cinematic hero zoom, hover image swaps, animated underlines, fly-to-
+cart micro-animation (Web Animations API), spring-like drawer slide. Every theme tunes
+durations/eases; `data-motion="reduced|off"` and `prefers-reduced-motion` disable parallax,
+zoom and marquee while keeping simple fades.
+
+## D-032 Shopper utilities
+A shared cart drawer opens from any header and syncs with the cart page; predictive search
+filters by thumbnail; quick view fetches live detail and variants; recently viewed is stored
+per store in localStorage; product pages show delivery/returns, mobile sticky buy bar and
+related products. All components are keyboard accessible with visible focus rings and
+logical CSS properties for RTL.
+
+## D-033 Demo imagery is bundled
+Seed photography is a curated set downloaded into `apps/web/public/demo` (perfume, skincare,
+interior, ceramics, linen, books, office, leather, coffee, florals). This keeps screenshots,
+CI and local demos deterministic and offline-safe, and gives every theme appropriate imagery
+without third-party requests at runtime.

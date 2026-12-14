@@ -30,7 +30,7 @@ pnpm dev     # web: http://localhost:3000  ·  api: http://localhost:4000/api
 | --- | --- |
 | Platform / marketing | http://localhost:3000/ar · http://localhost:3000/en |
 | Storefront (path mode) | http://localhost:3000/ar/s/aura |
-| Storefront (subdomain mode) | http://aura.localhost:3000 |
+| Storefront (subdomain mode, opt-in) | http://aura.localhost:3000 — requires `ENABLE_SUBDOMAINS=true` |
 | Merchant dashboard | http://localhost:3000/ar/dashboard |
 | Super admin | http://localhost:3000/ar/admin |
 | API docs (Swagger) | http://localhost:4000/api/docs |
@@ -43,11 +43,13 @@ pnpm dev     # web: http://localhost:3000  ·  api: http://localhost:4000/api
 | Merchant — Aura (pro, IQD) | `owner@aura.dev` | `Merchant@1234` |
 | Staff — Aura | `staff@aura.dev` | `Staff@1234` |
 | Merchant — Sahara (free, USD) | `owner@sahara.dev` | `Merchant@1234` |
+| Merchant — Maison Noir (pro, USD) | `owner@maison.dev` | `Merchant@1234` |
 | Merchant — Noor (pending approval) | `owner@noor.dev` | `Merchant@1234` |
 | Customer — Aura | `customer@aura.dev` | `Customer@1234` |
 
-Seed contains 3 stores, 20+ bilingual products, categories, pages, coupons (`WELCOME10`,
-`SAVE5K`), customers and orders in every status.
+Seed contains 4 active stores (each with a different theme) plus one pending store, 30+
+bilingual products, categories, pages, coupons (`WELCOME10`, `SAVE5K`), customers and orders
+in every status. Demo photography is bundled under `apps/web/public/demo`.
 
 ## Try the key journeys
 
@@ -56,8 +58,10 @@ Seed contains 3 stores, 20+ bilingual products, categories, pages, coupons (`WEL
 2. **Storefront checkout** — browse `aura`, add to cart, checkout with *الدفع عند الاستلام*;
    the order shows up under *الطلبات* in the dashboard and can move through
    `pending → paid → processing → shipped → delivered`.
-3. **Themes** — dashboard → *المظهر*: switch among Minimal / Modern / Luxury / Fresh with a
-   live preview (`?preview=1&theme=…`), then save. Four distinct designs, instant switch.
+3. **Themes** — dashboard → *المظهر*: switch among **Atelier** (editorial boutique),
+   **Meridian** (corporate retail), **Obsidian** (dark luxury) and **Linen** (soft natural
+   lifestyle), with a live preview (`?preview=1&theme=…`), then save. Each theme has its own
+   layout, typography, product-page composition and motion — see `docs/screenshots/`.
 4. **Approvals** — as super admin, approve the pending `noor` store or suspend `sahara`;
    a non-active store serves a branded “store unavailable” screen instead of content.
 
@@ -69,11 +73,12 @@ Seed contains 3 stores, 20+ bilingual products, categories, pages, coupons (`WEL
 | `pnpm dev` | Start web + api with watch mode |
 | `pnpm build` | Production build of all packages (Next standalone output) |
 | `pnpm lint` / `pnpm typecheck` | ESLint (Next core-web-vitals) / TypeScript strict |
-| `pnpm test` | Vitest unit suites (config, api utils) |
+| `pnpm test` | Vitest unit suites (config, api utils, theme registry + WCAG contrast) |
 | `pnpm e2e` | Playwright e2e (starts servers automatically; `PW_CHANNEL=chrome` reuses the installed browser instead of downloading Chromium) |
 | `pnpm start` | Run the production build as one process (web + API) — requires `NEXT_STANDALONE=1 pnpm build` |
 | `pnpm db:generate` / `db:migrate` / `db:seed` | Drizzle schema → SQL, apply, reseed |
 | `node scripts/e2e-smoke.mjs` | API-level smoke run of the full flow against running servers |
+| `node scripts/screenshots.mjs` | Regenerates the theme review matrix in `docs/screenshots/` |
 
 ## Repository layout
 
@@ -81,7 +86,7 @@ Seed contains 3 stores, 20+ bilingual products, categories, pages, coupons (`WEL
 apps/web        Next.js app: platform, dashboard, admin, storefront (theme-driven)
 apps/api        NestJS API: auth, merchant, storefront, cart, checkout, admin, public API
 packages/db     Drizzle schema, migrations, seed
-packages/ui     Shared UI + theme engine (@dukkan/ui/themes: minimal|modern|luxury|fresh)
+packages/ui     Shared UI + theme engine (@dukkan/ui/themes: atelier|meridian|obsidian|linen)
 packages/config Pure logic: order state machine, coupons, money, slug, CSV
 packages/i18n   ar/en message catalogs + translator
 docs/           DECISIONS.md (architecture decisions), DEPLOYMENT.md, FINAL_REPORT.md

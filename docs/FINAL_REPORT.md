@@ -1,83 +1,136 @@
 # Dukkan — Final Report
 
-## What was built
+## Summary
 
-A complete, multi-tenant e-commerce store-builder platform, local-first and
-deployment-ready, in a pnpm + Turborepo monorepo at the repository root.
+This iteration delivered two things on top of the existing platform:
 
-| Area | Delivered |
+1. **A minimal deployment footprint** — production now runs with **Node.js + PostgreSQL only**.
+   Redis, BullMQ, SeaweedFS/MinIO, Mailpit and wildcard DNS are gone from the path.
+2. **A complete storefront theme redesign** — the four generic themes were replaced by
+   **Atelier, Meridian, Obsidian and Linen**: bespoke layouts, typography, motion and
+   product-page compositions, each with its own merchandising personality.
+
+No user-facing feature was removed.
+
+---
+
+## Part A — Minimal deployment
+
+| Requirement | Implementation |
 | --- | --- |
-| **Platform** | Landing page (ar/en), registration → pending store approval flow, auth (login, register, forgot/reset password) |
-| **Merchant dashboard** | Overview with KPIs and chart, products (bilingual CRUD, variants, images, CSV import/export, bulk actions), categories, orders (status machine, shipment notes, PDF invoice), customers, coupons, CMS pages, shipping methods, payment methods, staff, settings, appearance studio |
-| **Storefront** | Home (configurable section order), listings with search/sort/category/pagination, product detail (gallery, variants, stock), cart, single-page checkout (COD + mock card, coupons), order confirmation + lookup, customer accounts (orders, addresses, profile), CMS pages, RTL/LTR and IQD/USD |
-| **Theme engine** | 4 themes (Minimal, Modern, Luxury, Fresh) as drop-in folders with tokens + section components; per-store theme, primary color, fonts, hero, announcements, section order; live preview through signed-down query overrides; instant switching |
-| **Super admin** | Platform KPIs, store list with filters, approve/suspend/reactivate, plan assignment (free/pro), audit log; pending/suspended stores are invisible to the storefront |
-| **API** | NestJS 11 REST with Swagger (`/api/docs`), Zod-validated DTOs, JWT httpOnly cookies (merchant/admin + separate customer cookies), argon2, RBAC + store-access guards, throttling, Redis cache-aside with O(1) invalidation, BullMQ email queue (Mailpit), S3 uploads (SeaweedFS), mock payment provider, public API keys, health endpoints |
-| **Quality** | ESLint 9 flat config (Next core-web-vitals + react-hooks), TypeScript strict with `noUncheckedIndexedAccess`, Vitest unit suites, Playwright e2e, API smoke script |
-| **Ops** | Multi-stage Dockerfiles (Next standalone, pnpm-pruned API), `docker-compose.prod.yml` (Postgres, Redis, MinIO, Caddy TLS + wildcard subdomains), `.env.production.example`, GitHub Actions CI (quality + seeded e2e job), DEPLOYMENT.md |
+| Queues + cache without Redis | **pg-boss** (schema `pgboss`) handles emails, webhooks and order jobs with exponential-backoff retries; the cache is a process-local **LRU with TTL** behind the existing `CacheService` interface (per-store version counters keep invalidation O(1)). |
+| Local file storage | `STORAGE_DRIVER=local` (default) writes to `UPLOADS_DIR` and serves files from `GET /api/files/stores/:store/:file` with immutable cache headers, MIME allowlist and filename validation. S3 remains selectable. |
+| Path-based tenancy by default | Stores live at `/{locale}/s/<slug>`; subdomains are opt-in with `ENABLE_SUBDOMAINS=true`. Links, canonicals, sitemap and emails follow the active mode (`storeBaseUrl`, `storeCanonical`). |
+| Optional email | With `SMTP_HOST` empty every email is logged to the console **and the `email_log` table** (status `logged`); failures are recorded and retried by pg-boss when SMTP is configured. |
+| Single deployable | Root `Dockerfile` builds Next standalone + Nest API into **one image**; `scripts/start.mjs` runs both processes. Migrations run automatically on API startup (`runMigrations`, retried until Postgres is ready). |
+| Production compose | `docker-compose.prod.yml` = `app` + `postgres` with named volumes `pgdata` and `uploads`. TLS is documented as an optional Caddy snippet, not bundled. |
+| Local dev | `pnpm setup` and `pnpm dev` need PostgreSQL only. |
+| Docs | Rewritten `docs/DEPLOYMENT.md` with Railway/Render, single-VPS Docker and plain Node recipes; minimal `.env.example` / `.env.production.example`. |
 
-## How to run
+**Verification:** with only `app` + `postgres` conceptually required, the full flow was
+exercised locally on the same code path: product creation → storefront (ar/en) → cart →
+COD checkout → dashboard order + status transitions → invoice → customer account →
+admin suspend/reactivate. Image upload stores on disk and is served back through
+`/api/files/...`. Emails appeared in `email_log`; pg-boss jobs were created in Postgres.
 
-```bash
-pnpm setup   # env + deps + docker services + migrate + seed
-pnpm dev     # web http://localhost:3000 · api http://localhost:4000/api
-```
+---
 
-Demo accounts and every surface are listed in [README.md](../README.md).
+## Part B — Theme redesign
 
-## Decisions worth knowing
+### Design principles applied to all themes
 
-All recorded in [DECISIONS.md](DECISIONS.md). Highlights:
+- Restrained, formal palettes (no neon, no pure black/white), one controlled accent,
+  WCAG AA text contrast auto-corrected from luminance.
+- Different **structure**, not recoloring: distinct header patterns, hero compositions,
+  product-card anatomy, grid rhythm, footer, radius language, typography and imagery.
+- Display + text face pairing for Latin and Arabic (Cormorant/Inter, Manrope/IBM Plex Sans
+  Arabic, Playfair/Amiri, Nunito/Alexandria…), fluid type scale, proper Arabic line-height,
+  no letter-spacing on Arabic.
+- Motion is CSS-first (transform/opacity): scroll reveals, marquees, cinematic zooms,
+  hover image swaps, animated underlines, fly-to-cart, spring-like drawer, sticky condensing
+  headers. `data-motion="reduced|off"` and `prefers-reduced-motion` disable non-essential
+  motion.
+- Logical CSS properties throughout; RTL mirrors correctly (drawer slides from the inline
+  end, arrows flip, text alignment follows direction).
 
-- **D-003** same-origin `/api` rewrite avoids CORS and keeps cookies working on
-  `localhost` and `*.localhost`.
-- **D-004** middleware rewrites `<slug>.localhost` → `/{locale}/s/{slug}`; the API never
-  parses Host headers.
-- **D-017** theme modules are client-only, so all theme composition lives in client
-  components (`StoreChrome`, `StoreHomeSections`, `ProductCardGrid`); server pages only fetch.
-- **D-019** live preview via an `x-store-preview` header applied by a cached config loader —
-  nothing persists until Save.
-- **D-020** production uses standalone Next + Caddy wildcard TLS; MinIO in prod, SeaweedFS
-  locally, both behind the same S3 env contract.
-- **D-021** dashboard store selection is resolved client-side (`useSearchParams`) because
-  Next 15 layouts don't receive `searchParams`; the API re-validates membership on every call.
+### The four themes
 
-## Verification (acceptance checklist)
+| Theme | Identity | Signature structure | Motion |
+| --- | --- | --- | --- |
+| **Atelier** | Warm ivory, forest green, bronze; Cormorant + Noto Naskh display | Split-nav centered wordmark, asymmetric editorial hero with overlapping text card, alternating-size grid, slim numbered categories, rich four-column footer | Slow 0.9s fades, gentle image cross-fades |
+| **Meridian** | Paper white, deep navy, brass; Manrope + IBM Plex Sans Arabic | Two-tier header with search-forward bar, split hero with value-prop strip, spec-style cards with SKU/meta rows, trust badges, structured footer | Crisp 0.3–0.5s slides |
+| **Obsidian** | Charcoal, champagne, warm grey; Playfair + Amiri | Floating minimal header that condenses on scroll, full-bleed cinematic hero with slow zoom, large-image cards with hover detail reveal, understated single-row footer | Cinematic 1.1s+ reveals, 28s hero zoom |
+| **Linen** | Oat, sage, terracotta; Nunito + Alexandria | Collage hero with layered images, scrolling category rail, pill chips, soft rounded cards, marquee announcements, sticky mobile tab bar | Springy 0.65s pop-eases |
 
-| # | Requirement | Result |
+Every theme ships: announcement bar, header, hero, category rail, product card, product grid,
+full **product page layout**, footer and (Linen) mobile navigation. Shared, theme-agnostic
+utilities: cart drawer, quick view, predictive search, recently viewed, purchase panel,
+delivery/returns block, reveals and sticky header.
+
+### Merchant customization (Appearance)
+
+- Choose among the four themes; each shows its palette and bilingual tagline.
+- Primary + accent colors from curated palettes **and** a restricted picker; foreground
+  colors are computed for contrast automatically.
+- Font pairing limited to the theme’s approved list; corner style (sharp/soft/round);
+  motion level (full/reduced/off); logo; hero image/copy; announcements; section order and
+  per-section visibility.
+- **Instant live preview** through validated `?preview=1&theme=…&color=…&accent=…&radius=…&motion=…&hidden=…`
+  overrides (request headers, nothing persisted). Saving writes per-store settings to the DB.
+- Adding a theme = one folder under `packages/ui/src/themes` + one registry entry.
+
+### Seeded demos (review every theme immediately)
+
+| Store | Theme | Story |
 | --- | --- | --- |
-| 1 | `pnpm setup` + `pnpm dev` start cleanly | ✅ setup scripted end-to-end (env → deps → compose → migrate → seed); dev runs web + api |
-| 2 | Merchant adds a bilingual product, visible on `/ar` and `/en` | ✅ verified via API + rendered storefront pages (both locales) |
-| 3 | Checkout → order in dashboard with status flow | ✅ COD checkout created an order; `pending → paid → processing → shipped → delivered` transitions enforced; PDF invoice downloaded; lookup by number+email works |
-| 4 | 4 themes switch instantly | ✅ tokens switch per `?preview=1&theme=…`; Playwright asserts distinct computed `--st-bg` between Minimal/Luxury/saved theme |
-| 5 | Suspended store stops serving | ✅ admin suspend → storefront shows “المتجر غير متاح”; reactivation restores content |
-| 6 | `pnpm test` and `pnpm build` clean | ✅ both zero errors (build: all four packages) |
+| `aura` | Atelier | Perfume & skincare atelier (IQD) |
+| `sahara` | Linen | Handmade natural homeware (USD) |
+| `maison` | Obsidian | Leather goods & timepieces (USD) — new demo store |
+| `noor` | Meridian | Independent bookshop — pending approval (shows the admin flow) |
 
-Additional verifications: ESLint and TypeScript strict pass across the workspace; every
-dashboard and admin route renders 200 for its role (merchant hitting `/admin` is redirected);
-customer account login returns order history; production compose file validates
-(`docker compose config`); Playwright suite: **3/3 passed** (checkout → merchant order,
-merchant login → dashboard overview/orders table, theme preview switching); **both Docker
-images build**, and the API container was booted against local Postgres/Redis and served
-`/api/health` and `/api/storefront/aura` successfully. The API-level smoke script re-ran
-green on a freshly reseeded database.
+All stores carry bilingual copy, curated bundled photography (`apps/web/public/demo`,
+no third-party image calls at runtime) and full catalog/shipping/payment seeds.
 
-## Known limitations
+### Shopper utilities added
 
-- Refresh-token rotation/revocation lists are not implemented (7-day refresh tokens).
-- One active store per dashboard session (multi-membership switching is via `?store=`).
-- Arabic shaping is not embedded in PDF invoices (English labels + latin digits); the
-  storefront order view is fully localized.
-- Payments are simulated (`mock` provider; COD real). Shipping is flat-fee methods.
-- BullMQ workers run inside the API process; splitting a worker service is documented in
-  DEPLOYMENT.md.
-- `output: 'standalone'` is gated behind `NEXT_STANDALONE=1` because Windows dev machines
-  without Developer Mode cannot create the symlinks Next needs (Docker sets it).
+Quick view with live variants, predictive search with thumbnails, cart drawer on every
+header, recently-viewed rail, mobile sticky add-to-cart, delivery/returns block, animated
+price/discount states, skeleton image loading, focus-visible rings and semantic landmarks.
+
+---
+
+## Verification
+
+| Requirement | Result |
+| --- | --- |
+| Lint / typecheck / unit tests / production build | ✅ all green. Unit suites now include theme-registry, palette and WCAG contrast tests in `packages/ui`. |
+| Playwright e2e | ✅ 11/11 locally **and against the production container**: checkout → merchant order, merchant login → dashboard orders, theme preview switching, plus a per-theme smoke matrix (4 themes × ar/en) asserting rendered theme, **zero console errors** and **no horizontal overflow** on 390px. |
+| Full checkout with upload, only app+postgres | ✅ upload → `/api/files` → product → cart → COD checkout → dashboard → status flow; queue/email operate on Postgres only. |
+| Production container boot (app + postgres) | ✅ root `Dockerfile` rebuilt and booted with only `app` + `postgres` on fresh volumes: both migrations auto-applied, `pgboss` schema created, `/api/health` 200, seeded storefront/dashboard served, the 11 e2e tests passed against it, upload → serve → product page verified, and emails/webhooks/order jobs completed in Postgres (5 emails logged). Two build fixes came out of this run: `.dockerignore` no longer hides the API `uploads` module, and `public/` is copied into the runtime image. |
+| Theme screenshots | ✅ `docs/screenshots/` contains home, category, product, cart and checkout for each theme × ar/en × desktop/mobile (80 images) generated with zero console-error or overflow warnings. Meridian's hero fill-image height bug found during review was fixed and regenerated. |
+| Docs | ✅ FINAL_REPORT (this file), DEPLOYMENT recipes, DECISIONS D-023…D-033, README refreshed. |
+
+---
+
+## Minimal requirements (recap)
+
+- **Runtime:** Node.js 22+ (or the provided Docker image) and PostgreSQL 16+.
+- **Optional:** SMTP credentials (otherwise console + DB logging), `STORAGE_DRIVER=s3`
+  with S3 credentials, `ENABLE_SUBDOMAINS=true` + DNS (build-time baked).
+- **Volumes:** database data and `UPLOADS_DIR` (Docker: `uploads` volume).
+
+## Intentionally optional / out of scope
+
+- TLS and reverse proxy (documented Caddy snippet instead of a bundled proxy).
+- Redis, external object storage and hosted mail are supported but not required.
+- Real payment gateways remain simulated (mock provider + COD) behind the existing adapter.
+- Refresh-token rotation, Arabic-shaped PDF invoices, per-store custom domains and a
+  separate worker container remain documented next steps.
 
 ## Next steps
 
-1. Real payment provider adapter (e.g. ZainCash/FIB/mock-Stripe) behind `PaymentProvider`.
-2. Refresh-token rotation + session list.
-3. Search upgrade to Postgres full-text/Meilisearch when catalogs grow.
-4. Image transforms/CDN in front of object storage; nightly backups automation.
-5. Split worker container; add per-store custom domains (CNAME) on top of wildcard tenants.
+1. Real payment provider (ZainCash/FIB/Stripe-style) behind `PaymentProvider`.
+2. Session list + refresh-token rotation.
+3. Image CDN/transform in front of uploads; automated backups.
+4. Split job workers when email/webhook volume grows.
+5. Optional analytics dashboard consuming the stores’ visit counters.
