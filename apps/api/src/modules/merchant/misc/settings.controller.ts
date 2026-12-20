@@ -14,6 +14,8 @@ import { eq } from '@dukkan/db';
 import { z } from 'zod';
 import { storeMembers, storeSettings, stores } from '@dukkan/db';
 import { PLANS } from '@dukkan/config';
+// FIX: use the shared theme option schema registry instead of a local copy
+import { THEME_OPTION_SCHEMAS } from '@dukkan/shared';
 import { DB, type DbHandle } from '../../../core/db.module';
 import { CacheService } from '../../../core/cache.service';
 import { AuditService } from '../../../core/audit.service';
@@ -42,7 +44,8 @@ const FONT_IDS = [
 const mediaRef = z
   .string()
   .max(500)
-  .refine((v) => /^(https?:\/\/|\/api\/files\/|\/uploads\/)/.test(v), 'INVALID_MEDIA_URL')
+  // FIX: allow /demo/ paths used by seeded stores in addition to uploaded/external URLs
+  .refine((v) => /^(https?:\/\/|\/api\/files\/|\/uploads\/|\/demo\/)/.test(v), 'INVALID_MEDIA_URL')
   .nullable();
 
 const settingsSchema = z.object({
@@ -58,7 +61,7 @@ const settingsSchema = z.object({
     .optional(),
   appearance: z
     .object({
-      theme: z.enum(['meridian', 'gallery', 'market', 'journal']).optional(),
+      theme: z.enum(['meridian', 'gallery', 'market', 'journal', 'boutique']).optional(),
       primaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
       accentColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional(),
       radiusStyle: z.enum(['sharp', 'soft', 'round']).optional(),
@@ -95,6 +98,26 @@ const settingsSchema = z.object({
       webhookUrl: z.union([z.string().url().max(500), z.literal('')]).nullable().optional(),
       metaTitleAr: z.string().max(200).nullable().optional(),
       metaTitleEn: z.string().max(200).nullable().optional(),
+      themeOptions: z
+        .record(z.string(), z.record(z.string(), z.unknown()))
+        .optional()
+        .superRefine((val, ctx) => {
+          if (!val) return;
+          for (const [themeId, opts] of Object.entries(val)) {
+            const schema = (THEME_OPTION_SCHEMAS as Record<string, z.ZodTypeAny>)[themeId];
+            if (!schema) continue;
+            const parsed = schema.safeParse(opts);
+            if (!parsed.success) {
+              for (const issue of parsed.error.issues) {
+                ctx.addIssue({
+                  code: z.ZodIssueCode.custom,
+                  path: [themeId, ...issue.path],
+                  message: issue.message,
+                });
+              }
+            }
+          }
+        }),
     })
     .optional(),
 });
@@ -142,6 +165,17 @@ export class SettingsController {
     }
     if (body.appearance) {
       const patch = Object.fromEntries(Object.entries(body.appearance).filter(([, v]) => v !== undefined));
+      if (patch.themeOptions) {
+        const [existing] = await this.handle.db
+          .select({ themeOptions: storeSettings.themeOptions })
+          .from(storeSettings)
+          .where(eq(storeSettings.storeId, req.storeId!))
+          .limit(1);
+        patch.themeOptions = {
+          ...(existing?.themeOptions ?? {}),
+          ...(patch.themeOptions as Record<string, Record<string, unknown>>),
+        };
+      }
       if (Object.keys(patch).length) {
         await this.handle.db
           .update(storeSettings)

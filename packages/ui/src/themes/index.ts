@@ -1,19 +1,52 @@
+import type { z } from 'zod';
 import type { ThemeDefinition, ThemeStyle } from './types';
 import gallery from './gallery';
 import market from './market';
 import journal from './journal';
+import boutique from './boutique';
 import meridian from './meridian';
+import { meridianAppearanceSchema } from './meridian/schema';
+import { galleryAppearanceSchema } from './gallery/schema';
+import { marketAppearanceSchema } from './market/schema';
+import { journalAppearanceSchema } from './journal/schema';
+import { boutiqueAppearanceSchema } from './boutique/schema';
+import { themeRegistry } from './registry';
 
 export * from './types';
 export * from './shared';
 export * from './cart-drawer';
+export {
+  themeRegistry,
+  meridianAppearanceSchema,
+  galleryAppearanceSchema,
+  marketAppearanceSchema,
+  journalAppearanceSchema,
+  boutiqueAppearanceSchema,
+};
+export { ThemeProvider, useTheme } from './shared/theme-context';
+export { ThemeShell } from './shared/theme-shell';
+
+// FIX: per-theme Zod schema registry for API and UI validation
+export const THEME_SCHEMAS: Record<string, z.ZodTypeAny> = {
+  meridian: meridianAppearanceSchema,
+  gallery: galleryAppearanceSchema,
+  market: marketAppearanceSchema,
+  journal: journalAppearanceSchema,
+  boutique: boutiqueAppearanceSchema,
+};
 
 export const THEMES: Record<string, ThemeDefinition> = {
   meridian,
   gallery,
   market,
   journal,
+  boutique,
 };
+
+// REVIEW-FIX: register all themes in themeRegistry so THEME_IDS matches registry
+for (const [id, theme] of Object.entries(THEMES)) {
+  themeRegistry.register(id, theme);
+}
 
 export const THEME_IDS = Object.keys(THEMES);
 

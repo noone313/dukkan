@@ -63,6 +63,8 @@ export interface StoreView {
   motionLevel?: MotionLevel;
   fontAr?: string;
   fontEn?: string;
+  // FIX: per-theme appearance options stored in store_settings.theme_options
+  themeOptions?: Record<string, Record<string, unknown>>;
 }
 
 export interface StorePageRef {

@@ -3,7 +3,19 @@ import { expect, test } from '@playwright/test';
 test('checkout from the storefront creates an order visible to the merchant', async ({ page, playwright }) => {
   const email = `e2e-${Date.now()}@example.com`;
 
-  await page.goto('/ar/s/aura/p/cambodian-oud');
+  // Pick an in-stock product without variants: stock drains across runs, and variant products need a variant choice.
+  const list = await (await page.request.get('/api/storefront/aura/products?limit=48')).json();
+  let slug = '';
+  for (const p of list.items as { slug: string; stock: number }[]) {
+    if (p.stock <= 0) continue;
+    const detail = await (await page.request.get(`/api/storefront/aura/products/${p.slug}`)).json();
+    if ((detail.variants ?? []).length === 0) {
+      slug = p.slug;
+      break;
+    }
+  }
+  expect(slug, 'aura needs an in-stock product without variants').toBeTruthy();
+  await page.goto(`/ar/s/aura/p/${slug}`);
   await page.locator('.storefront[data-hydrated="true"]').waitFor();
   await page.getByRole('button', { name: 'أضف إلى السلة' }).first().click();
   await expect(page.locator('[data-cart-target]').first()).toContainText(/[1-9]/, { timeout: 8000 });
@@ -105,11 +117,12 @@ test('template preview renders different branding instantly', async ({ page }) =
   expect(saved).not.toBe(market);
 });
 
+// Use preview=1&theme=... so the check is deterministic even while appearance specs run in parallel.
 const TEMPLATES = [
-  { theme: 'journal', url: '/s/aura' },
-  { theme: 'gallery', url: '/s/sahara' },
-  { theme: 'market', url: '/s/watt' },
-  { theme: 'meridian', url: '/s/maison' },
+  { theme: 'journal', url: '/s/aura?preview=1&theme=journal' },
+  { theme: 'gallery', url: '/s/sahara?preview=1&theme=gallery' },
+  { theme: 'market', url: '/s/watt?preview=1&theme=market' },
+  { theme: 'meridian', url: '/s/maison?preview=1&theme=meridian' },
 ];
 
 for (const { theme, url } of TEMPLATES) {

@@ -207,7 +207,8 @@ export interface StoreSettingsData {
     plan: 'free' | 'pro';
   };
   settings: {
-    theme: 'meridian' | 'gallery' | 'market' | 'journal';
+    theme: 'meridian' | 'gallery' | 'market' | 'journal' | 'boutique';
+    themeOptions?: Record<string, Record<string, unknown>>;
     primaryColor: string;
     accentColor: string | null;
     radiusStyle: 'sharp' | 'soft' | 'round';
@@ -257,7 +258,8 @@ export interface ShopConfig {
     heroSubtitleAr: string | null;
     heroSubtitleEn: string | null;
     heroImageUrl: string | null;
-    theme: 'meridian' | 'gallery' | 'market' | 'journal';
+    theme: 'meridian' | 'gallery' | 'market' | 'journal' | 'boutique';
+    themeOptions?: Record<string, Record<string, unknown>>;
     primaryColor: string;
     accentColor: string | null;
     radiusStyle: 'sharp' | 'soft' | 'round';

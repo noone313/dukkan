@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { THEMES, THEME_IDS, contrastOn, getTheme, luminance, storeThemeStyle } from './index';
+import { THEMES, THEME_IDS, THEME_SCHEMAS, boutiqueAppearanceSchema, contrastOn, galleryAppearanceSchema, getTheme, journalAppearanceSchema, luminance, marketAppearanceSchema, meridianAppearanceSchema, storeThemeStyle, themeRegistry } from './index';
 
 describe('theme registry', () => {
-  it('registers exactly the four bespoke templates', () => {
-    expect(THEME_IDS.sort()).toEqual(['gallery', 'journal', 'market', 'meridian']);
+  it('registers exactly the five bespoke templates', () => {
+    expect(THEME_IDS.sort()).toEqual(['boutique', 'gallery', 'journal', 'market', 'meridian']);
     for (const id of THEME_IDS) {
       const theme = THEMES[id]!;
       expect(theme.id).toBe(id);
@@ -26,7 +26,7 @@ describe('theme registry', () => {
   });
 
   it('gives each new template its own home and listing composition', () => {
-    for (const id of ['gallery', 'market', 'journal']) {
+    for (const id of ['gallery', 'market', 'journal', 'boutique']) {
       const theme = THEMES[id]!;
       expect(typeof theme.Home).toBe('function');
       expect(typeof theme.Listing).toBe('function');
@@ -55,5 +55,41 @@ describe('theme registry', () => {
     expect(style['--st-primary']).toBe('#123456');
     expect(style['--st-accent']).toBe('#abcdef');
     expect(style['--st-radius']).toBe('22px');
+  });
+
+  // REVIEW-FIX: verify THEME_IDS matches themeRegistry
+  it('THEME_IDS matches registry', () => {
+    expect(new Set(THEME_IDS)).toEqual(new Set(themeRegistry.ids()));
+  });
+
+  // FIX: gallery/market option schemas are wired through the UI registry with defaults
+  it('validates gallery and market themeOptions with defaults', () => {
+    expect(THEME_SCHEMAS.gallery).toBe(galleryAppearanceSchema);
+    expect(THEME_SCHEMAS.market).toBe(marketAppearanceSchema);
+    expect(galleryAppearanceSchema.parse({})).toEqual({ gridMode: 'uniform', imageRatio: '4:5', priceVisibility: 'always' });
+    expect(galleryAppearanceSchema.safeParse({ gridMode: 'evil' }).success).toBe(false);
+    expect(marketAppearanceSchema.parse({})).toEqual({ gridDensity: 'comfortable', showSidebar: true, showDiscountBadge: true });
+    expect(marketAppearanceSchema.safeParse({ gridDensity: 'evil' }).success).toBe(false);
+  });
+
+  // FIX: journal and boutique option schemas are wired through the UI registry with defaults
+  it('validates journal and boutique themeOptions with defaults', () => {
+    expect(THEME_SCHEMAS.journal).toBe(journalAppearanceSchema);
+    expect(THEME_SCHEMAS.boutique).toBe(boutiqueAppearanceSchema);
+    expect(journalAppearanceSchema.parse({})).toEqual({ layoutStyle: 'editorial', showAuthorByline: false, featuredHero: 'on' });
+    expect(journalAppearanceSchema.safeParse({ layoutStyle: 'evil' }).success).toBe(false);
+    expect(boutiqueAppearanceSchema.parse({})).toEqual({ heroStyle: 'fullscreen', cardHover: 'zoom', showQuickAdd: true });
+    expect(boutiqueAppearanceSchema.safeParse({ heroStyle: 'evil' }).success).toBe(false);
+  });
+
+  // FIX: verify meridianAppearanceSchema validates and rejects invalid productView
+  it('validates meridian themeOptions and rejects invalid productView', () => {
+    expect(meridianAppearanceSchema.parse({ productView: 'full', showFilters: false, showReviews: true })).toEqual({
+      productView: 'full',
+      showFilters: false,
+      showReviews: true,
+    });
+    expect(meridianAppearanceSchema.safeParse({ productView: 'invalid' }).success).toBe(false);
+    expect(meridianAppearanceSchema.safeParse({ productView: 'evil' }).success).toBe(false);
   });
 });

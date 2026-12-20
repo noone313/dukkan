@@ -193,13 +193,7 @@ export class CheckoutService {
           total: money(item.lineTotal),
         });
 
-        const updated = await tx
-          .update(products)
-          .set({ stock: sql`${products.stock} - ${item.qty}`, updatedAt: new Date() })
-          .where(and(eq(products.id, item.productId), gte(products.stock, item.qty)))
-          .returning({ id: products.id });
-        if (!updated.length) throw new BadRequestException('OUT_OF_STOCK');
-
+        // FIX: variant items check/decrement only variant stock (cart service uses variant stock as source of truth)
         if (item.variantId) {
           const v = await tx
             .update(productVariants)
@@ -207,6 +201,13 @@ export class CheckoutService {
             .where(and(eq(productVariants.id, item.variantId), gte(productVariants.stock, item.qty)))
             .returning({ id: productVariants.id });
           if (!v.length) throw new BadRequestException('OUT_OF_STOCK');
+        } else {
+          const updated = await tx
+            .update(products)
+            .set({ stock: sql`${products.stock} - ${item.qty}`, updatedAt: new Date() })
+            .where(and(eq(products.id, item.productId), gte(products.stock, item.qty)))
+            .returning({ id: products.id });
+          if (!updated.length) throw new BadRequestException('OUT_OF_STOCK');
         }
       }
 

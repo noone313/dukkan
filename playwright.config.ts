@@ -5,6 +5,8 @@ export default defineConfig({
   timeout: 60_000,
   expect: { timeout: 10_000 },
   fullyParallel: false,
+  // Specs that change the seed store's appearance use `appearanceIsolation()` (e2e/appearance.ts):
+  // they snapshot/restore settings and hold a file lock, so other specs still run in parallel.
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['github'], ['list']] : [['list']],
   use: {

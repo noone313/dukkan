@@ -1,0 +1,210 @@
+'use client';
+
+// FIX: schema-driven theme options card, shared by meridian/gallery/market (no copy-paste per theme)
+import { Card, CardContent, CardHeader, CardTitle, Field, Select } from '@dukkan/ui';
+
+type OptionsTheme = 'meridian' | 'gallery' | 'market' | 'journal' | 'boutique';
+
+interface OptionField {
+  key: string;
+  kind: 'select' | 'toggle';
+  ar: string;
+  en: string;
+  choices?: Array<{ value: string; ar: string; en: string }>;
+}
+
+interface OptionsCardDef {
+  titleAr: string;
+  titleEn: string;
+  testId: string;
+  fields: OptionField[];
+}
+
+const CARDS: Record<OptionsTheme, OptionsCardDef> = {
+  meridian: {
+    titleAr: 'خيارات قالب Meridian',
+    titleEn: 'Meridian template options',
+    testId: 'meridian-options-card',
+    fields: [
+      {
+        key: 'productView',
+        kind: 'select',
+        ar: 'عرض صفحة المنتج',
+        en: 'Product page layout',
+        choices: [
+          { value: 'split', ar: 'مقسّم (عمودين)', en: 'Split (2 columns)' },
+          { value: 'full', ar: 'عرض كامل', en: 'Full width' },
+        ],
+      },
+      { key: 'showFilters', kind: 'toggle', ar: 'إظهار شريط الفلاتر', en: 'Show category filters' },
+      { key: 'showReviews', kind: 'toggle', ar: 'إظهار تقييمات العملاء', en: 'Show customer reviews' },
+    ],
+  },
+  gallery: {
+    titleAr: 'خيارات قالب Gallery',
+    titleEn: 'Gallery template options',
+    testId: 'gallery-options-card',
+    fields: [
+      {
+        key: 'gridMode',
+        kind: 'select',
+        ar: 'شكل الشبكة',
+        en: 'Grid layout',
+        choices: [
+          { value: 'uniform', ar: 'موحّد', en: 'Uniform' },
+          { value: 'masonry', ar: 'ماسونري (أعمدة)', en: 'Masonry' },
+        ],
+      },
+      {
+        key: 'imageRatio',
+        kind: 'select',
+        ar: 'نسبة صورة المنتج',
+        en: 'Product image ratio',
+        choices: [
+          { value: '4:5', ar: '4:5', en: '4:5' },
+          { value: '1:1', ar: '1:1', en: '1:1' },
+          { value: '3:4', ar: '3:4', en: '3:4' },
+        ],
+      },
+      {
+        key: 'priceVisibility',
+        kind: 'select',
+        ar: 'إظهار السعر',
+        en: 'Price visibility',
+        choices: [
+          { value: 'always', ar: 'دائماً', en: 'Always' },
+          { value: 'hover', ar: 'عند المرور', en: 'On hover' },
+        ],
+      },
+    ],
+  },
+  market: {
+    titleAr: 'خيارات قالب Market',
+    titleEn: 'Market template options',
+    testId: 'market-options-card',
+    fields: [
+      {
+        key: 'gridDensity',
+        kind: 'select',
+        ar: 'كثافة الشبكة',
+        en: 'Grid density',
+        choices: [
+          { value: 'comfortable', ar: 'مريحة', en: 'Comfortable' },
+          { value: 'compact', ar: 'مضغوطة', en: 'Compact' },
+        ],
+      },
+      { key: 'showSidebar', kind: 'toggle', ar: 'إظهار الشريط الجانبي للتصنيفات', en: 'Show category sidebar' },
+      { key: 'showDiscountBadge', kind: 'toggle', ar: 'إظهار شارة الخصم', en: 'Show discount badge' },
+    ],
+  },
+  journal: {
+    titleAr: 'خيارات قالب Journal',
+    titleEn: 'Journal template options',
+    testId: 'journal-options-card',
+    fields: [
+      {
+        key: 'layoutStyle',
+        kind: 'select',
+        ar: 'شكل صفحة المنتجات',
+        en: 'Listing layout',
+        choices: [
+          { value: 'editorial', ar: 'تحريري', en: 'Editorial' },
+          { value: 'list', ar: 'قائمة', en: 'List' },
+        ],
+      },
+      { key: 'showAuthorByline', kind: 'toggle', ar: 'إظهار توقيع الكاتب', en: 'Show author byline' },
+      {
+        key: 'featuredHero',
+        kind: 'select',
+        ar: 'اختيار المحرر الكبير',
+        en: 'Large editor pick',
+        choices: [
+          { value: 'on', ar: 'مفعّل', en: 'On' },
+          { value: 'off', ar: 'شبكة عادية', en: 'Plain grid' },
+        ],
+      },
+    ],
+  },
+  boutique: {
+    titleAr: 'خيارات قالب Boutique',
+    titleEn: 'Boutique template options',
+    testId: 'boutique-options-card',
+    fields: [
+      {
+        key: 'heroStyle',
+        kind: 'select',
+        ar: 'شكل الواجهة',
+        en: 'Hero style',
+        choices: [
+          { value: 'fullscreen', ar: 'ملء الشاشة', en: 'Full screen' },
+          { value: 'split', ar: 'مقسّم', en: 'Split' },
+        ],
+      },
+      {
+        key: 'cardHover',
+        kind: 'select',
+        ar: 'تأثير بطاقة المنتج',
+        en: 'Product card hover',
+        choices: [
+          { value: 'zoom', ar: 'تكبير الصورة', en: 'Zoom' },
+          { value: 'second-image', ar: 'الصورة الثانية', en: 'Second image' },
+        ],
+      },
+      { key: 'showQuickAdd', kind: 'toggle', ar: 'إظهار الإضافة السريعة', en: 'Show quick add' },
+    ],
+  },
+};
+
+export function ThemeOptionsCard({
+  theme,
+  value,
+  disabled,
+  arLabel,
+  onChange,
+}: {
+  theme: string;
+  value: Record<string, unknown>;
+  disabled?: boolean;
+  arLabel: (ar: string, en: string) => string;
+  onChange: (next: Record<string, unknown>) => void;
+}) {
+  const def = CARDS[theme as OptionsTheme];
+  if (!def) return null;
+  return (
+    <Card data-testid={def.testId}>
+      <CardHeader>
+        <CardTitle>{arLabel(def.titleAr, def.titleEn)}</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {def.fields.map((f) =>
+          f.kind === 'select' ? (
+            <Field key={f.key} label={arLabel(f.ar, f.en)}>
+              <Select
+                aria-label={arLabel(f.ar, f.en)}
+                value={String(value[f.key] ?? '')}
+                disabled={disabled}
+                onChange={(e) => onChange({ ...value, [f.key]: e.target.value })}
+              >
+                {(f.choices ?? []).map((c) => (
+                  <option key={c.value} value={c.value}>
+                    {arLabel(c.ar, c.en)}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          ) : (
+            <label key={f.key} className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-border px-3 py-2 text-sm">
+              <span>{arLabel(f.ar, f.en)}</span>
+              <input
+                type="checkbox"
+                checked={Boolean(value[f.key])}
+                disabled={disabled}
+                onChange={(e) => onChange({ ...value, [f.key]: e.target.checked })}
+              />
+            </label>
+          ),
+        )}
+      </CardContent>
+    </Card>
+  );
+}

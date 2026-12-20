@@ -2,7 +2,7 @@ export const LOCALES = ['ar', 'en'] as const;
 export type Locale = (typeof LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = 'ar';
 
-export const THEME_IDS = ['minimal', 'modern', 'luxury', 'fresh'] as const;
+export const THEME_IDS = ['meridian', 'gallery', 'market', 'journal', 'boutique'] as const;
 export type ThemeId = (typeof THEME_IDS)[number];
 
 export const CURRENCIES = ['IQD', 'USD'] as const;

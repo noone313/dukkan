@@ -1,5 +1,7 @@
 'use client';
 
+// FIX: raw <button>/<input> replaced with ThemeButton/ThemeInput bare mode (same className, same DOM)
+import { ThemeButton } from '../primitives';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Minus, Plus, Trash2, X } from 'lucide-react';
@@ -110,7 +112,7 @@ export function CartDrawer({ store, locale, base }: { store: StoreView; locale: 
   };
 
   return (
-    <div aria-hidden={!open} className={open ? '' : 'pointer-events-none'}>
+    <div aria-hidden={!open} inert={!open} className={open ? '' : 'pointer-events-none'}>
       <div
         className={`fixed inset-0 z-[80] bg-black/45 transition-opacity duration-500 ${open ? 'opacity-100' : 'opacity-0'}`}
         onClick={() => setOpen(false)}
@@ -129,14 +131,14 @@ export function CartDrawer({ store, locale, base }: { store: StoreView; locale: 
               <span className="ms-2 text-xs text-[var(--st-muted)]">({cart.count})</span>
             ) : null}
           </h2>
-          <button
+          <ThemeButton bare
             type="button"
             onClick={() => setOpen(false)}
             className="grid size-9 place-items-center rounded-full border border-[var(--st-border)] transition-colors hover:bg-[color-mix(in_srgb,var(--st-fg)_6%,transparent)]"
             aria-label="Close"
           >
             <X className="size-4" />
-          </button>
+          </ThemeButton>
         </header>
 
         <div className="flex-1 overflow-y-auto px-5 py-4">
@@ -180,7 +182,7 @@ export function CartDrawer({ store, locale, base }: { store: StoreView; locale: 
                     ) : null}
                     <div className="mt-2 flex items-center justify-between gap-2">
                       <div className="inline-flex items-center rounded-full border border-[var(--st-border)]">
-                        <button
+                        <ThemeButton bare
                           type="button"
                           disabled={busy === line.id || line.qty <= 1}
                           onClick={() => void qty(line, line.qty - 1)}
@@ -188,9 +190,9 @@ export function CartDrawer({ store, locale, base }: { store: StoreView; locale: 
                           aria-label="−"
                         >
                           <Minus className="size-3" />
-                        </button>
+                        </ThemeButton>
                         <span className="w-6 text-center text-xs tabular-nums">{line.qty}</span>
-                        <button
+                        <ThemeButton bare
                           type="button"
                           disabled={busy === line.id || line.qty >= line.stock}
                           onClick={() => void qty(line, line.qty + 1)}
@@ -198,12 +200,12 @@ export function CartDrawer({ store, locale, base }: { store: StoreView; locale: 
                           aria-label="+"
                         >
                           <Plus className="size-3" />
-                        </button>
+                        </ThemeButton>
                       </div>
                       <span className="text-sm">{money(line.lineTotal, currency, locale)}</span>
                     </div>
                   </div>
-                  <button
+                  <ThemeButton bare
                     type="button"
                     onClick={() => void remove(line)}
                     disabled={busy === line.id}
@@ -211,7 +213,7 @@ export function CartDrawer({ store, locale, base }: { store: StoreView; locale: 
                     aria-label="Remove"
                   >
                     <Trash2 className="size-4" />
-                  </button>
+                  </ThemeButton>
                 </li>
               ))}
             </ul>

@@ -1,0 +1,182 @@
+// FIX: shared isolation for specs that mutate aura's appearance/themeOptions.
+// Each spec snapshots the original settings in beforeAll and restores them in afterAll.
+// A lock file makes these specs run one at a time across workers, while other specs stay parallel.
+import { expect, test, type APIRequestContext, type BrowserContext, type Page } from '@playwright/test';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+export const OWNER_EMAIL = 'owner@aura.dev';
+export const OWNER_PASSWORD = 'Merchant@1234';
+const BASE_URL = process.env.E2E_BASE_URL ?? 'http://localhost:3000';
+const LOCK_PATH = path.join(os.tmpdir(), 'dukkan-e2e-appearance.lock');
+const AUTH_PATH = path.join(os.tmpdir(), 'dukkan-e2e-owner-auth.json');
+const AUTH_TTL_MS = 15 * 60_000;
+
+interface CachedAuth {
+  at: number;
+  cookies: Awaited<ReturnType<BrowserContext['cookies']>>;
+}
+
+function readAuth(): CachedAuth | null {
+  try {
+    const data = JSON.parse(fs.readFileSync(AUTH_PATH, 'utf8')) as CachedAuth;
+    return Array.isArray(data.cookies) ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeAuth(auth: CachedAuth) {
+  try {
+    fs.writeFileSync(AUTH_PATH, JSON.stringify(auth));
+  } catch {
+    /* cache is optional */
+  }
+}
+
+// Defaults mirror each theme's Zod schema (THEME_OPTION_SCHEMAS in @dukkan/shared).
+const THEME_OPTION_DEFAULTS: Record<string, Record<string, unknown>> = {
+  meridian: { productView: 'split', showFilters: true, showReviews: false },
+  gallery: { gridMode: 'uniform', imageRatio: '4:5', priceVisibility: 'always' },
+  market: { gridDensity: 'comfortable', showSidebar: true, showDiscountBadge: true },
+  journal: { layoutStyle: 'editorial', showAuthorByline: false, featuredHero: 'on' },
+  boutique: { heroStyle: 'fullscreen', cardHover: 'zoom', showQuickAdd: true },
+};
+
+const APPEARANCE_KEYS = [
+  'theme',
+  'themeOptions',
+  'primaryColor',
+  'accentColor',
+  'radiusStyle',
+  'motionLevel',
+  'fontAr',
+  'fontEn',
+  'logoUrl',
+  'heroTitleAr',
+  'heroTitleEn',
+  'heroSubtitleAr',
+  'heroSubtitleEn',
+  'heroImageUrl',
+  'announcementAr',
+  'announcementEn',
+  'sectionsOrder',
+  'hiddenSections',
+  'whatsappTemplates',
+  'webhookUrl',
+  'metaTitleAr',
+  'metaTitleEn',
+] as const;
+
+// Login via the API and cache the session cookies across specs/workers.
+// The API allows 10 logins per minute per IP, so repeated UI logins under parallel workers hit 429.
+export async function authenticate(context: BrowserContext) {
+  const cached = readAuth();
+  if (cached && Date.now() - cached.at < AUTH_TTL_MS) {
+    await context.addCookies(cached.cookies);
+    const me = await context.request.get('/api/auth/me');
+    if (me.ok()) return;
+  }
+  const res = await context.request.post('/api/auth/login', {
+    data: { email: OWNER_EMAIL, password: OWNER_PASSWORD },
+  });
+  expect(res.ok(), `owner login failed: ${res.status()} ${await res.text()}`).toBeTruthy();
+  writeAuth({ at: Date.now(), cookies: await context.cookies() });
+}
+
+export async function loginAsOwner(page: Page) {
+  await authenticate(page.context());
+}
+
+export async function auraStoreId(request: APIRequestContext): Promise<string> {
+  const me = await (await request.get('/api/auth/me')).json();
+  const store = me.user?.stores?.find((s: { slug: string }) => s.slug === 'aura');
+  expect(store, 'seed store aura must exist for owner@aura.dev').toBeTruthy();
+  return store.id as string;
+}
+
+async function snapshotAppearance(request: APIRequestContext, storeId: string) {
+  const res = await request.get('/api/merchant/settings', { headers: { 'x-store-id': storeId } });
+  expect(res.ok(), `GET settings failed: ${res.status()}`).toBeTruthy();
+  const body = (await res.json()) as { settings: Record<string, unknown> };
+  const out: Record<string, unknown> = {};
+  for (const key of APPEARANCE_KEYS) {
+    if (body.settings[key] !== undefined && body.settings[key] !== null) out[key] = body.settings[key];
+  }
+  return out;
+}
+
+async function acquireAppearanceLock(): Promise<() => Promise<void>> {
+  const deadline = Date.now() + 50_000;
+  for (;;) {
+    try {
+      const fd = fs.openSync(LOCK_PATH, 'wx');
+      fs.writeSync(fd, String(process.pid));
+      fs.closeSync(fd);
+      return async () => {
+        try {
+          fs.unlinkSync(LOCK_PATH);
+        } catch {
+          /* already gone */
+        }
+      };
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err;
+      try {
+        // Stale lock from a crashed run
+        if (Date.now() - fs.statSync(LOCK_PATH).mtimeMs > 120_000) {
+          fs.unlinkSync(LOCK_PATH);
+          continue;
+        }
+      } catch {
+        /* lock vanished, retry */
+      }
+      if (Date.now() > deadline) throw new Error('Timed out waiting for appearance test lock');
+      await new Promise((r) => setTimeout(r, 250));
+    }
+  }
+}
+
+/**
+ * Call once at the top of a spec file that changes aura's appearance.
+ * Serializes the file's tests and wraps the whole file in lock + snapshot/restore.
+ */
+export function appearanceIsolation() {
+  test.describe.configure({ mode: 'serial' });
+  let release: (() => Promise<void>) | null = null;
+  let context: BrowserContext | null = null;
+  let storeId = '';
+  let snapshot: Record<string, unknown> | null = null;
+
+  test.beforeAll(async ({ browser }) => {
+    release = await acquireAppearanceLock();
+    context = await browser.newContext({ baseURL: BASE_URL });
+    await authenticate(context);
+    storeId = await auraStoreId(context.request);
+    snapshot = await snapshotAppearance(context.request, storeId);
+  });
+
+  test.afterAll(async () => {
+    try {
+      if (context && storeId && snapshot) {
+        // The API merges themeOptions per theme, so restoring the snapshot alone would keep
+        // options a test wrote for a theme that was absent from the snapshot. Reset every theme
+        // to its snapshot value or to schema defaults.
+        const originalOptions = (snapshot.themeOptions ?? {}) as Record<string, unknown>;
+        const themeOptions: Record<string, unknown> = {};
+        for (const [themeId, defaults] of Object.entries(THEME_OPTION_DEFAULTS)) {
+          themeOptions[themeId] = originalOptions[themeId] ?? defaults;
+        }
+        const res = await context.request.patch('/api/merchant/settings', {
+          headers: { 'x-store-id': storeId },
+          data: { appearance: { ...snapshot, themeOptions } },
+        });
+        expect(res.ok(), `restore settings failed: ${res.status()} ${await res.text()}`).toBeTruthy();
+      }
+    } finally {
+      await context?.close();
+      if (release) await release();
+    }
+  });
+}

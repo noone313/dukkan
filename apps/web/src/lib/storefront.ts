@@ -1,5 +1,6 @@
 import { cache } from 'react';
 import { headers } from 'next/headers';
+import { THEME_IDS } from '@dukkan/config';
 import { serverFetch } from './api';
 import type { CategoryNode, ShopConfig } from './types';
 
@@ -35,9 +36,26 @@ interface PreviewOverrides {
   hEn?: string;
   hsAr?: string;
   hsEn?: string;
+  productView?: string;
+  showFilters?: string;
+  showReviews?: string;
+  // FIX: gallery and market theme options
+  gridMode?: string;
+  imageRatio?: string;
+  priceVisibility?: string;
+  gridDensity?: string;
+  showSidebar?: string;
+  showDiscountBadge?: string;
+  // FIX: journal and boutique theme options
+  layoutStyle?: string;
+  showAuthorByline?: string;
+  featuredHero?: string;
+  heroStyle?: string;
+  cardHover?: string;
+  showQuickAdd?: string;
 }
 
-const THEME_IDS = ['meridian', 'gallery', 'market', 'journal'];
+// REVIEW-FIX: use canonical THEME_IDS from @dukkan/config instead of local duplicate
 const RADIUS_IDS = ['sharp', 'soft', 'round'];
 const MOTION_IDS = ['full', 'reduced', 'off'];
 const SECTION_IDS = ['hero', 'categories', 'featured', 'newArrivals'];
@@ -58,7 +76,7 @@ export const getStoreConfig = cache(async (slug: string): Promise<ShopConfig | n
   const preview = parsePreview(h.get('x-store-preview'));
   if (preview) {
     const s = config.store;
-    if (preview.theme && THEME_IDS.includes(preview.theme)) s.theme = preview.theme as typeof s.theme;
+    if (preview.theme && (THEME_IDS as readonly string[]).includes(preview.theme)) s.theme = preview.theme as typeof s.theme;
     if (preview.color && /^#[0-9a-fA-F]{6}$/.test(preview.color)) s.primaryColor = preview.color;
     if (preview.accent && /^#[0-9a-fA-F]{6}$/.test(preview.accent)) s.accentColor = preview.accent;
     if (preview.radius && RADIUS_IDS.includes(preview.radius)) s.radiusStyle = preview.radius as typeof s.radiusStyle;
@@ -77,6 +95,85 @@ export const getStoreConfig = cache(async (slug: string): Promise<ShopConfig | n
     if (preview.hEn) s.heroTitleEn = preview.hEn;
     if (preview.hsAr) s.heroSubtitleAr = preview.hsAr;
     if (preview.hsEn) s.heroSubtitleEn = preview.hsEn;
+    if (preview.productView === 'split' || preview.productView === 'full' || preview.showFilters !== undefined || preview.showReviews !== undefined) {
+      const currentMeridian = (s.themeOptions?.meridian ?? {}) as Record<string, unknown>;
+      s.themeOptions = {
+        ...(s.themeOptions ?? {}),
+        meridian: {
+          ...currentMeridian,
+          ...(preview.productView === 'split' || preview.productView === 'full' ? { productView: preview.productView } : {}),
+          ...(preview.showFilters === 'true' || preview.showFilters === 'false' ? { showFilters: preview.showFilters === 'true' } : {}),
+          ...(preview.showReviews === 'true' || preview.showReviews === 'false' ? { showReviews: preview.showReviews === 'true' } : {}),
+        },
+      };
+    }
+    // FIX: merge gallery option preview params
+    if (
+      preview.gridMode === 'uniform' || preview.gridMode === 'masonry' ||
+      preview.imageRatio === '4:5' || preview.imageRatio === '1:1' || preview.imageRatio === '3:4' ||
+      preview.priceVisibility === 'always' || preview.priceVisibility === 'hover'
+    ) {
+      const currentGallery = (s.themeOptions?.gallery ?? {}) as Record<string, unknown>;
+      s.themeOptions = {
+        ...(s.themeOptions ?? {}),
+        gallery: {
+          ...currentGallery,
+          ...(preview.gridMode === 'uniform' || preview.gridMode === 'masonry' ? { gridMode: preview.gridMode } : {}),
+          ...(preview.imageRatio === '4:5' || preview.imageRatio === '1:1' || preview.imageRatio === '3:4' ? { imageRatio: preview.imageRatio } : {}),
+          ...(preview.priceVisibility === 'always' || preview.priceVisibility === 'hover' ? { priceVisibility: preview.priceVisibility } : {}),
+        },
+      };
+    }
+    // FIX: merge market option preview params
+    if (
+      preview.gridDensity === 'comfortable' || preview.gridDensity === 'compact' ||
+      preview.showSidebar !== undefined || preview.showDiscountBadge !== undefined
+    ) {
+      const currentMarket = (s.themeOptions?.market ?? {}) as Record<string, unknown>;
+      s.themeOptions = {
+        ...(s.themeOptions ?? {}),
+        market: {
+          ...currentMarket,
+          ...(preview.gridDensity === 'comfortable' || preview.gridDensity === 'compact' ? { gridDensity: preview.gridDensity } : {}),
+          ...(preview.showSidebar === 'true' || preview.showSidebar === 'false' ? { showSidebar: preview.showSidebar === 'true' } : {}),
+          ...(preview.showDiscountBadge === 'true' || preview.showDiscountBadge === 'false' ? { showDiscountBadge: preview.showDiscountBadge === 'true' } : {}),
+        },
+      };
+    }
+    // FIX: merge journal option preview params
+    if (
+      preview.layoutStyle === 'editorial' || preview.layoutStyle === 'list' ||
+      preview.showAuthorByline !== undefined ||
+      preview.featuredHero === 'on' || preview.featuredHero === 'off'
+    ) {
+      const currentJournal = (s.themeOptions?.journal ?? {}) as Record<string, unknown>;
+      s.themeOptions = {
+        ...(s.themeOptions ?? {}),
+        journal: {
+          ...currentJournal,
+          ...(preview.layoutStyle === 'editorial' || preview.layoutStyle === 'list' ? { layoutStyle: preview.layoutStyle } : {}),
+          ...(preview.showAuthorByline === 'true' || preview.showAuthorByline === 'false' ? { showAuthorByline: preview.showAuthorByline === 'true' } : {}),
+          ...(preview.featuredHero === 'on' || preview.featuredHero === 'off' ? { featuredHero: preview.featuredHero } : {}),
+        },
+      };
+    }
+    // FIX: merge boutique option preview params
+    if (
+      preview.heroStyle === 'fullscreen' || preview.heroStyle === 'split' ||
+      preview.cardHover === 'zoom' || preview.cardHover === 'second-image' ||
+      preview.showQuickAdd !== undefined
+    ) {
+      const currentBoutique = (s.themeOptions?.boutique ?? {}) as Record<string, unknown>;
+      s.themeOptions = {
+        ...(s.themeOptions ?? {}),
+        boutique: {
+          ...currentBoutique,
+          ...(preview.heroStyle === 'fullscreen' || preview.heroStyle === 'split' ? { heroStyle: preview.heroStyle } : {}),
+          ...(preview.cardHover === 'zoom' || preview.cardHover === 'second-image' ? { cardHover: preview.cardHover } : {}),
+          ...(preview.showQuickAdd === 'true' || preview.showQuickAdd === 'false' ? { showQuickAdd: preview.showQuickAdd === 'true' } : {}),
+        },
+      };
+    }
   }
   return config;
 });

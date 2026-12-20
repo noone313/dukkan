@@ -1,5 +1,7 @@
 'use client';
 
+// FIX: raw <button>/<input> replaced with ThemeButton/ThemeInput bare mode (same className, same DOM)
+import { ThemeButton, ThemeInput } from '../primitives';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -219,7 +221,7 @@ export function CartTrigger({
   label?: string;
 }) {
   return (
-    <button
+    <ThemeButton bare
       type="button"
       data-cart-target
       onClick={openCart}
@@ -236,7 +238,7 @@ export function CartTrigger({
         slug={slug}
         className="absolute -end-1.5 -top-1.5 grid min-w-4 place-items-center rounded-full bg-[var(--st-primary)] px-1 text-[9px] font-semibold leading-4 text-[var(--st-primary-fg)]"
       />
-    </button>
+    </ThemeButton>
   );
 }
 
@@ -284,7 +286,7 @@ export function AddToCartButton({
 }) {
   const [state, setState] = useState<'idle' | 'adding' | 'added' | 'error'>('idle');
   return (
-    <button
+    <ThemeButton bare
       type="button"
       disabled={disabled || state === 'adding'}
       onClick={async (e) => {
@@ -317,7 +319,7 @@ export function AddToCartButton({
       ) : (
         label
       )}
-    </button>
+    </ThemeButton>
   );
 }
 
@@ -407,7 +409,7 @@ export function SearchBox({
         className="flex items-center gap-2"
       >
         <Search className="size-4 shrink-0 opacity-60" aria-hidden />
-        <input
+        <ThemeInput bare
           name="q"
           value={q}
           onChange={(e) => {
@@ -452,14 +454,14 @@ export function SearchBox({
               ))}
             </ul>
           )}
-          <button
+          <ThemeButton bare
             type="button"
             onClick={() => setOpen(false)}
             className="absolute end-1 top-1 grid size-6 place-items-center rounded-full text-[var(--st-muted)]"
             aria-label="Close"
           >
             <X className="size-3.5" />
-          </button>
+          </ThemeButton>
         </div>
       ) : null}
     </div>
@@ -496,8 +498,16 @@ export function PurchasePanel({
     if (variant?.price) return Number(variant.price);
     return effectivePrice(product).current;
   }, [variant, product]);
-  const available = variant ? variant.stock : product.stock;
+  const hasVariants = variants.length > 0;
+  // FIX: variant products derive availability from variants (selected variant, or best variant before selection), not parent stock
+  const available = variant
+    ? variant.stock
+    : hasVariants
+      ? variants.reduce((max, v) => Math.max(max, v.stock), 0)
+      : product.stock;
   const soldOut = available <= 0;
+  const needsVariant = hasVariants && !variant;
+  const unavailable = soldOut || needsVariant;
   const maxQty = Math.max(1, Math.min(99, available));
   const label = {
     add: locale === 'ar' ? 'أضف إلى السلة' : 'Add to cart',
@@ -517,7 +527,7 @@ export function PurchasePanel({
         {original && !variant ? (
           <span className="text-sm text-[var(--st-muted)] line-through">{money(original, currency, locale)}</span>
         ) : null}
-        {available > 0 && available <= 5 ? (
+        {!needsVariant && available > 0 && available <= 5 ? (
           <span className="rounded-full bg-[color-mix(in_srgb,var(--st-accent)_14%,transparent)] px-2.5 py-1 text-[11px] text-[var(--st-accent)]">
             {label.left(available)}
           </span>
@@ -531,24 +541,24 @@ export function PurchasePanel({
             {variants.map((option) => {
               const selected = option.id === variantId;
               return (
-                <button
+                <ThemeButton bare
                   key={option.id}
                   type="button"
-                  disabled={option.stock <= 0}
                   onClick={() => {
                     setVariantId(option.id);
                     setQty(1);
                   }}
                   aria-pressed={selected}
                   className={cx(
-                    'rounded-[calc(var(--st-radius)*0.7)] border px-3.5 py-2 text-sm transition-colors disabled:line-through disabled:opacity-40',
+                    'rounded-[calc(var(--st-radius)*0.7)] border px-3.5 py-2 text-sm transition-colors',
+                    option.stock <= 0 && 'line-through opacity-40',
                     selected
                       ? 'border-[var(--st-primary)] bg-[color-mix(in_srgb,var(--st-primary)_8%,transparent)]'
                       : 'border-[var(--st-border)] hover:border-[var(--st-primary)]',
                   )}
                 >
                   {locale === 'ar' ? option.nameAr : option.nameEn}
-                </button>
+                </ThemeButton>
               );
             })}
           </div>
@@ -559,25 +569,25 @@ export function PurchasePanel({
         <div>
           <p className="mb-2 text-[11px] tracking-[0.18em] uppercase text-[var(--st-muted)]">{label.qty}</p>
           <div className="inline-flex items-center rounded-[calc(var(--st-radius)*0.7)] border border-[var(--st-border)]">
-            <button
+            <ThemeButton bare
               type="button"
               className="grid size-10 place-items-center disabled:opacity-35"
-              disabled={qty <= 1 || soldOut}
+              disabled={qty <= 1 || unavailable}
               onClick={() => setQty((q) => Math.max(1, q - 1))}
               aria-label="−"
             >
               <Minus className="size-4" />
-            </button>
+            </ThemeButton>
             <span className="w-10 text-center text-sm tabular-nums">{qty}</span>
-            <button
+            <ThemeButton bare
               type="button"
               className="grid size-10 place-items-center disabled:opacity-35"
-              disabled={qty >= maxQty || soldOut}
+              disabled={qty >= maxQty || unavailable}
               onClick={() => setQty((q) => Math.min(maxQty, q + 1))}
               aria-label="+"
             >
               <Plus className="size-4" />
-            </button>
+            </ThemeButton>
           </div>
         </div>
       ) : null}
@@ -587,7 +597,7 @@ export function PurchasePanel({
         productId={product.id}
         variantId={variantId}
         qty={qty}
-        disabled={soldOut}
+        disabled={unavailable}
         label={soldOut ? label.soldOut : label.add}
         className={cx(
           'st-cta flex h-12 w-full items-center justify-center gap-2 rounded-[calc(var(--st-radius)*0.8)] bg-[var(--st-primary)] px-6 text-sm font-medium tracking-wide text-[var(--st-primary-fg)] transition-[transform,opacity] hover:opacity-90 active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-40',
@@ -605,7 +615,7 @@ export function PurchasePanel({
             productId={product.id}
             variantId={variantId}
             qty={qty}
-            disabled={soldOut}
+            disabled={unavailable}
             label={label.add}
             className="h-11 rounded-full bg-[var(--st-primary)] px-6 text-sm font-medium text-[var(--st-primary-fg)]"
           />
@@ -657,12 +667,12 @@ export function QuickViewButton({
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={className}>
+      <ThemeButton bare type="button" onClick={() => setOpen(true)} className={className}>
         {label ?? (locale === 'ar' ? 'نظرة سريعة' : 'Quick view')}
-      </button>
+      </ThemeButton>
       {open ? (
         <div className="fixed inset-0 z-[70] flex items-center justify-center p-4" role="dialog" aria-modal="true">
-          <button type="button" className="absolute inset-0 bg-black/45 backdrop-blur-[2px]" onClick={() => setOpen(false)} aria-label="Close" />
+          <ThemeButton bare type="button" className="absolute inset-0 bg-black/45 backdrop-blur-[2px]" onClick={() => setOpen(false)} aria-label="Close" />
           <div className="st-pop relative grid w-full max-w-3xl overflow-hidden rounded-[var(--st-radius)] border border-[var(--st-border)] bg-[var(--st-card)] shadow-[var(--st-shadow)] md:grid-cols-2">
             <ThemedImage
               src={product.images[0]}
@@ -671,14 +681,14 @@ export function QuickViewButton({
               sizes="(max-width: 768px) 100vw, 50vw"
             />
             <div className="relative space-y-4 p-6">
-              <button
+              <ThemeButton bare
                 type="button"
                 onClick={() => setOpen(false)}
                 className="absolute end-3 top-3 grid size-8 place-items-center rounded-full border border-[var(--st-border)]"
                 aria-label="Close"
               >
                 <X className="size-4" />
-              </button>
+              </ThemeButton>
               <p className="text-[11px] tracking-[0.2em] uppercase text-[var(--st-muted)]">
                 {locale === 'ar' ? 'نظرة سريعة' : 'Quick view'}
               </p>

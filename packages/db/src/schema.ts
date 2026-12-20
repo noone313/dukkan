@@ -92,6 +92,8 @@ export const storeSettings = pgTable('store_settings', {
     .primaryKey()
     .references(() => stores.id, { onDelete: 'cascade' }),
   theme: text('theme').notNull().default('meridian'),
+  // FIX: added themeOptions jsonb column for per-theme appearance settings (e.g. meridian productView/showFilters/showReviews)
+  themeOptions: jsonb('theme_options').$type<Record<string, Record<string, unknown>>>().notNull().default({}),
   whatsappTemplates: jsonb('whatsapp_templates').$type<WhatsAppTemplates>().notNull().default({}),
   primaryColor: text('primary_color').notNull().default('#1d3557'),
   accentColor: text('accent_color'),

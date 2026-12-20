@@ -1,8 +1,8 @@
+// FIX: adopted ThemeShell and ThemeProvider from @dukkan/ui/themes (Gap 2 Option A)
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
-import { getTheme, storeThemeStyle } from '@dukkan/ui/themes';
-import { CartDrawer } from '@dukkan/ui/themes';
+import type { ReactNode } from 'react';
+import { CartDrawer, ThemeProvider, ThemeShell, getTheme } from '@dukkan/ui/themes';
 import type { Locale, StoreCategoryNode, StorePageRef, StoreView } from '@dukkan/ui/themes';
 
 interface StoreChromeProps {
@@ -32,35 +32,45 @@ export function StoreChrome({
   fonts,
   children,
 }: StoreChromeProps) {
-  const [hydrated, setHydrated] = useState(false);
-  useEffect(() => setHydrated(true), []);
   const theme = getTheme(store.theme);
-  const display = locale === 'ar' ? theme.fonts.displayAr : theme.fonts.displayEn;
-  const motion = motionLevel === 'off' || motionLevel === 'reduced' ? motionLevel : 'full';
-  const style = {
-    ...storeThemeStyle(theme, { primaryColor, accentColor, radiusStyle }),
-    '--font-ar': fonts.ar,
-    '--font-en': fonts.en,
-    '--st-font-display': display,
-    '--st-font-body': locale === 'ar' ? fonts.ar : fonts.en,
-    fontFamily: `${locale === 'ar' ? fonts.ar : fonts.en}, ui-sans-serif, system-ui, sans-serif`,
-  } as React.CSSProperties;
 
   return (
-    <div
-      className="storefront flex min-h-screen flex-col"
-      data-theme={theme.id}
-      data-motion={motion}
-      data-hydrated={hydrated ? 'true' : undefined}
-      data-scroll-behavior
-      style={style}
+    <ThemeProvider
+      store={store}
+      locale={locale}
+      base={base}
+      primaryColor={primaryColor}
+      accentColor={accentColor}
+      radiusStyle={radiusStyle}
+      motionLevel={motionLevel}
+      fontAr={fonts.ar}
+      fontEn={fonts.en}
     >
-      <theme.AnnouncementBar store={store} locale={locale} />
-      <theme.Header store={store} locale={locale} base={base} categories={categories} pages={pages} />
-      <main className="flex-1">{children}</main>
-      <theme.Footer store={store} locale={locale} base={base} categories={categories} pages={pages} />
-      {theme.MobileNav ? <theme.MobileNav store={store} locale={locale} base={base} categories={categories} /> : null}
-      <CartDrawer store={store} locale={locale} base={base} />
-    </div>
+      <ThemeShell
+        store={store}
+        locale={locale}
+        base={base}
+        categories={categories}
+        pages={pages}
+        primaryColor={primaryColor}
+        accentColor={accentColor}
+        radiusStyle={radiusStyle}
+        motionLevel={motionLevel}
+        fonts={fonts}
+        displayFonts={{ ar: theme.fonts.displayAr, en: theme.fonts.displayEn }}
+        tokens={theme.tokens}
+        announcement={<theme.AnnouncementBar store={store} locale={locale} />}
+        header={<theme.Header store={store} locale={locale} base={base} categories={categories} pages={pages} />}
+        footer={<theme.Footer store={store} locale={locale} base={base} categories={categories} pages={pages} />}
+        mobileNav={
+          <>
+            {theme.MobileNav ? <theme.MobileNav store={store} locale={locale} base={base} categories={categories} /> : null}
+            <CartDrawer store={store} locale={locale} base={base} />
+          </>
+        }
+      >
+        {children}
+      </ThemeShell>
+    </ThemeProvider>
   );
 }

@@ -14,7 +14,8 @@ import {
   useToast,
 } from '@dukkan/ui';
 import { ArrowDown, ArrowUp, ImagePlus, RefreshCw, Trash2 } from 'lucide-react';
-import { THEMES } from '@dukkan/ui/themes';
+import { THEMES, boutiqueAppearanceSchema, galleryAppearanceSchema, journalAppearanceSchema, marketAppearanceSchema, meridianAppearanceSchema } from '@dukkan/ui/themes';
+import { ThemeOptionsCard } from './theme-options';
 import type { ThemeDefinition } from '@dukkan/ui/themes';
 import { clientFetch } from '@/lib/api-client';
 import { useI18n } from '@/components/i18n-provider';
@@ -23,7 +24,15 @@ import { defaultWhatsappTemplates, resolveTemplates, templateLabel, WHATSAPP_KEY
 import type { StoreSettingsData } from '@/lib/types';
 
 type Locale = 'ar' | 'en';
-type ThemeId = 'meridian' | 'gallery' | 'market' | 'journal';
+type ThemeId = 'meridian' | 'gallery' | 'market' | 'journal' | 'boutique';
+// FIX: theme option schemas are shared with API validation (@dukkan/shared)
+const OPTION_SCHEMAS = {
+  meridian: meridianAppearanceSchema,
+  gallery: galleryAppearanceSchema,
+  market: marketAppearanceSchema,
+  journal: journalAppearanceSchema,
+  boutique: boutiqueAppearanceSchema,
+} as const;
 type FontId =
   | 'nunito'
   | 'notoNaskh'
@@ -73,7 +82,7 @@ const MOTION_OPTIONS = [
   { id: 'off', labelAr: 'إيقاف', labelEn: 'Off' },
 ];
 
-const THEME_ORDER: ThemeId[] = ['meridian', 'gallery', 'market', 'journal'];
+const THEME_ORDER: ThemeId[] = ['meridian', 'gallery', 'market', 'journal', 'boutique'];
 
 export function AppearanceClient({
   locale,
@@ -94,6 +103,15 @@ export function AppearanceClient({
   const s = initial.settings;
 
   const [theme, setTheme] = useState<ThemeId>(s.theme as ThemeId);
+  // FIX: per-theme appearance options state initialized from storeSettings.themeOptions
+  const [themeOptions, setThemeOptions] = useState<Record<string, Record<string, unknown>>>(s.themeOptions ?? {});
+  // FIX: parse options for whichever theme is active
+  const activeOpts = useMemo(() => {
+    const schema = OPTION_SCHEMAS[theme as keyof typeof OPTION_SCHEMAS];
+    if (!schema) return {} as Record<string, unknown>;
+    const parsed = schema.safeParse(themeOptions[theme] ?? {});
+    return (parsed.success ? parsed.data : schema.parse({})) as Record<string, unknown>;
+  }, [theme, themeOptions]);
   const [primaryColor, setPrimaryColor] = useState(s.primaryColor);
   const [accentColor, setAccentColor] = useState(s.accentColor ?? '');
   const [radiusStyle, setRadiusStyle] = useState<'sharp' | 'soft' | 'round'>(s.radiusStyle ?? 'soft');
@@ -143,8 +161,12 @@ export function AppearanceClient({
     if (hero.titleEn) params.set('hEn', hero.titleEn);
     if (hero.subtitleAr) params.set('hsAr', hero.subtitleAr);
     if (hero.subtitleEn) params.set('hsEn', hero.subtitleEn);
+    // FIX: forward active theme option values to the live preview
+    for (const [key, val] of Object.entries(activeOpts)) {
+      if (typeof val === 'string' || typeof val === 'boolean') params.set(key, String(val));
+    }
     return `/${locale}/s/${storeSlug}?${params.toString()}`;
-  }, [locale, storeSlug, theme, primaryColor, accentColor, radiusStyle, motionLevel, fontAr, fontEn, hidden, announcement, hero, previewNonce]);
+  }, [locale, storeSlug, theme, primaryColor, accentColor, radiusStyle, motionLevel, fontAr, fontEn, hidden, announcement, hero, activeOpts, previewNonce]);
 
   const uploadTo = async (kind: 'logo' | 'hero', files: FileList | null) => {
     const file = files?.[0];
@@ -216,6 +238,7 @@ export function AppearanceClient({
             whatsappTemplates: templates,
             sectionsOrder: order,
             hiddenSections: hidden,
+            themeOptions,
           },
         },
       });
@@ -350,6 +373,15 @@ export function AppearanceClient({
               </p>
             </CardContent>
           </Card>
+
+          {/* FIX: schema-driven options card for the active theme (meridian, gallery, market, journal, boutique) */}
+          <ThemeOptionsCard
+            theme={theme}
+            value={activeOpts}
+            disabled={!canEdit}
+            arLabel={arLabel}
+            onChange={(next) => setThemeOptions((prev) => ({ ...prev, [theme]: next }))}
+          />
 
           <div className="grid gap-4 sm:grid-cols-2">
             <Card>

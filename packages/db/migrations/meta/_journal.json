@@ -36,6 +36,13 @@
       "when": 1797209000000,
       "tag": "0004_order_tracking_code",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797729197779,
+      "tag": "0005_condemned_exiles",
+      "breakpoints": true
     }
   ]
 }

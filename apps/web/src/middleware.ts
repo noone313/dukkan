@@ -20,6 +20,23 @@ const PREVIEW_KEYS = [
   'hEn',
   'hsAr',
   'hsEn',
+  'productView',
+  'showFilters',
+  'showReviews',
+  // FIX: gallery and market theme options for live preview
+  'gridMode',
+  'imageRatio',
+  'priceVisibility',
+  'gridDensity',
+  'showSidebar',
+  'showDiscountBadge',
+  // FIX: journal and boutique theme options for live preview
+  'layoutStyle',
+  'showAuthorByline',
+  'featuredHero',
+  'heroStyle',
+  'cardHover',
+  'showQuickAdd',
 ] as const;
 
 function localeFromCookie(req: NextRequest): 'ar' | 'en' {
@@ -40,6 +57,8 @@ export function middleware(req: NextRequest) {
   // Live theme preview: pass appearance overrides from the query string to the
   // storefront layout through a request header (layouts cannot read searchParams).
   const previewHeaders = new Headers(req.headers);
+  // REVIEW-FIX: strip client-supplied x-store-preview to prevent header spoofing
+  previewHeaders.delete('x-store-preview');
   previewHeaders.set('x-pathname', pathname);
   if (req.nextUrl.searchParams.get('preview') === '1') {
     const overrides: Record<string, string> = {};

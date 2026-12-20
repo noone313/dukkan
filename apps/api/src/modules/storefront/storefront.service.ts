@@ -117,6 +117,7 @@ export class StorefrontService {
           heroSubtitleEn: settings.heroSubtitleEn,
           heroImageUrl: settings.heroImageUrl,
           theme: settings.theme,
+          themeOptions: settings.themeOptions,
           primaryColor: settings.primaryColor,
           accentColor: settings.accentColor,
           radiusStyle: settings.radiusStyle,
