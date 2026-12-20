@@ -28,7 +28,9 @@ export interface DashboardData {
 export interface OrderRow {
   id: string;
   number: number;
+  trackingCode: string;
   email: string;
+  phone: string;
   shippingName: string;
   status: string;
   paymentMethod?: string;
@@ -43,6 +45,7 @@ export interface OrderDetailData {
   order: {
     id: string;
     number: number;
+    trackingCode: string;
     email: string;
     phone: string;
     shippingName: string;
@@ -64,6 +67,7 @@ export interface OrderDetailData {
   items: {
     id: string;
     productId: string | null;
+    productSlug: string | null;
     nameAr: string;
     nameEn: string;
     sku: string;
@@ -75,6 +79,10 @@ export interface OrderDetailData {
   payments: { id: string; provider: string; status: string; amount: string; reference: string; createdAt: string }[];
   shipments: { id: string; carrier: string; trackingNumber: string; status: string; createdAt: string }[];
   nextStatuses: string[];
+  store: { name: string; slug: string; contactPhone: string | null; currency: string };
+  whatsappTemplates: Partial<
+    Record<'pending' | 'processing' | 'shipped' | 'delivered', { ar: string; en: string }>
+  >;
 }
 
 export interface ProductRow {
@@ -216,6 +224,9 @@ export interface StoreSettingsData {
     announcementEn: string | null;
     sectionsOrder: string[];
     hiddenSections: string[];
+    whatsappTemplates: Partial<
+      Record<'pending' | 'processing' | 'shipped' | 'delivered', { ar: string; en: string }>
+    >;
     webhookUrl: string | null;
     metaTitleAr: string | null;
     metaTitleEn: string | null;

@@ -15,6 +15,7 @@ import {
   payments,
   products,
   shipments,
+  storeSettings,
   stores,
 } from '@dukkan/db';
 import { canTransition, nextStatuses, parsePage, pageMeta, type OrderStatus } from '@dukkan/config';
@@ -67,7 +68,9 @@ export class OrdersService {
         .select({
           id: orders.id,
           number: orders.number,
+          trackingCode: orders.trackingCode,
           email: orders.email,
+          phone: orders.phone,
           shippingName: orders.shippingName,
           status: orders.status,
           paymentMethod: orders.paymentMethod,
@@ -95,14 +98,31 @@ export class OrdersService {
       .where(and(eq(orders.id, id), eq(orders.storeId, storeId)))
       .limit(1);
     if (!order) throw new NotFoundException('ORDER_NOT_FOUND');
-    const [items, events, pays, ships] = await Promise.all([
-      this.db.select().from(orderItems).where(eq(orderItems.orderId, id)),
+    const [store] = await this.db
+      .select({ name: stores.name, slug: stores.slug, contactPhone: stores.contactPhone })
+      .from(stores)
+      .where(eq(stores.id, storeId))
+      .limit(1);
+    const [settings] = await this.db
+      .select({ whatsappTemplates: storeSettings.whatsappTemplates })
+      .from(storeSettings)
+      .where(eq(storeSettings.storeId, storeId))
+      .limit(1);
+    const [itemRows, events, pays, ships] = await Promise.all([
+      this.db
+        .select({ item: orderItems, productSlug: products.slug })
+        .from(orderItems)
+        .leftJoin(products, eq(products.id, orderItems.productId))
+        .where(eq(orderItems.orderId, id)),
       this.db.select().from(orderEvents).where(eq(orderEvents.orderId, id)).orderBy(asc(orderEvents.createdAt)),
       this.db.select().from(payments).where(eq(payments.orderId, id)).orderBy(desc(payments.createdAt)),
       this.db.select().from(shipments).where(eq(shipments.orderId, id)).orderBy(desc(shipments.createdAt)),
     ]);
+    const items = itemRows.map((row) => ({ ...row.item, productSlug: row.productSlug }));
     return {
       order: order.order,
+      store: store ?? { name: '', slug: '', contactPhone: null, currency: '' },
+      whatsappTemplates: settings?.whatsappTemplates ?? {},
       customer: order.customer
         ? { id: order.customer.id, email: order.customer.email, name: order.customer.name, phone: order.customer.phone }
         : null,

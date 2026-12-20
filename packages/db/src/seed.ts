@@ -598,6 +598,7 @@ async function main() {
   const makeOrder = async (opts: {
     storeId: string;
     number: number;
+    trackingCode?: string;
     email: string;
     phone: string;
     name: string;
@@ -621,6 +622,7 @@ async function main() {
       .values({
         storeId: opts.storeId,
         number: opts.number,
+        trackingCode: opts.trackingCode ?? `DUK-${opts.number}`,
         customerId: opts.customerId,
         email: opts.email,
         phone: opts.phone,

@@ -218,6 +218,48 @@
     "sortOrder": "الترتيب",
     "ordersTitle": "الطلبات",
     "ordersSubtitle": "تابع وأدر طلبات عملائك",
+    "whatsappTitle": "واتساب سريع",
+    "whatsappHint": "رسائل جاهزة لكل حالة، وقابلة للتعديل من المظهر.",
+    "copyOrderDetails": "نسخ تفاصيل الطلب كنص",
+    "orderDetailsCopied": "تم نسخ تفاصيل الطلب",
+    "copyTrackingLink": "نسخ رابط التتبع",
+    "trackingLinkCopied": "تم نسخ رابط التتبع",
+    "sendAllPending": "إرسال لكل الطلبات المعلّقة",
+    "sendAllTitle": "رسائل واتساب للطلبات المعلّقة",
+    "sendAllWarning": "افتح رسالة كل طلب ثم اضغط «التالي». قد يمنع المتصفح النوافذ المنبثقة — استخدم زر «فتح» في الشريط إذا لزم.",
+    "sendAllEmpty": "لا توجد طلبات معلّقة الآن.",
+    "sendAllLoading": "جارٍ جلب الطلبات…",
+    "sendAllOpen": "فتح في واتساب",
+    "sendAllNext": "الطلب التالي",
+    "sendAllDone": "انتهت الرسائل",
+    "sendAllOf": "طلب {current} من {total}",
+    "whatsappTemplatesTitle": "قوالب رسائل واتساب",
+    "whatsappTemplatesHint": "الرسائل تُحفظ لكل متجر، ويُختار لكل رسالة لغة واجهة المتجر.",
+    "resetTemplate": "استخدام الافتراضي",
+    "languageAr": "العربية",
+    "languageEn": "English",
+    "whatsappTemplates": {
+      "pending": {
+        "label": "تأكيد الطلب",
+        "ar": "مرحبًا {name}، تأكيدنا استلام طلبك رقم #{number} بقيمة {total} {currency}.\n{trackingUrl}",
+        "en": "Hi {name}, we've received your order #{number} for {total} {currency}.\n{trackingUrl}"
+      },
+      "processing": {
+        "label": "قيد التجهيز",
+        "ar": "طلبك رقم #{number} قيد التجهيز الآن ({total} {currency}).\n{trackingUrl}",
+        "en": "Your order #{number} is being prepared now ({total} {currency}).\n{trackingUrl}"
+      },
+      "shipped": {
+        "label": "تم الشحن",
+        "ar": "طلبك رقم #{number} تم شحنه. رقم التتبع: {tracking}.\n{trackingUrl}",
+        "en": "Your order #{number} has shipped. Tracking number: {tracking}.\n{trackingUrl}"
+      },
+      "delivered": {
+        "label": "تم التسليم",
+        "ar": "طلبك رقم #{number} تم تسليمه. نرجو التقييم هنا: {trackingUrl}\nالمنتج: {productUrl}",
+        "en": "Your order #{number} has been delivered. Please leave your review here: {trackingUrl}\nProduct: {productUrl}"
+      }
+    },
     "order": "الطلب",
     "customer": "العميل",
     "items": "القطع",
@@ -233,6 +275,7 @@
     "addShipment": "إضافة شحنة",
     "carrier": "شركة التوصيل",
     "trackingNumber": "رقم التتبع",
+    "trackingCode": "رمز التتبع",
     "shipmentSaved": "تم تسجيل الشحنة",
     "couponCode": "كود الخصم",
     "noOrders": "لا توجد طلبات بعد",
@@ -405,6 +448,10 @@
     "lookupTitle": "تتبع طلبك",
     "lookupHint": "أدخل رقم الطلب والبريد المستخدم عند الشراء",
     "lookup": "بحث",
+    "trackTitle": "تتبع طلبك برمز التتبع",
+    "trackIntro": "استخدم رمز التتبع الموجود في رسالة واتساب.",
+    "trackNotFound": "لم نعثر على هذا الطلب.",
+    "trackNotFoundHint": "تحقق من الرمز في رسالة واتساب أو تواصل مع المتجر.",
     "myAccount": "حسابي",
     "logout": "تسجيل الخروج",
     "profile": "الملف الشخصي",

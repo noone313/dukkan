@@ -83,6 +83,15 @@ const settingsSchema = z.object({
         .max(4)
         .optional()
         .refine((v) => !v || new Set(v).size === v.length, 'DUPLICATE_SECTIONS'),
+      whatsappTemplates: z
+        .object({
+          pending: z.object({ ar: z.string().max(2000), en: z.string().max(2000) }).optional(),
+          processing: z.object({ ar: z.string().max(2000), en: z.string().max(2000) }).optional(),
+          shipped: z.object({ ar: z.string().max(2000), en: z.string().max(2000) }).optional(),
+          delivered: z.object({ ar: z.string().max(2000), en: z.string().max(2000) }).optional(),
+        })
+        .partial()
+        .optional(),
       webhookUrl: z.union([z.string().url().max(500), z.literal('')]).nullable().optional(),
       metaTitleAr: z.string().max(200).nullable().optional(),
       metaTitleEn: z.string().max(200).nullable().optional(),

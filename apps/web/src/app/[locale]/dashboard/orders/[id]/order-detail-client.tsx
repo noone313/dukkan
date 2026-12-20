@@ -3,11 +3,13 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Field, Input, Modal, useToast } from '@dukkan/ui';
-import { ArrowLeft, Download, Package, Truck } from 'lucide-react';
+import { ArrowLeft, Copy, Download, MessageCircle, Package, Truck } from 'lucide-react';
 import { clientFetch } from '@/lib/api-client';
+import { copyText } from '@/lib/clipboard';
 import { fmtDate, fmtMoney } from '@/lib/format';
 import { useI18n } from '@/components/i18n-provider';
 import { errorMessage } from '@/lib/errors';
+import { orderTrackingUrl, resolveTemplates, whatsappAction } from '@/lib/whatsapp';
 import type { OrderDetailData } from '@/lib/types';
 
 type Locale = 'ar' | 'en';
@@ -33,6 +35,40 @@ export function OrderDetailClient({
   const [tracking, setTracking] = useState('');
 
   const { order } = data;
+  const templates = resolveTemplates(data.whatsappTemplates, locale);
+  const waOrder = {
+    number: order.number,
+    trackingCode: order.trackingCode,
+    email: order.email,
+    phone: order.phone,
+    shippingName: order.shippingName,
+    status: order.status,
+    total: order.total,
+    currency: order.currency,
+    items: data.items.map((item) => ({ productId: item.productId, productSlug: item.productSlug })),
+  };
+  const action = whatsappAction({
+    locale,
+    storeSlug,
+    order: waOrder,
+    templates,
+    shipment: data.shipments[0] ?? null,
+  });
+  const actions = action ? [action] : [];
+
+  const copyDetails = async () => {
+    const text = [
+      `#${order.number} — ${t(`status.${order.status}`)}`,
+      `${t('dash.customer')}: ${order.shippingName}`,
+      `${t('common.phone')}: ${order.phone || '—'}`,
+      `${t('dash.shippingAddress')}: ${order.address.city}, ${order.address.street}`,
+      `${t('common.total')}: ${fmtMoney(order.total, order.currency, locale)}`,
+      `${t('dash.trackingCode')}: ${order.trackingCode}`,
+      orderTrackingUrl(locale, storeSlug, order),
+    ].join('\n');
+    if (await copyText(text)) toast(t('dash.orderDetailsCopied'));
+    else toast(errorMessage('COPY_FAILED', t), 'error');
+  };
 
   const advance = async (status: string) => {
     setBusy(true);
@@ -126,6 +162,46 @@ export function OrderDetailClient({
         </Button>
       </div>
 
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <MessageCircle className="size-4" /> {t('dash.whatsappTitle')}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <p className="text-xs text-muted-foreground">{t('dash.whatsappHint')}</p>
+          {actions.length === 0 ? (
+            <p className="text-xs text-muted-foreground">—</p>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {actions.map((action) => (
+                <div key={action.key} className="flex items-center gap-1">
+                  <a
+                    href={action.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-3 text-xs font-medium transition-colors hover:bg-secondary/60"
+                  >
+                    <MessageCircle className="size-3.5" />
+                    {action.label}
+                  </a>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={copyDetails}
+                    aria-label={t('dash.copyOrderDetails')}
+                    title={t('dash.copyOrderDetails')}
+                  >
+                    <Copy className="size-3.5" />
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader>
@@ -175,6 +251,9 @@ export function OrderDetailClient({
               <p className="font-medium">{order.shippingName}</p>
               <p className="text-muted-foreground" dir="ltr">
                 {order.email}
+              </p>
+              <p className="text-muted-foreground" dir="ltr">
+                {t('dash.trackingCode')}: {order.trackingCode}
               </p>
               {order.phone && (
                 <p className="text-muted-foreground" dir="ltr">

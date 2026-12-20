@@ -79,11 +79,20 @@ export const storeMembers = pgTable(
   ],
 );
 
+export const WHATSAPP_TEMPLATE_KEYS = ['pending', 'processing', 'shipped', 'delivered'] as const;
+export type WhatsAppTemplateKey = (typeof WHATSAPP_TEMPLATE_KEYS)[number];
+export interface WhatsAppTemplateText {
+  ar: string;
+  en: string;
+}
+export type WhatsAppTemplates = Partial<Record<WhatsAppTemplateKey, WhatsAppTemplateText>>;
+
 export const storeSettings = pgTable('store_settings', {
   storeId: uuid('store_id')
     .primaryKey()
     .references(() => stores.id, { onDelete: 'cascade' }),
   theme: text('theme').notNull().default('meridian'),
+  whatsappTemplates: jsonb('whatsapp_templates').$type<WhatsAppTemplates>().notNull().default({}),
   primaryColor: text('primary_color').notNull().default('#1d3557'),
   accentColor: text('accent_color'),
   radiusStyle: text('radius_style').notNull().default('soft'),
@@ -354,6 +363,7 @@ export const orders = pgTable(
       .notNull()
       .references(() => stores.id, { onDelete: 'cascade' }),
     number: integer('number').notNull(),
+    trackingCode: text('tracking_code').notNull(),
     customerId: uuid('customer_id').references(() => customers.id, { onDelete: 'set null' }),
     email: text('email').notNull(),
     phone: text('phone').notNull().default(''),
@@ -376,6 +386,7 @@ export const orders = pgTable(
   },
   (t) => [
     uniqueIndex('orders_store_number_uq').on(t.storeId, t.number),
+    uniqueIndex('orders_store_tracking_uq').on(t.storeId, t.trackingCode),
     index('orders_store_created_idx').on(t.storeId, t.createdAt),
     index('orders_store_status_idx').on(t.storeId, t.status),
     index('orders_email_idx').on(t.storeId, t.email),

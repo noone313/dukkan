@@ -66,6 +66,13 @@ in every status. Demo photography is bundled under `apps/web/public/demo`.
    `docs/templates/` and `docs/screenshots/`.
 4. **Approvals** — as super admin, approve the pending `noor` store or suspend `sahara`;
    a non-active store serves a branded “store unavailable” screen instead of content.
+5. **WhatsApp order actions** — open any order to get a status-specific `wa.me` button
+   (confirm, preparing, shipped with tracking number, delivered with review/product links),
+   copy the order details as text, and use “Send WhatsApp to all pending orders” for a
+   sequential tabbed batch. Message templates are editable per store in *Appearance*.
+   See [docs/features.md](docs/features.md) for A1 details.
+6. **Public order tracking** — orders receive a tracking code at checkout and customers
+   can open `/track/{code}` to view status without email; WhatsApp messages link to it.
 
 ## Scripts
 
@@ -90,6 +97,7 @@ apps/api        NestJS API: auth, merchant, storefront, cart, checkout, admin, p
 packages/db     Drizzle schema, migrations, seed
 packages/ui     Shared UI + theme engine (@dukkan/ui/themes: atelier|meridian|obsidian|linen)
 packages/config Pure logic: order state machine, coupons, money, slug, CSV
+packages/shared Shared utilities (buildWhatsAppLink, phone normalization)
 packages/i18n   ar/en message catalogs + translator
 docs/           DECISIONS.md (architecture decisions), DEPLOYMENT.md, FINAL_REPORT.md
 ```

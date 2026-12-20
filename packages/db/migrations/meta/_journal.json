@@ -22,6 +22,20 @@
       "when": 1797207712760,
       "tag": "0002_template_default",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797208000000,
+      "tag": "0003_whatsapp_templates",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797209000000,
+      "tag": "0004_order_tracking_code",
+      "breakpoints": true
     }
   ]
 }

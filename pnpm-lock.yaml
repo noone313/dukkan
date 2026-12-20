@@ -141,6 +141,9 @@ importers:
       '@dukkan/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
+      '@dukkan/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       '@dukkan/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -265,6 +268,15 @@ importers:
         version: 5.9.3
 
   packages/i18n: {}
+
+  packages/shared:
+    devDependencies:
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: 3.2.7
+        version: 3.2.7(@types/node@24.19.5)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.16)
 
   packages/ui:
     dependencies:

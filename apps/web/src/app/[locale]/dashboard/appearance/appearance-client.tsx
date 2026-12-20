@@ -19,6 +19,7 @@ import type { ThemeDefinition } from '@dukkan/ui/themes';
 import { clientFetch } from '@/lib/api-client';
 import { useI18n } from '@/components/i18n-provider';
 import { errorMessage } from '@/lib/errors';
+import { defaultWhatsappTemplates, resolveTemplates, templateLabel, WHATSAPP_KEYS, type WhatsAppTemplates } from '@/lib/whatsapp';
 import type { StoreSettingsData } from '@/lib/types';
 
 type Locale = 'ar' | 'en';
@@ -108,6 +109,10 @@ export function AppearanceClient({
     subtitleEn: s.heroSubtitleEn ?? '',
   });
   const [announcement, setAnnouncement] = useState({ ar: s.announcementAr ?? '', en: s.announcementEn ?? '' });
+  const [templates, setTemplates] = useState<WhatsAppTemplates>(() =>
+    resolveTemplates(s.whatsappTemplates, locale),
+  );
+  const templateDefaults = defaultWhatsappTemplates(locale);
   const [order, setOrder] = useState<string[]>(s.sectionsOrder.length ? s.sectionsOrder : [...SECTIONS]);
   const [hidden, setHidden] = useState<string[]>(s.hiddenSections ?? []);
   const [busy, setBusy] = useState(false);
@@ -208,6 +213,7 @@ export function AppearanceClient({
             heroSubtitleEn: hero.subtitleEn || null,
             announcementAr: announcement.ar || null,
             announcementEn: announcement.en || null,
+            whatsappTemplates: templates,
             sectionsOrder: order,
             hiddenSections: hidden,
           },
@@ -496,6 +502,53 @@ export function AppearanceClient({
                   <Input dir="ltr" disabled={!canEdit} value={announcement.en} onChange={(e) => setAnnouncement({ ...announcement, en: e.target.value })} />
                 </Field>
               </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>{t('dash.whatsappTemplatesTitle')}</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <p className="text-xs text-muted-foreground">{t('dash.whatsappTemplatesHint')}</p>
+              {WHATSAPP_KEYS.map((key) => (
+                <div key={key} className="space-y-2 rounded-lg border border-border p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-sm font-medium">{templateLabel(locale, key)}</p>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      disabled={!canEdit}
+                      onClick={() => setTemplates({ ...templates, [key]: templateDefaults[key] })}
+                    >
+                      {t('dash.resetTemplate')}
+                    </Button>
+                  </div>
+                  <Field label={t('dash.languageAr')}>
+                    <Textarea
+                      dir="rtl"
+                      rows={3}
+                      disabled={!canEdit}
+                      value={templates[key]?.ar ?? ''}
+                      onChange={(e) =>
+                        setTemplates({ ...templates, [key]: { ...templates[key], ar: e.target.value } })
+                      }
+                    />
+                  </Field>
+                  <Field label={t('dash.languageEn')}>
+                    <Textarea
+                      dir="ltr"
+                      rows={3}
+                      disabled={!canEdit}
+                      value={templates[key]?.en ?? ''}
+                      onChange={(e) =>
+                        setTemplates({ ...templates, [key]: { ...templates[key], en: e.target.value } })
+                      }
+                    />
+                  </Field>
+                </div>
+              ))}
             </CardContent>
           </Card>
 

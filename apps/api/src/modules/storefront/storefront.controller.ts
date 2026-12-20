@@ -82,6 +82,12 @@ export class StorefrontController {
     return this.sf.validateCoupon(slug, code, Number(subtotal ?? 0));
   }
 
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @Get('orders/track/:code')
+  trackOrder(@Param('slug') slug: string, @Param('code') code: string) {
+    return this.sf.lookupOrderByTrackingCode(slug, code);
+  }
+
   @Get('orders/lookup')
   async lookup(
     @Param('slug') slug: string,

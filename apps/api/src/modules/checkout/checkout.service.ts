@@ -27,7 +27,7 @@ import { QueueService, type WebhookJob } from '../../core/queue.service';
 import { AuditService } from '../../core/audit.service';
 import { CartService } from '../cart/cart.service';
 import { StorefrontService } from '../storefront/storefront.service';
-import { money, storeBaseUrl } from '../../common/utils';
+import { generateTrackingCode, money, storeBaseUrl } from '../../common/utils';
 import { MockCardProvider, CodProvider } from './payment.provider';
 
 export interface CheckoutInput {
@@ -160,6 +160,7 @@ export class CheckoutService {
         .values({
           storeId: store.id,
           number,
+          trackingCode: generateTrackingCode(),
           customerId,
           email: input.email.toLowerCase().trim(),
           phone: input.phone,

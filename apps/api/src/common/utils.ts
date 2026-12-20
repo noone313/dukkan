@@ -5,6 +5,10 @@ export function newToken(bytes = 32): string {
   return randomBytes(bytes).toString('hex');
 }
 
+export function generateTrackingCode(): string {
+  return randomBytes(8).toString('hex').toUpperCase();
+}
+
 export function sha256(value: string): string {
   return createHash('sha256').update(value).digest('hex');
 }

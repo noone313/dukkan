@@ -218,6 +218,48 @@
     "sortOrder": "Sort order",
     "ordersTitle": "Orders",
     "ordersSubtitle": "Track and manage customer orders",
+    "whatsappTitle": "Quick WhatsApp",
+    "whatsappHint": "Ready-made messages for every status, editable in Appearance.",
+    "copyOrderDetails": "Copy order details as text",
+    "orderDetailsCopied": "Order details copied",
+    "copyTrackingLink": "Copy tracking link",
+    "trackingLinkCopied": "Tracking link copied",
+    "sendAllPending": "Send WhatsApp to all pending orders",
+    "sendAllTitle": "WhatsApp messages for pending orders",
+    "sendAllWarning": "Open each message and then press Next. Your browser may block pop-ups — use the Open button in the address bar if needed.",
+    "sendAllEmpty": "There are no pending orders right now.",
+    "sendAllLoading": "Loading orders…",
+    "sendAllOpen": "Open in WhatsApp",
+    "sendAllNext": "Next order",
+    "sendAllDone": "Finished",
+    "sendAllOf": "Order {current} of {total}",
+    "whatsappTemplatesTitle": "WhatsApp message templates",
+    "whatsappTemplatesHint": "Templates are stored per store, and each message uses the storefront language.",
+    "resetTemplate": "Use default",
+    "languageAr": "Arabic",
+    "languageEn": "English",
+    "whatsappTemplates": {
+      "pending": {
+        "label": "Confirm order",
+        "ar": "مرحبًا {name}، تأكيدنا استلام طلبك رقم #{number} بقيمة {total} {currency}.\n{trackingUrl}",
+        "en": "Hi {name}, we've received your order #{number} for {total} {currency}.\n{trackingUrl}"
+      },
+      "processing": {
+        "label": "Being prepared",
+        "ar": "طلبك رقم #{number} قيد التجهيز الآن ({total} {currency}).\n{trackingUrl}",
+        "en": "Your order #{number} is being prepared now ({total} {currency}).\n{trackingUrl}"
+      },
+      "shipped": {
+        "label": "Shipped",
+        "ar": "طلبك رقم #{number} تم شحنه. رقم التتبع: {tracking}.\n{trackingUrl}",
+        "en": "Your order #{number} has shipped. Tracking number: {tracking}.\n{trackingUrl}"
+      },
+      "delivered": {
+        "label": "Delivered",
+        "ar": "طلبك رقم #{number} تم تسليمه. نرجو التقييم هنا: {trackingUrl}\nالمنتج: {productUrl}",
+        "en": "Your order #{number} has been delivered. Please leave your review here: {trackingUrl}\nProduct: {productUrl}"
+      }
+    },
     "order": "Order",
     "customer": "Customer",
     "items": "Items",
@@ -233,6 +275,7 @@
     "addShipment": "Add shipment",
     "carrier": "Carrier",
     "trackingNumber": "Tracking number",
+    "trackingCode": "Tracking code",
     "shipmentSaved": "Shipment saved",
     "couponCode": "Coupon code",
     "noOrders": "No orders yet",
@@ -405,6 +448,10 @@
     "lookupTitle": "Track your order",
     "lookupHint": "Enter the order number and the email used at checkout",
     "lookup": "Look up",
+    "trackTitle": "Track your order by code",
+    "trackIntro": "Use the tracking code from your WhatsApp message.",
+    "trackNotFound": "We couldn't find that order.",
+    "trackNotFoundHint": "Check the code in your WhatsApp message or contact the store.",
     "myAccount": "My account",
     "logout": "Sign out",
     "profile": "Profile",

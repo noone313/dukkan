@@ -34,6 +34,7 @@ import {
   paymentMethods,
   productVariants,
   products,
+  shipments,
   shippingMethods,
   storeSettings,
   stores,
@@ -468,13 +469,31 @@ export class StorefrontService {
       )
       .limit(1);
     if (!order) throw new NotFoundException('ORDER_NOT_FOUND');
-    const items = await this.db.select().from(orderItems).where(eq(orderItems.orderId, order.id));
-    const events = await this.db
+    const snapshot = await this.loadOrderSnapshot(order);
+    return { ...snapshot, currency: store.currency ?? order.currency, storeName: store.name };
+  }
+
+  async lookupOrderByTrackingCode(slug: string, trackingCode: string) {
+    const { store } = await this.requireStore(slug);
+    const code = trackingCode.trim().toUpperCase();
+    if (!code) throw new NotFoundException('ORDER_NOT_FOUND');
+    const [order] = await this.db
       .select()
-      .from(orderEvents)
-      .where(eq(orderEvents.orderId, order.id))
-      .orderBy(asc(orderEvents.createdAt));
-    return { order, items, events, currency: store.currency ?? order.currency, storeName: store.name };
+      .from(orders)
+      .where(and(eq(orders.storeId, store.id), eq(orders.trackingCode, code)))
+      .limit(1);
+    if (!order) throw new NotFoundException('ORDER_NOT_FOUND');
+    const snapshot = await this.loadOrderSnapshot(order);
+    return { ...snapshot, currency: store.currency ?? order.currency, storeName: store.name };
+  }
+
+  private async loadOrderSnapshot(order: typeof orders.$inferSelect) {
+    const [items, events, orderShipments] = await Promise.all([
+      this.db.select().from(orderItems).where(eq(orderItems.orderId, order.id)),
+      this.db.select().from(orderEvents).where(eq(orderEvents.orderId, order.id)).orderBy(asc(orderEvents.createdAt)),
+      this.db.select().from(shipments).where(eq(shipments.orderId, order.id)).orderBy(desc(shipments.createdAt)),
+    ]);
+    return { order, items, events, shipments: orderShipments };
   }
 
   async orderStatuses(storeId: string): Promise<Record<OrderStatus, number>> {
