@@ -2,8 +2,10 @@
 
 // FIX: schema-driven theme options card, shared by meridian/gallery/market (no copy-paste per theme)
 import { Card, CardContent, CardHeader, CardTitle, Field, Select } from '@dukkan/ui';
+import type { ThemeId } from '@dukkan/shared';
 
-type OptionsTheme = 'meridian' | 'gallery' | 'market' | 'journal' | 'boutique';
+// FLAG: option labels stay manual by design (localized UI copy); Record<ThemeId, ...> makes a missing card a type error.
+type OptionsTheme = ThemeId;
 
 interface OptionField {
   key: string;
@@ -151,6 +153,64 @@ const CARDS: Record<OptionsTheme, OptionsCardDef> = {
         ],
       },
       { key: 'showQuickAdd', kind: 'toggle', ar: 'إظهار الإضافة السريعة', en: 'Show quick add' },
+    ],
+  },
+  street: {
+    titleAr: 'خيارات قالب Street',
+    titleEn: 'Street template options',
+    testId: 'street-options-card',
+    fields: [
+      { key: 'marquee', kind: 'toggle', ar: 'شريط الإعلان المتحرك', en: 'Scrolling announcement marquee' },
+      {
+        key: 'gridColumns',
+        kind: 'select',
+        ar: 'عدد أعمدة الشبكة',
+        en: 'Grid columns',
+        choices: [
+          { value: '2', ar: 'عمودان', en: '2 columns' },
+          { value: '3', ar: '3 أعمدة', en: '3 columns' },
+          { value: '4', ar: '4 أعمدة', en: '4 columns' },
+        ],
+      },
+      {
+        key: 'badgeStyle',
+        kind: 'select',
+        ar: 'شكل الملصق',
+        en: 'Badge style',
+        choices: [
+          { value: 'sticker', ar: 'ملصق مائل', en: 'Sticker' },
+          { value: 'tag', ar: 'بطاقة', en: 'Tag' },
+        ],
+      },
+    ],
+  },
+  minimal: {
+    titleAr: 'خيارات قالب Minimal',
+    titleEn: 'Minimal template options',
+    testId: 'minimal-options-card',
+    fields: [
+      {
+        key: 'gridColumns',
+        kind: 'select',
+        ar: 'عدد أعمدة الشبكة',
+        en: 'Grid columns',
+        choices: [
+          { value: '2', ar: 'عمودان', en: '2 columns' },
+          { value: '3', ar: '3 أعمدة', en: '3 columns' },
+          { value: '4', ar: '4 أعمدة', en: '4 columns' },
+        ],
+      },
+      { key: 'showSku', kind: 'toggle', ar: 'إظهار رمز المنتج في الشبكة', en: 'Show product SKU in grid' },
+      {
+        key: 'headerStyle',
+        kind: 'select',
+        ar: 'شكل الترويسة',
+        en: 'Header style',
+        choices: [
+          { value: 'center', ar: 'متمركز', en: 'Centered' },
+          { value: 'split', ar: 'مقسّم', en: 'Split' },
+        ],
+      },
     ],
   },
 };

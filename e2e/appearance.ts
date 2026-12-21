@@ -5,13 +5,15 @@ import { expect, test, type APIRequestContext, type BrowserContext, type Page } 
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { THEME_OPTION_SCHEMAS, themeOptionDefaults, type ThemeId } from '../packages/shared/src/themes/registry';
 
 export const OWNER_EMAIL = 'owner@aura.dev';
 export const OWNER_PASSWORD = 'Merchant@1234';
 const BASE_URL = process.env.E2E_BASE_URL ?? 'http://localhost:3000';
 const LOCK_PATH = path.join(os.tmpdir(), 'dukkan-e2e-appearance.lock');
 const AUTH_PATH = path.join(os.tmpdir(), 'dukkan-e2e-owner-auth.json');
-const AUTH_TTL_MS = 15 * 60_000;
+// Refresh well before the 15-minute access token expires so a cached session never dies mid-spec.
+const AUTH_TTL_MS = 5 * 60_000;
 
 interface CachedAuth {
   at: number;
@@ -35,14 +37,10 @@ function writeAuth(auth: CachedAuth) {
   }
 }
 
-// Defaults mirror each theme's Zod schema (THEME_OPTION_SCHEMAS in @dukkan/shared).
-const THEME_OPTION_DEFAULTS: Record<string, Record<string, unknown>> = {
-  meridian: { productView: 'split', showFilters: true, showReviews: false },
-  gallery: { gridMode: 'uniform', imageRatio: '4:5', priceVisibility: 'always' },
-  market: { gridDensity: 'comfortable', showSidebar: true, showDiscountBadge: true },
-  journal: { layoutStyle: 'editorial', showAuthorByline: false, featuredHero: 'on' },
-  boutique: { heroStyle: 'fullscreen', cardHover: 'zoom', showQuickAdd: true },
-};
+// Derived from the shared schema registry so a new theme needs no edit here.
+const THEME_OPTION_DEFAULTS: Record<string, Record<string, unknown>> = Object.fromEntries(
+  (Object.keys(THEME_OPTION_SCHEMAS) as ThemeId[]).map((id) => [id, themeOptionDefaults(id)]),
+);
 
 const APPEARANCE_KEYS = [
   'theme',
@@ -160,6 +158,8 @@ export function appearanceIsolation() {
   test.afterAll(async () => {
     try {
       if (context && storeId && snapshot) {
+        // Re-authenticate in case the access token expired while the file waited on the lock.
+        await authenticate(context);
         // The API merges themeOptions per theme, so restoring the snapshot alone would keep
         // options a test wrote for a theme that was absent from the snapshot. Reset every theme
         // to its snapshot value or to schema defaults.

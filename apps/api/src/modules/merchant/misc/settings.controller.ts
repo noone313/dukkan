@@ -15,7 +15,7 @@ import { z } from 'zod';
 import { storeMembers, storeSettings, stores } from '@dukkan/db';
 import { PLANS } from '@dukkan/config';
 // FIX: use the shared theme option schema registry instead of a local copy
-import { THEME_OPTION_SCHEMAS } from '@dukkan/shared';
+import { THEME_OPTION_SCHEMAS, themeIdSchema } from '@dukkan/shared';
 import { DB, type DbHandle } from '../../../core/db.module';
 import { CacheService } from '../../../core/cache.service';
 import { AuditService } from '../../../core/audit.service';
@@ -61,7 +61,7 @@ const settingsSchema = z.object({
     .optional(),
   appearance: z
     .object({
-      theme: z.enum(['meridian', 'gallery', 'market', 'journal', 'boutique']).optional(),
+      theme: themeIdSchema.optional(),
       primaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
       accentColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional(),
       radiusStyle: z.enum(['sharp', 'soft', 'round']).optional(),

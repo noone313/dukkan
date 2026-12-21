@@ -1,23 +1,23 @@
 # Adding a New Storefront Theme
 
-1. Create a folder `packages/ui/src/themes/<id>/` with:
-   - `meta.ts` — `id`, `name`, `tagline` (`ar`/`en`), `previewImage`.
-   - `tokens.ts` — `tokens`, `fonts`, `palette`.
-   - `schema.ts` — re-export the shared Zod schema (`<id>AppearanceSchema`) from `@dukkan/shared`; do not define it twice.
-   - `layout.tsx` — `AnnouncementBar`, `Header`, `Footer` (and `MobileNav` if the theme has one).
-   - `home.tsx` — `Hero`, `CategoryStrip`, `ProductCard`, `ProductGridSection` (and optional `Home`).
-   - `listing.tsx` / `product.tsx` — optional, only when the theme customises them.
-   - `index.tsx` — exports `ThemeDefinition` combining the above (wiring only, under 150 lines).
-2. Add `<id>` to `THEME_IDS` in `packages/config/src/constants.ts`.
-3. Register the theme in `THEMES` (and `themeRegistry`) in `packages/ui/src/themes/index.ts`.
-4. Use CSS logical properties (`start-*`, `end-*`, `ms-*`, `me-*`, `text-start`) and `var(--st-*)` tokens only.
-5. Run `pnpm -r test` and `pnpm -r typecheck` to verify `THEME_IDS` matches `themeRegistry` and WCAG AA contrast passes.
+Single source of truth: `THEME_OPTION_SCHEMAS` in `packages/shared/src/themes/registry.ts`. Everything below derives from it:
+`THEME_IDS`, `themeIdSchema` (API settings enum), `THEME_SCHEMAS` (`@dukkan/ui/themes`), the options card order and schema lookup in `appearance-client.tsx`, the settings `theme` field type (`apps/web/src/lib/types.ts`), live-preview option parsing (`previewThemeOptions` in `getStoreConfig()`), the middleware preview pass-through, and the E2E restore defaults.
 
-## Theme options (per-theme)
+## Steps (only 5 places)
 
-1. Define `<id>ThemeOptionsSchema` (Zod `.strict()` with `.default()` for every field) in `packages/shared/src/themes/<id>.ts` and export the type.
-2. Register it in `packages/shared/src/themes/registry.ts` (`THEME_OPTION_SCHEMAS`) and export it from `packages/shared/src/index.ts`. API validation follows the registry automatically.
-3. Re-export it from `themes/<id>/schema.ts` and from `themes/index.ts` (`THEME_SCHEMAS`).
-4. Add the card fields to `CARDS` in `apps/web/src/app/[locale]/dashboard/appearance/theme-options.tsx`, add preview keys in `middleware.ts` + `getStoreConfig()`, and parse the options in the theme (`<id>AppearanceSchema.safeParse(store.themeOptions?.<id> ?? {})`).
-5. Wire the theme into `appearance-client.tsx` (`OPTION_SCHEMAS`, `THEME_ORDER`, `ThemeId`), `settings.controller.ts` theme enum, `apps/web/src/lib/types.ts`, and `THEME_SCHEMAS` in `themes/index.ts`.
-6. E2E specs that change appearance must call `appearanceIsolation()` from `e2e/appearance.ts` (snapshot/restore settings + cross-worker lock).
+1. **Schema**: create `packages/shared/src/themes/<id>.ts` (`<id>ThemeOptionsSchema`, Zod `.strict()`, `.default()` on every field), export it from `packages/shared/src/index.ts`. Register it in `THEME_OPTION_SCHEMAS` (`packages/shared/src/themes/registry.ts`) — add `id` to the map and that is the only registry edit.
+   - API validation, `THEME_IDS`, preview params and the settings enum follow automatically.
+2. **Theme folder**: create `packages/ui/src/themes/<id>/` with `meta.ts`, `tokens.ts`, `schema.ts` (re-export the shared schema), `layout.tsx`, `home.tsx`, optional `listing.tsx`/`product.tsx`, and `index.tsx` (wiring only).
+3. **UI registry**: add the theme to `THEMES` in `packages/ui/src/themes/index.ts` and to `themeRegistry` via that map. `THEME_SCHEMAS` and `THEME_IDS` need no edit.
+4. **Options card (still manual, FLAG)**: add localized labels in `CARDS` (`apps/web/src/app/[locale]/dashboard/appearance/theme-options.tsx`). `Record<ThemeId, OptionsCardDef>` makes a missing card a typecheck error.
+5. **Tests**: add schema tests in `packages/shared/src/themes/themes.test.ts`, theme behavior tests in `packages/ui/src/themes/themes.test.ts`, and an E2E spec that uses `appearanceIsolation()` from `e2e/appearance.ts`.
+
+No edit needed in: `packages/config/src/constants.ts`, `apps/api/.../settings.controller.ts`, `apps/web/src/middleware.ts`, `apps/web/src/lib/storefront.ts`, `apps/web/src/lib/types.ts`, `appearance-client.tsx`, `e2e/appearance.ts`.
+
+## Rules
+
+- Use CSS logical properties (`start-*`, `end-*`, `ms-*`, `me-*`, `text-start`) and `var(--st-*)` tokens only.
+- Use primitives `bare` (`ThemeButton`, `ThemeInput`, `ThemeBadge`); no raw buttons/inputs where a primitive exists.
+- Parse theme options in the theme with `<id>AppearanceSchema.safeParse(store.themeOptions?.<id> ?? {})`.
+- Run `pnpm -r test` and `pnpm -r typecheck`: the UI test fails if `THEMES` / `THEME_SCHEMAS` drift from `THEME_IDS` in shared, or if any palette color fails WCAG AA.
+- E2E specs that change appearance must call `appearanceIsolation()` (snapshot/restore + cross-worker lock) and `authenticate()`.

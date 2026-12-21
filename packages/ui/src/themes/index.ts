@@ -1,39 +1,34 @@
-import type { z } from 'zod';
 import type { ThemeDefinition, ThemeStyle } from './types';
 import gallery from './gallery';
 import market from './market';
 import journal from './journal';
 import boutique from './boutique';
+import street from './street';
+import minimal from './minimal';
 import meridian from './meridian';
-import { meridianAppearanceSchema } from './meridian/schema';
-import { galleryAppearanceSchema } from './gallery/schema';
-import { marketAppearanceSchema } from './market/schema';
-import { journalAppearanceSchema } from './journal/schema';
-import { boutiqueAppearanceSchema } from './boutique/schema';
+import { THEME_OPTION_SCHEMAS, type ThemeId } from '@dukkan/shared';
 import { themeRegistry } from './registry';
 
 export * from './types';
 export * from './shared';
 export * from './cart-drawer';
-export {
-  themeRegistry,
-  meridianAppearanceSchema,
-  galleryAppearanceSchema,
-  marketAppearanceSchema,
-  journalAppearanceSchema,
-  boutiqueAppearanceSchema,
-};
+export { themeRegistry };
 export { ThemeProvider, useTheme } from './shared/theme-context';
 export { ThemeShell } from './shared/theme-shell';
 
-// FIX: per-theme Zod schema registry for API and UI validation
-export const THEME_SCHEMAS: Record<string, z.ZodTypeAny> = {
-  meridian: meridianAppearanceSchema,
-  gallery: galleryAppearanceSchema,
-  market: marketAppearanceSchema,
-  journal: journalAppearanceSchema,
-  boutique: boutiqueAppearanceSchema,
-};
+// Back-compat aliases: the schemas live only in @dukkan/shared.
+export {
+  meridianThemeOptionsSchema as meridianAppearanceSchema,
+  galleryThemeOptionsSchema as galleryAppearanceSchema,
+  marketThemeOptionsSchema as marketAppearanceSchema,
+  journalThemeOptionsSchema as journalAppearanceSchema,
+  boutiqueThemeOptionsSchema as boutiqueAppearanceSchema,
+  streetThemeOptionsSchema as streetAppearanceSchema,
+  minimalThemeOptionsSchema as minimalAppearanceSchema,
+} from '@dukkan/shared';
+
+// Derived from the shared schema registry, not maintained by hand.
+export const THEME_SCHEMAS = THEME_OPTION_SCHEMAS;
 
 export const THEMES: Record<string, ThemeDefinition> = {
   meridian,
@@ -41,6 +36,8 @@ export const THEMES: Record<string, ThemeDefinition> = {
   market,
   journal,
   boutique,
+  street,
+  minimal,
 };
 
 // REVIEW-FIX: register all themes in themeRegistry so THEME_IDS matches registry
@@ -48,7 +45,7 @@ for (const [id, theme] of Object.entries(THEMES)) {
   themeRegistry.register(id, theme);
 }
 
-export const THEME_IDS = Object.keys(THEMES);
+export const THEME_IDS = Object.keys(THEMES) as ThemeId[];
 
 export function getTheme(id: string | null | undefined): ThemeDefinition {
   return (id && THEMES[id]) || meridian;

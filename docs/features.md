@@ -81,7 +81,7 @@ Status: reviewed and stabilized (ready for B-remaining with noted items).
 
 - `packages/ui/src/primitives/` — shared UI primitives (`ThemeButton`, `ThemeInput`, `ThemeBadge`, `Skeleton`).
 - `packages/ui/src/themes/shared/` — `cssVars`, `logical` CSS helpers, `ThemeContext`/`ThemeProvider`, `ThemeShell`. Adopted by `apps/web/src/components/store/store-chrome.tsx` (Option A) for all storefront themes (`meridian`, `gallery`, `market`, `journal`, `boutique`).
-- `packages/ui/src/themes/registry.ts` — `ThemeRegistry` and `themeRegistry` singleton, synchronized with `THEME_IDS` (`['meridian', 'gallery', 'market', 'journal', 'boutique']`).
+- `packages/ui/src/themes/registry.ts` — `ThemeRegistry` and `themeRegistry` singleton, synchronized with `THEME_IDS`, which is derived from `THEME_OPTION_SCHEMAS` in `@dukkan/shared`. New themes: see `packages/ui/src/themes/README.md` (schema + registry entry + theme folder + UI map entry + options card labels).
 - `packages/shared/src/appearance.ts` — canonical `AppearanceOverrides`, `RADIUS_STYLES`, `DEFAULT_APPEARANCE`, and validation helpers (`isValidHex`, `isValidRadiusStyle`, `isValidMotionLevel`, `resolveRadius`, `mergeAppearance`).
 - Per-theme options: `store_settings.theme_options` (`jsonb`, migration `0005_condemned_exiles.sql`), validated per theme in `settings.controller.ts` via `THEME_OPTION_SCHEMAS` and configured in `appearance-client.tsx`.
 

@@ -14,7 +14,8 @@ import {
   useToast,
 } from '@dukkan/ui';
 import { ArrowDown, ArrowUp, ImagePlus, RefreshCw, Trash2 } from 'lucide-react';
-import { THEMES, boutiqueAppearanceSchema, galleryAppearanceSchema, journalAppearanceSchema, marketAppearanceSchema, meridianAppearanceSchema } from '@dukkan/ui/themes';
+import { THEMES, THEME_SCHEMAS } from '@dukkan/ui/themes';
+import { THEME_IDS, type ThemeId } from '@dukkan/shared';
 import { ThemeOptionsCard } from './theme-options';
 import type { ThemeDefinition } from '@dukkan/ui/themes';
 import { clientFetch } from '@/lib/api-client';
@@ -24,15 +25,6 @@ import { defaultWhatsappTemplates, resolveTemplates, templateLabel, WHATSAPP_KEY
 import type { StoreSettingsData } from '@/lib/types';
 
 type Locale = 'ar' | 'en';
-type ThemeId = 'meridian' | 'gallery' | 'market' | 'journal' | 'boutique';
-// FIX: theme option schemas are shared with API validation (@dukkan/shared)
-const OPTION_SCHEMAS = {
-  meridian: meridianAppearanceSchema,
-  gallery: galleryAppearanceSchema,
-  market: marketAppearanceSchema,
-  journal: journalAppearanceSchema,
-  boutique: boutiqueAppearanceSchema,
-} as const;
 type FontId =
   | 'nunito'
   | 'notoNaskh'
@@ -82,7 +74,7 @@ const MOTION_OPTIONS = [
   { id: 'off', labelAr: 'إيقاف', labelEn: 'Off' },
 ];
 
-const THEME_ORDER: ThemeId[] = ['meridian', 'gallery', 'market', 'journal', 'boutique'];
+const THEME_ORDER: ThemeId[] = [...THEME_IDS];
 
 export function AppearanceClient({
   locale,
@@ -107,7 +99,7 @@ export function AppearanceClient({
   const [themeOptions, setThemeOptions] = useState<Record<string, Record<string, unknown>>>(s.themeOptions ?? {});
   // FIX: parse options for whichever theme is active
   const activeOpts = useMemo(() => {
-    const schema = OPTION_SCHEMAS[theme as keyof typeof OPTION_SCHEMAS];
+    const schema = THEME_SCHEMAS[theme];
     if (!schema) return {} as Record<string, unknown>;
     const parsed = schema.safeParse(themeOptions[theme] ?? {});
     return (parsed.success ? parsed.data : schema.parse({})) as Record<string, unknown>;

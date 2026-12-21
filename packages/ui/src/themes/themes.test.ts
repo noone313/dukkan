@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { THEMES, THEME_IDS, THEME_SCHEMAS, boutiqueAppearanceSchema, contrastOn, galleryAppearanceSchema, getTheme, journalAppearanceSchema, luminance, marketAppearanceSchema, meridianAppearanceSchema, storeThemeStyle, themeRegistry } from './index';
+import { THEME_IDS as SHARED_THEME_IDS, THEME_OPTION_SCHEMAS } from '@dukkan/shared';
+import { THEMES, THEME_IDS, THEME_SCHEMAS, boutiqueAppearanceSchema, contrastOn, galleryAppearanceSchema, getTheme, journalAppearanceSchema, luminance, marketAppearanceSchema, meridianAppearanceSchema, minimalAppearanceSchema, storeThemeStyle, streetAppearanceSchema, themeRegistry } from './index';
 
 describe('theme registry', () => {
-  it('registers exactly the five bespoke templates', () => {
-    expect(THEME_IDS.sort()).toEqual(['boutique', 'gallery', 'journal', 'market', 'meridian']);
+  it('registers exactly the templates declared in @dukkan/shared', () => {
+    // Fails if a theme is added to shared but missing from the UI registry (or the reverse).
+    expect([...THEME_IDS].sort()).toEqual([...SHARED_THEME_IDS].sort());
+    expect(Object.keys(THEMES).sort()).toEqual([...SHARED_THEME_IDS].sort());
+    expect(Object.keys(THEME_SCHEMAS).sort()).toEqual([...SHARED_THEME_IDS].sort());
     for (const id of THEME_IDS) {
       const theme = THEMES[id]!;
       expect(theme.id).toBe(id);
@@ -20,19 +24,27 @@ describe('theme registry', () => {
     }
   });
 
+  it('does not keep hand-written option schema maps out of sync', () => {
+    for (const id of SHARED_THEME_IDS) {
+      expect(THEME_SCHEMAS[id]).toBe(THEME_OPTION_SCHEMAS[id]);
+    }
+  });
+
   it('falls back to Meridian for unknown ids', () => {
     expect(getTheme('nope').id).toBe('meridian');
     expect(getTheme(null).id).toBe('meridian');
   });
 
   it('gives each new template its own home and listing composition', () => {
-    for (const id of ['gallery', 'market', 'journal', 'boutique']) {
+    for (const id of ['gallery', 'market', 'journal', 'boutique', 'street', 'minimal']) {
       const theme = THEMES[id]!;
       expect(typeof theme.Home).toBe('function');
       expect(typeof theme.Listing).toBe('function');
     }
     expect(THEMES.gallery!.Home).not.toBe(THEMES.market!.Home);
     expect(THEMES.market!.Listing).not.toBe(THEMES.journal!.Listing);
+    expect(THEMES.street!.Home).not.toBe(THEMES.minimal!.Home);
+    expect(THEMES.street!.Listing).not.toBe(THEMES.minimal!.Listing);
     expect(THEMES.meridian!.Home).toBeUndefined();
   });
 
@@ -80,6 +92,15 @@ describe('theme registry', () => {
     expect(journalAppearanceSchema.safeParse({ layoutStyle: 'evil' }).success).toBe(false);
     expect(boutiqueAppearanceSchema.parse({})).toEqual({ heroStyle: 'fullscreen', cardHover: 'zoom', showQuickAdd: true });
     expect(boutiqueAppearanceSchema.safeParse({ heroStyle: 'evil' }).success).toBe(false);
+  });
+
+  it('validates street and minimal themeOptions with defaults', () => {
+    expect(THEME_SCHEMAS.street).toBe(streetAppearanceSchema);
+    expect(THEME_SCHEMAS.minimal).toBe(minimalAppearanceSchema);
+    expect(streetAppearanceSchema.parse({})).toEqual({ marquee: true, gridColumns: '3', badgeStyle: 'sticker' });
+    expect(streetAppearanceSchema.safeParse({ badgeStyle: 'evil' }).success).toBe(false);
+    expect(minimalAppearanceSchema.parse({})).toEqual({ gridColumns: '3', showSku: false, headerStyle: 'center' });
+    expect(minimalAppearanceSchema.safeParse({ headerStyle: 'left' }).success).toBe(false);
   });
 
   // FIX: verify meridianAppearanceSchema validates and rejects invalid productView

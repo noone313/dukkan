@@ -5,39 +5,7 @@ const PUBLIC_FILES = /^\/(favicon\.ico|robots\.txt|sitemap\.xml|icon\.svg|manife
 const STATIC_ASSET = /\.(?:ico|png|jpe?g|webp|avif|gif|svg|css|js|txt|xml|webmanifest|woff2?)$/i;
 // Path-based tenancy is the default; subdomains are opt-in.
 const SUBDOMAINS_ENABLED = process.env.ENABLE_SUBDOMAINS === 'true';
-const PREVIEW_KEYS = [
-  'theme',
-  'color',
-  'accent',
-  'radius',
-  'motion',
-  'hidden',
-  'fontAr',
-  'fontEn',
-  'annAr',
-  'annEn',
-  'hAr',
-  'hEn',
-  'hsAr',
-  'hsEn',
-  'productView',
-  'showFilters',
-  'showReviews',
-  // FIX: gallery and market theme options for live preview
-  'gridMode',
-  'imageRatio',
-  'priceVisibility',
-  'gridDensity',
-  'showSidebar',
-  'showDiscountBadge',
-  // FIX: journal and boutique theme options for live preview
-  'layoutStyle',
-  'showAuthorByline',
-  'featuredHero',
-  'heroStyle',
-  'cardHover',
-  'showQuickAdd',
-] as const;
+
 
 function localeFromCookie(req: NextRequest): 'ar' | 'en' {
   const value = req.cookies.get('NEXT_LOCALE')?.value;
@@ -61,10 +29,10 @@ export function middleware(req: NextRequest) {
   previewHeaders.delete('x-store-preview');
   previewHeaders.set('x-pathname', pathname);
   if (req.nextUrl.searchParams.get('preview') === '1') {
+    // Pass every param through; getStoreConfig() accepts only known keys (theme options are matched against THEME_OPTION_SCHEMAS).
     const overrides: Record<string, string> = {};
-    for (const key of PREVIEW_KEYS) {
-      const value = req.nextUrl.searchParams.get(key);
-      if (value) overrides[key] = value;
+    for (const [key, value] of req.nextUrl.searchParams) {
+      if (key !== 'preview' && key !== 'v' && value) overrides[key] = value;
     }
     previewHeaders.set('x-store-preview', encodeURIComponent(JSON.stringify(overrides)));
   }

@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
+  THEME_IDS,
   THEME_OPTION_SCHEMAS,
   boutiqueThemeOptionsSchema,
   galleryThemeOptionsSchema,
   journalThemeOptionsSchema,
   marketThemeOptionsSchema,
   meridianThemeOptionsSchema,
+  previewThemeOptions,
+  themeIdSchema,
+  themeOptionDefaults,
 } from './registry';
 
 describe('shared theme option schemas', () => {
@@ -103,5 +107,57 @@ describe('shared theme option schemas', () => {
     expect(THEME_OPTION_SCHEMAS.boutique.safeParse({ cardHover: 'flip' }).success).toBe(false);
     expect(THEME_OPTION_SCHEMAS.boutique.safeParse({ showQuickAdd: 'yes' }).success).toBe(false);
     expect(THEME_OPTION_SCHEMAS.boutique.safeParse({ extra: true }).success).toBe(false);
+  });
+
+  it('accepts valid street options and fills defaults', () => {
+    expect(THEME_OPTION_SCHEMAS.street.parse({ gridColumns: '4', marquee: false, badgeStyle: 'tag' })).toEqual({
+      marquee: false,
+      gridColumns: '4',
+      badgeStyle: 'tag',
+    });
+    expect(THEME_OPTION_SCHEMAS.street.parse({})).toEqual({ marquee: true, gridColumns: '3', badgeStyle: 'sticker' });
+  });
+
+  it('rejects invalid street options and unknown keys', () => {
+    expect(THEME_OPTION_SCHEMAS.street.safeParse({ marquee: 'yes' }).success).toBe(false);
+    expect(THEME_OPTION_SCHEMAS.street.safeParse({ gridColumns: '5' }).success).toBe(false);
+    expect(THEME_OPTION_SCHEMAS.street.safeParse({ badgeStyle: 'evil' }).success).toBe(false);
+    expect(THEME_OPTION_SCHEMAS.street.safeParse({ extra: true }).success).toBe(false);
+  });
+
+  it('accepts valid minimal options and fills defaults', () => {
+    expect(THEME_OPTION_SCHEMAS.minimal.parse({ gridColumns: '2', showSku: true, headerStyle: 'split' })).toEqual({
+      gridColumns: '2',
+      showSku: true,
+      headerStyle: 'split',
+    });
+    expect(THEME_OPTION_SCHEMAS.minimal.parse({})).toEqual({ gridColumns: '3', showSku: false, headerStyle: 'center' });
+  });
+
+  it('rejects invalid minimal options and unknown keys', () => {
+    expect(THEME_OPTION_SCHEMAS.minimal.safeParse({ gridColumns: '1' }).success).toBe(false);
+    expect(THEME_OPTION_SCHEMAS.minimal.safeParse({ showSku: 'yes' }).success).toBe(false);
+    expect(THEME_OPTION_SCHEMAS.minimal.safeParse({ headerStyle: 'left' }).success).toBe(false);
+    expect(THEME_OPTION_SCHEMAS.minimal.safeParse({ extra: true }).success).toBe(false);
+  });
+
+  it('derives THEME_IDS and themeIdSchema from the schema registry', () => {
+    expect([...THEME_IDS]).toEqual(Object.keys(THEME_OPTION_SCHEMAS));
+    for (const id of THEME_IDS) {
+      expect(themeIdSchema.safeParse(id).success).toBe(true);
+    }
+    expect(themeIdSchema.safeParse('evil').success).toBe(false);
+    expect(themeIdSchema.safeParse('food').success).toBe(false);
+    expect(Object.keys(themeOptionDefaults('boutique')).length).toBeGreaterThan(0);
+  });
+
+  it('coerces preview params for every theme option and ignores bad values', () => {
+    expect(previewThemeOptions({ heroStyle: 'split', showQuickAdd: 'false', evil: 'x' })).toEqual({
+      boutique: { heroStyle: 'split', showQuickAdd: false },
+    });
+    expect(previewThemeOptions({ productView: 'full', showReviews: 'true' })).toEqual({
+      meridian: { productView: 'full', showReviews: true },
+    });
+    expect(previewThemeOptions({ heroStyle: 'evil', showQuickAdd: 'maybe' })).toEqual({});
   });
 });

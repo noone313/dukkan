@@ -1,3 +1,5 @@
+import type { ThemeId } from '@dukkan/shared';
+
 export interface PageMeta {
   page: number;
   limit: number;
@@ -207,7 +209,7 @@ export interface StoreSettingsData {
     plan: 'free' | 'pro';
   };
   settings: {
-    theme: 'meridian' | 'gallery' | 'market' | 'journal' | 'boutique';
+    theme: ThemeId;
     themeOptions?: Record<string, Record<string, unknown>>;
     primaryColor: string;
     accentColor: string | null;
@@ -258,7 +260,7 @@ export interface ShopConfig {
     heroSubtitleAr: string | null;
     heroSubtitleEn: string | null;
     heroImageUrl: string | null;
-    theme: 'meridian' | 'gallery' | 'market' | 'journal' | 'boutique';
+    theme: ThemeId;
     themeOptions?: Record<string, Record<string, unknown>>;
     primaryColor: string;
     accentColor: string | null;
