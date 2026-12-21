@@ -22,6 +22,7 @@ import {
   COD_MAX_FILE_BYTES,
   COD_MAX_ROWS,
   COD_PREVIEW_ROWS,
+  inspectZip,
   matchCodRows,
   parseAmount,
   parseCsv,
@@ -51,6 +52,12 @@ export const confirmSchema = z.object({
 });
 
 export type ConfirmBody = z.infer<typeof confirmSchema>;
+
+export const voidSchema = z.object({
+  reason: z.string().trim().min(1).max(500),
+});
+
+export type VoidBody = z.infer<typeof voidSchema>;
 
 function toCellText(value: unknown): string {
   if (value === null || value === undefined) return '';
@@ -106,6 +113,14 @@ export class CodSettlementsService {
     const isZip = buffer.subarray(0, 4).toString('latin1') === ZIP_SIGNATURE;
     if (extension === '.csv' && isZip) throw new BadRequestException('INVALID_FILE_TYPE');
     if (extension === '.xlsx' && !isZip) throw new BadRequestException('INVALID_FILE_TYPE');
+    if (extension === '.xlsx') {
+      try {
+        inspectZip(buffer);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'INVALID_FILE';
+        throw new BadRequestException(message === 'INVALID_ZIP' ? 'INVALID_FILE' : message);
+      }
+    }
     if (extension === '.csv') {
       try {
         return parseCsv(buffer.toString('utf8'));
@@ -477,6 +492,69 @@ export class CodSettlementsService {
       }
       throw error;
     }
+  }
+
+  async void(storeId: string, actorId: string, actorEmail: string, id: string, body: VoidBody) {
+    return this.db.transaction(async (tx) => {
+      const [settlement] = await tx
+        .select()
+        .from(codSettlements)
+        .where(
+          and(
+            eq(codSettlements.id, id),
+            eq(codSettlements.storeId, storeId),
+            eq(codSettlements.status, 'confirmed'),
+          ),
+        )
+        .for('update')
+        .limit(1);
+      if (!settlement) throw new ConflictException('SETTLEMENT_NOT_CONFIRMED');
+
+      const linkedOrders = await tx
+        .select({ id: orders.id })
+        .from(orders)
+        .where(and(eq(orders.storeId, storeId), eq(orders.codSettlementId, id)))
+        .for('update');
+
+      if (linkedOrders.length > 0) {
+        await tx
+          .update(orders)
+          .set({ codSettledAt: null, codSettlementId: null })
+          .where(inArray(orders.id, linkedOrders.map((order) => order.id)));
+      }
+
+      const now = new Date();
+      const [updated] = await tx
+        .update(codSettlements)
+        .set({
+          status: 'voided',
+          voidedAt: now,
+          voidedBy: actorEmail,
+          voidReason: body.reason,
+        })
+        .where(eq(codSettlements.id, id))
+        .returning();
+
+      await tx.insert(auditLog).values({
+        storeId,
+        actorId,
+        actorEmail,
+        action: 'cod_settlement.voided',
+        entity: 'cod_settlement',
+        entityId: id,
+        meta: {
+          settlementId: id,
+          reason: body.reason,
+          orderCount: linkedOrders.length,
+          courierName: settlement.courierName,
+          fileName: settlement.fileName,
+          collectedTotal: settlement.totals.collectedTotal,
+          expectedTotal: settlement.totals.expectedTotal,
+        },
+      });
+
+      return { settlement: updated, ordersReturned: linkedOrders.length };
+    });
   }
 
   async remove(storeId: string, id: string) {

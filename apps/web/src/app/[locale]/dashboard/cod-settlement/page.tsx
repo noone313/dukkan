@@ -14,7 +14,8 @@ export default async function CodSettlementPage({
 }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  const { store } = await requireDash(locale, (await searchParams).store);
+  const { user, store } = await requireDash(locale, (await searchParams).store);
+  const canManage = user.isSuperAdmin || store.role === 'merchant_owner';
 
   const [summary, list] = await Promise.all([
     serverFetch<CodSettlementSummary>('/merchant/cod-settlements/summary', { storeId: store.id }),
@@ -26,6 +27,7 @@ export default async function CodSettlementPage({
       locale={locale}
       storeId={store.id}
       storeSlug={store.slug}
+      canManage={canManage}
       initialSummary={summary}
       initialSettlements={list.items}
     />

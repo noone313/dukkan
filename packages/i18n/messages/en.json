@@ -492,6 +492,7 @@
         "delete": "Delete",
         "confirmed": "Settled (merchant received)",
         "draft": "Draft",
+        "voided": "Voided",
         "confirmedAt": "Confirmed at"
       },
       "detail": {
@@ -500,6 +501,20 @@
         "export": "Export CSV",
         "noLines": "No rows."
       },
+      "void": {
+        "action": "Void settlement",
+        "title": "Void confirmed settlement",
+        "hint": "All linked orders return to unsettled, and the same file can be uploaded again later.",
+        "reason": "Void reason",
+        "reasonPlaceholder": "Write the reason (required)",
+        "confirm": "Confirm void",
+        "success": "Settlement voided. Orders are unsettled again.",
+        "reasonRequired": "A void reason is required.",
+        "voidedAt": "Voided at",
+        "voidedBy": "Voided by",
+        "reasonLabel": "Reason"
+      },
+      "ownerOnly": "Only the store owner can do this.",
       "statuses": {
         "matched": "Matched",
         "amountMismatch": "Amount mismatch",

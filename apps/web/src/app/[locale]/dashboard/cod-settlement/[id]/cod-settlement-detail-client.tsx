@@ -3,13 +3,13 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { Badge, Button, ConfirmDialog } from '@dukkan/ui';
+import { Badge, Button, ConfirmDialog, Modal, Textarea } from '@dukkan/ui';
 import { clientFetch } from '@/lib/api-client';
 import { errorMessage } from '@/lib/errors';
 import { useI18n } from '@/components/i18n-provider';
 import { fmtDate, fmtMoney, fmtNumber } from '@/lib/format';
 import { downloadCodExport } from '@/lib/cod-export';
-import type { CodSettlementDetail, CodSettlementLine } from '@/lib/types';
+import type { CodSettlement, CodSettlementDetail, CodSettlementLine } from '@/lib/types';
 
 type Locale = 'ar' | 'en';
 
@@ -51,18 +51,22 @@ export function CodSettlementDetailClient({
   locale,
   storeId,
   storeSlug,
+  canManage,
   initial,
 }: {
   locale: Locale;
   storeId: string;
   storeSlug: string;
+  canManage: boolean;
   initial: CodSettlementDetail;
 }) {
   const { t } = useI18n();
   const router = useRouter();
   const [detail, setDetail] = useState(initial);
   const [deleteTarget, setDeleteTarget] = useState<CodSettlementDetail | null>(null);
-  const [busy, setBusy] = useState<'delete' | null>(null);
+  const [voidOpen, setVoidOpen] = useState(false);
+  const [voidReason, setVoidReason] = useState('');
+  const [busy, setBusy] = useState<'delete' | 'void' | null>(null);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [matchFilter, setMatchFilter] = useState<'all' | CodSettlementLine['matchStatus']>('all');
@@ -79,6 +83,30 @@ export function CodSettlementDetailClient({
       setDeleteTarget(null);
       setSuccess(t('dash.codSettlement.review.deleted'));
       router.push(`/${locale}/dashboard/cod-settlement?store=${storeSlug}`);
+      router.refresh();
+    } catch (err) {
+      setError(errorMessage((err as Error).message, t));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const voidSettlement = async () => {
+    if (!voidReason.trim()) {
+      setError(t('dash.codSettlement.void.reasonRequired'));
+      return;
+    }
+    setBusy('void');
+    setError('');
+    try {
+      const result = await clientFetch<{ settlement: CodSettlement; ordersReturned: number }>(
+        `/merchant/cod-settlements/${detail.settlement.id}/void`,
+        { storeId, method: 'POST', body: { reason: voidReason.trim() } },
+      );
+      setDetail((current) => ({ ...current, settlement: result.settlement }));
+      setVoidOpen(false);
+      setVoidReason('');
+      setSuccess(t('dash.codSettlement.void.success'));
       router.refresh();
     } catch (err) {
       setError(errorMessage((err as Error).message, t));
@@ -116,13 +144,22 @@ export function CodSettlementDetailClient({
           >
             {t('dash.codSettlement.detail.export')}
           </Button>
-          {detail.settlement.status === 'draft' && (
+          {canManage && detail.settlement.status === 'draft' && (
             <Button
               variant="danger"
               onClick={() => setDeleteTarget(detail)}
               disabled={busy === 'delete'}
             >
               {t('dash.codSettlement.review.delete')}
+            </Button>
+          )}
+          {canManage && detail.settlement.status === 'confirmed' && (
+            <Button
+              variant="danger"
+              onClick={() => setVoidOpen(true)}
+              disabled={busy === 'void'}
+            >
+              {t('dash.codSettlement.void.action')}
             </Button>
           )}
         </div>
@@ -143,10 +180,20 @@ export function CodSettlementDetailClient({
         <div className="rounded-xl border border-border bg-card p-4">
           <p className="text-xs text-muted-foreground">{t('dash.codSettlement.list.status')}</p>
           <p className="mt-2">
-            <Badge tone={detail.settlement.status === 'confirmed' ? 'paid' : 'draft'}>
+            <Badge
+              tone={
+                detail.settlement.status === 'confirmed'
+                  ? 'paid'
+                  : detail.settlement.status === 'voided'
+                    ? 'default'
+                    : 'draft'
+              }
+            >
               {detail.settlement.status === 'confirmed'
                 ? t('dash.codSettlement.list.confirmed')
-                : t('dash.codSettlement.list.draft')}
+                : detail.settlement.status === 'voided'
+                  ? t('dash.codSettlement.list.voided')
+                  : t('dash.codSettlement.list.draft')}
             </Badge>
           </p>
         </div>
@@ -189,6 +236,26 @@ export function CodSettlementDetailClient({
             </p>
           </div>
         </div>
+        {detail.settlement.status === 'voided' && (
+          <div className="mt-4 grid gap-2 border-t border-border pt-4 sm:grid-cols-3">
+            <div>
+              <p className="text-xs text-muted-foreground">{t('dash.codSettlement.void.voidedAt')}</p>
+              <p className="mt-1">
+                {detail.settlement.voidedAt ? fmtDate(detail.settlement.voidedAt, locale, true) : '—'}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground">{t('dash.codSettlement.void.voidedBy')}</p>
+              <p className="mt-1" dir="ltr">
+                {detail.settlement.voidedBy ?? '—'}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground">{t('dash.codSettlement.void.reasonLabel')}</p>
+              <p className="mt-1">{detail.settlement.voidReason ?? '—'}</p>
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -286,6 +353,45 @@ export function CodSettlementDetailClient({
           <p className="px-4 py-12 text-center text-sm text-muted-foreground">{t('dash.codSettlement.detail.noLines')}</p>
         )}
       </div>
+
+      <Modal
+        open={voidOpen}
+        onClose={() => {
+          setVoidOpen(false);
+          setVoidReason('');
+        }}
+        title={t('dash.codSettlement.void.title')}
+      >
+        <p className="mb-4 text-sm text-muted-foreground">{t('dash.codSettlement.void.hint')}</p>
+        <label className="mb-1 block text-xs font-medium">
+          {t('dash.codSettlement.void.reason')}
+        </label>
+        <Textarea
+          value={voidReason}
+          onChange={(event) => setVoidReason(event.target.value)}
+          placeholder={t('dash.codSettlement.void.reasonPlaceholder')}
+          rows={3}
+        />
+        <div className="mt-4 flex justify-end gap-2">
+          <Button
+            variant="outline"
+            onClick={() => {
+              setVoidOpen(false);
+              setVoidReason('');
+            }}
+          >
+            {t('common.cancel')}
+          </Button>
+          <Button
+            variant="danger"
+            onClick={() => void voidSettlement()}
+            loading={busy === 'void'}
+            disabled={!voidReason.trim()}
+          >
+            {t('dash.codSettlement.void.confirm')}
+          </Button>
+        </div>
+      </Modal>
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}

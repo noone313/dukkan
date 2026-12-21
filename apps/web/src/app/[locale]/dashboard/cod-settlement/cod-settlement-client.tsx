@@ -143,12 +143,14 @@ export function CodSettlementClient({
   locale,
   storeId,
   storeSlug,
+  canManage,
   initialSummary,
   initialSettlements,
 }: {
   locale: Locale;
   storeId: string;
   storeSlug: string;
+  canManage: boolean;
   initialSummary: CodSettlementSummary;
   initialSettlements: CodSettlement[];
 }) {
@@ -531,10 +533,20 @@ const { t } = useI18n();
                     {draft.settlement.fileName} · {fmtNumber(draft.totals.rowCount, locale)}
                   </p>
                 </div>
-                <Badge tone={draft.settlement.status === 'confirmed' ? 'paid' : 'draft'}>
+                <Badge
+                  tone={
+                    draft.settlement.status === 'confirmed'
+                      ? 'paid'
+                      : draft.settlement.status === 'voided'
+                        ? 'default'
+                        : 'draft'
+                  }
+                >
                   {draft.settlement.status === 'confirmed'
                     ? t('dash.codSettlement.list.confirmed')
-                    : t('dash.codSettlement.list.draft')}
+                    : draft.settlement.status === 'voided'
+                      ? t('dash.codSettlement.list.voided')
+                      : t('dash.codSettlement.list.draft')}
                 </Badge>
               </div>
 
@@ -664,7 +676,7 @@ const { t } = useI18n();
                 </table>
               </div>
 
-              {draft.settlement.status === 'confirmed' ? (
+              {draft.settlement.status !== 'draft' ? (
                 <div className="flex flex-wrap items-center gap-2">
                   <Button
                     onClick={() => void downloadCodExport(storeId, draft.settlement.id, `cod-settlement-${draft.settlement.id}.csv`).catch(() => {
@@ -696,22 +708,26 @@ const { t } = useI18n();
                     </p>
                   )}
                   <p className="text-xs text-muted-foreground">{t('dash.codSettlement.review.settledHint')}</p>
-                  <div className="flex flex-wrap gap-2">
-                    <Button
-                      onClick={() => void confirmDraft()}
-                      loading={busy === 'confirm'}
-                      disabled={!settleable}
-                    >
-                      {t('dash.codSettlement.review.confirm')}
-                    </Button>
-                    <Button
-                      variant="danger"
-                      onClick={() => setDeleteTarget(draft.settlement)}
-                      disabled={busy === 'delete'}
-                    >
-                      {t('dash.codSettlement.review.delete')}
-                    </Button>
-                  </div>
+                  {canManage ? (
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        onClick={() => void confirmDraft()}
+                        loading={busy === 'confirm'}
+                        disabled={!settleable}
+                      >
+                        {t('dash.codSettlement.review.confirm')}
+                      </Button>
+                      <Button
+                        variant="danger"
+                        onClick={() => setDeleteTarget(draft.settlement)}
+                        disabled={busy === 'delete'}
+                      >
+                        {t('dash.codSettlement.review.delete')}
+                      </Button>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">{t('dash.codSettlement.ownerOnly')}</p>
+                  )}
                 </div>
               )}
             </div>
@@ -766,10 +782,20 @@ const { t } = useI18n();
                       </span>
                     </td>
                     <td className="px-3 py-3 align-middle">
-                      <Badge tone={settlement.status === 'confirmed' ? 'paid' : 'draft'}>
+                      <Badge
+                        tone={
+                          settlement.status === 'confirmed'
+                            ? 'paid'
+                            : settlement.status === 'voided'
+                              ? 'default'
+                              : 'draft'
+                        }
+                      >
                         {settlement.status === 'confirmed'
                           ? t('dash.codSettlement.list.confirmed')
-                          : t('dash.codSettlement.list.draft')}
+                          : settlement.status === 'voided'
+                            ? t('dash.codSettlement.list.voided')
+                            : t('dash.codSettlement.list.draft')}
                       </Badge>
                     </td>
                     <td className="px-3 py-3 align-middle tabular-nums">{fmtNumber(settlement.totals.rowCount, locale)}</td>
@@ -789,7 +815,7 @@ const { t } = useI18n();
                             {t('dash.codSettlement.list.view')}
                           </Button>
                         </Link>
-                        {settlement.status === 'draft' && (
+                        {canManage && settlement.status === 'draft' && (
                           <Button
                             variant="ghost"
                             size="sm"

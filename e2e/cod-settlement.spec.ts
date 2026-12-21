@@ -202,6 +202,30 @@ async function confirm(
   return res;
 }
 
+async function voidSettlement(
+  context: BrowserContext,
+  storeId: string,
+  settlementId: string,
+  reason?: string,
+) {
+  return context.request.post(`/api/merchant/cod-settlements/${settlementId}/void`, {
+    headers: { 'x-store-id': storeId },
+    data: reason === undefined ? {} : { reason },
+  });
+}
+
+async function summary(context: BrowserContext, storeId: string) {
+  const res = await context.request.get('/api/merchant/cod-settlements/summary', {
+    headers: { 'x-store-id': storeId },
+  });
+  expect(res.ok(), `summary failed: ${res.status()} ${await res.text()}`).toBeTruthy();
+  return (await res.json()) as {
+    unsettledCodCount: number;
+    unsettledCodTotal: string;
+    deliveredCodCount: number;
+  };
+}
+
 let owner: BrowserContext;
 let sahara: BrowserContext;
 let storeId: string;
@@ -210,6 +234,7 @@ let shippingMethodId: string;
 let product: { id: string; slug: string };
 let orders: Record<string, MerchantOrder> = {};
 let settlementIds: string[] = [];
+let reconfirmedSettlementId: string;
 
 test.beforeAll(async ({ browser }) => {
   owner = await browser.newContext();
@@ -275,6 +300,8 @@ test.afterAll(async () => {
     return;
   }
   const cleanup = [
+    `DELETE FROM store_members WHERE store_id = '${storeId}' AND user_id IN (SELECT id FROM users WHERE email LIKE 'e2e-cod-staff-%@example.com');`,
+    `DELETE FROM users WHERE email LIKE 'e2e-cod-staff-%@example.com';`,
     `DELETE FROM cod_settlements WHERE store_id = '${storeId}' AND created_by = 'owner@aura.dev' AND file_name LIKE 'e2e-cod-%';`,
     `DELETE FROM orders WHERE store_id = '${storeId}' AND (email LIKE 'e2e-cod-%@example.com' OR phone IN (${Object.values(orders)
       .map((order) => `'${canonical(order.phone)}'`)
@@ -586,4 +613,151 @@ test('dashboard upload, mapping, review and confirmation flow works', async ({ p
     await owner.request.get(`/api/merchant/orders/${orders.L!.id}`, { headers: { 'x-store-id': storeId } })
   ).json()) as { order: MerchantOrder };
   expect(orderL.order.codSettlementId).toBe(uiSettlement!.id);
+});
+
+test('voiding a confirmed settlement unsettles orders and allows re-uploading the same file', async () => {
+  const m = await createOrder(owner, storeId, shippingMethodId, product.id, 'cod', 1, phone(2101));
+  const n = await createOrder(owner, storeId, shippingMethodId, product.id, 'cod', 1, phone(2102));
+  await markDelivered(owner, storeId, m.id);
+  await markDelivered(owner, storeId, n.id);
+  const beforeConfirm = await summary(owner, storeId);
+
+  const file = csvFor({ M: m, N: n }, [{ order: m }, { order: n }]);
+  const created = await createSettlement(owner, storeId, file, 'e2e-cod-void.csv');
+  expect(created.ok(), `create failed: ${created.status()} ${await created.text()}`).toBeTruthy();
+  const draft = (await created.json()) as { settlement: { id: string } };
+
+  const confirmed = await confirm(owner, storeId, draft.settlement.id);
+  expect(confirmed.ok(), `confirm failed: ${confirmed.status()} ${await confirmed.text()}`).toBeTruthy();
+  const afterConfirm = await summary(owner, storeId);
+  expect(afterConfirm.unsettledCodCount).toBe(beforeConfirm.unsettledCodCount - 2);
+
+  const missingReason = await voidSettlement(owner, storeId, draft.settlement.id);
+  expect(missingReason.status()).toBe(400);
+  const blankReason = await voidSettlement(owner, storeId, draft.settlement.id, '   ');
+  expect(blankReason.status()).toBe(400);
+
+  const voided = await voidSettlement(owner, storeId, draft.settlement.id, 'Courier file was wrong');
+  expect(voided.ok(), `void failed: ${voided.status()} ${await voided.text()}`).toBeTruthy();
+  const voidedBody = (await voided.json()) as {
+    settlement: {
+      status: string;
+      voidedAt: string | null;
+      voidedBy: string | null;
+      voidReason: string | null;
+    };
+    ordersReturned: number;
+  };
+  expect(voidedBody.ordersReturned).toBe(2);
+  expect(voidedBody.settlement).toMatchObject({
+    status: 'voided',
+    voidedBy: 'owner@aura.dev',
+    voidReason: 'Courier file was wrong',
+  });
+  expect(voidedBody.settlement.voidedAt).not.toBeNull();
+
+  for (const order of [m, n]) {
+    const res = await owner.request.get(`/api/merchant/orders/${order.id}`, {
+      headers: { 'x-store-id': storeId },
+    });
+    const body = (await res.json()) as { order: MerchantOrder };
+    expect(body.order.codSettledAt).toBeNull();
+    expect(body.order.codSettlementId).toBeNull();
+  }
+
+  const afterVoid = await summary(owner, storeId);
+  expect(afterVoid.unsettledCodCount).toBe(beforeConfirm.unsettledCodCount);
+  expect(minor(afterVoid.unsettledCodTotal)).toBe(minor(beforeConfirm.unsettledCodTotal));
+
+  const secondVoid = await voidSettlement(owner, storeId, draft.settlement.id, 'again');
+  expect(secondVoid.status()).toBe(409);
+  expect(((await secondVoid.json()) as { message: string }).message).toBe('SETTLEMENT_NOT_CONFIRMED');
+
+  const replay = await createSettlement(owner, storeId, file, 'e2e-cod-void.csv');
+  expect(replay.ok(), `re-upload failed: ${replay.status()} ${await replay.text()}`).toBeTruthy();
+  const replayDraft = (await replay.json()) as { settlement: { id: string } };
+  const reconfirm = await confirm(owner, storeId, replayDraft.settlement.id);
+  expect(reconfirm.ok(), `re-confirm failed: ${reconfirm.status()} ${await reconfirm.text()}`).toBeTruthy();
+  reconfirmedSettlementId = replayDraft.settlement.id;
+});
+
+test('voiding is store scoped', async () => {
+  const res = await voidSettlement(sahara, saharaStoreId, reconfirmedSettlementId, 'other store');
+  expect(res.status()).toBe(409);
+  expect(((await res.json()) as { message: string }).message).toBe('SETTLEMENT_NOT_CONFIRMED');
+
+  const detailRes = await owner.request.get(`/api/merchant/cod-settlements/${reconfirmedSettlementId}`, {
+    headers: { 'x-store-id': storeId },
+  });
+  const body = (await detailRes.json()) as SettlementDetail;
+  expect(body.settlement.status).toBe('confirmed');
+});
+
+test('staff cannot confirm, delete or void settlements', async ({ browser }) => {
+  const staffOrder = await createOrder(owner, storeId, shippingMethodId, product.id, 'cod', 1, phone(2103));
+  await markDelivered(owner, storeId, staffOrder.id);
+  const created = await createSettlement(
+    owner,
+    storeId,
+    csvFor({ S: staffOrder }, [{ order: staffOrder }]),
+    'e2e-cod-staff.csv',
+  );
+  expect(created.ok(), `create failed: ${created.status()} ${await created.text()}`).toBeTruthy();
+  const draft = (await created.json()) as { settlement: { id: string } };
+
+  const email = `e2e-cod-staff-${Date.now()}@example.com`;
+  const password = 'Staff@12345';
+  const invite = await owner.request.post('/api/merchant/staff', {
+    headers: { 'x-store-id': storeId },
+    data: { name: 'E2E COD Staff', email, password, role: 'merchant_staff' },
+  });
+  expect(invite.ok(), `invite failed: ${invite.status()} ${await invite.text()}`).toBeTruthy();
+  const { member } = (await invite.json()) as { member: { id: string } };
+
+  const staff = await browser.newContext();
+  try {
+    await loginEmail(staff, email, password);
+    const headers = { 'x-store-id': storeId };
+
+    const confirmRes = await staff.request.post(
+      `/api/merchant/cod-settlements/${draft.settlement.id}/confirm`,
+      { headers, data: { includeMismatches: false } },
+    );
+    expect(confirmRes.status()).toBe(403);
+    expect(((await confirmRes.json()) as { message: string }).message).toBe('OWNER_ONLY');
+
+    const deleteRes = await staff.request.delete(`/api/merchant/cod-settlements/${draft.settlement.id}`, {
+      headers,
+    });
+    expect(deleteRes.status()).toBe(403);
+
+    const voidRes = await voidSettlement(staff, storeId, reconfirmedSettlementId, 'staff attempt');
+    expect(voidRes.status()).toBe(403);
+
+    const listRes = await staff.request.get('/api/merchant/cod-settlements', { headers });
+    expect(listRes.ok()).toBeTruthy();
+
+    const staffPage = await staff.newPage();
+    await staffPage.goto('/en/dashboard/cod-settlement?store=aura');
+    await expect(staffPage.getByRole('heading', { name: 'COD settlements' })).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(staffPage.getByRole('button', { name: 'Delete' })).toHaveCount(0);
+    await staffPage.goto(`/en/dashboard/cod-settlement/${reconfirmedSettlementId}?store=aura`);
+    await expect(staffPage.getByRole('heading', { name: 'Settlement details' })).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(staffPage.getByRole('button', { name: 'Void settlement' })).toHaveCount(0);
+  } finally {
+    await staff.close();
+  }
+
+  const ownerDelete = await owner.request.delete(`/api/merchant/cod-settlements/${draft.settlement.id}`, {
+    headers: { 'x-store-id': storeId },
+  });
+  expect(ownerDelete.ok(), `owner delete failed: ${ownerDelete.status()} ${await ownerDelete.text()}`).toBeTruthy();
+  const removeStaff = await owner.request.delete(`/api/merchant/staff/${member.id}`, {
+    headers: { 'x-store-id': storeId },
+  });
+  expect(removeStaff.ok(), `staff removal failed: ${removeStaff.status()} ${await removeStaff.text()}`).toBeTruthy();
 });

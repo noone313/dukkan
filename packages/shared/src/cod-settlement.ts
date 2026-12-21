@@ -3,6 +3,90 @@ import { normalizeAbandonedPhone } from './abandoned-carts';
 export const COD_MAX_FILE_BYTES = 5 * 1024 * 1024;
 export const COD_MAX_ROWS = 5000;
 export const COD_PREVIEW_ROWS = 5;
+export const COD_ZIP_MAX_ENTRIES = 200;
+export const COD_ZIP_MAX_UNCOMPRESSED_BYTES = 50 * 1024 * 1024;
+export const COD_ZIP_MAX_COMPRESSION_RATIO = 100;
+export const COD_ZIP_MIN_RATIO_BYTES = 1024 * 1024;
+
+export interface CodZipInfo {
+  entries: number;
+  compressedBytes: number;
+  uncompressedBytes: number;
+}
+
+function u16(bytes: Uint8Array, offset: number): number {
+  return bytes[offset]! | (bytes[offset + 1]! << 8);
+}
+
+function u32(bytes: Uint8Array, offset: number): number {
+  return (
+    (bytes[offset]! | (bytes[offset + 1]! << 8) | (bytes[offset + 2]! << 16) | (bytes[offset + 3]! << 24)) >>>
+    0
+  );
+}
+
+/**
+ * Validates the ZIP central directory before a workbook is handed to ExcelJS.
+ * A 5 MB compressed upload can still expand to gigabytes (zip bomb), so the
+ * declared entry count, the summed uncompressed sizes and the compression
+ * ratio are checked without decompressing anything.
+ */
+export function inspectZip(input: Uint8Array): CodZipInfo {
+  const bytes = input;
+  if (bytes.length < 22) throw new Error('INVALID_ZIP');
+
+  let eocd = -1;
+  const stop = Math.max(0, bytes.length - 22 - 0xffff);
+  for (let offset = bytes.length - 22; offset >= stop; offset -= 1) {
+    if (u32(bytes, offset) === 0x06054b50) {
+      eocd = offset;
+      break;
+    }
+  }
+  if (eocd === -1) throw new Error('INVALID_ZIP');
+
+  const entries = u16(bytes, eocd + 10);
+  const centralSize = u32(bytes, eocd + 12);
+  const centralOffset = u32(bytes, eocd + 16);
+  // ZIP64 sentinels are not expected for a workbook under the 5 MB upload cap.
+  if (entries === 0xffff || centralSize === 0xffffffff || centralOffset === 0xffffffff) {
+    throw new Error('INVALID_ZIP');
+  }
+  if (entries === 0) throw new Error('INVALID_ZIP');
+  if (entries > COD_ZIP_MAX_ENTRIES) throw new Error('ZIP_ENTRY_LIMIT');
+  if (centralOffset + centralSize > bytes.length) throw new Error('INVALID_ZIP');
+
+  let offset = centralOffset;
+  let compressedBytes = 0;
+  let uncompressedBytes = 0;
+  for (let index = 0; index < entries; index += 1) {
+    if (offset + 46 > bytes.length || u32(bytes, offset) !== 0x02014b50) {
+      throw new Error('INVALID_ZIP');
+    }
+    const compressed = u32(bytes, offset + 20);
+    const uncompressed = u32(bytes, offset + 24);
+    const nameLength = u16(bytes, offset + 28);
+    const extraLength = u16(bytes, offset + 30);
+    const commentLength = u16(bytes, offset + 32);
+    if (compressed === 0xffffffff || uncompressed === 0xffffffff) throw new Error('INVALID_ZIP');
+    compressedBytes += compressed;
+    uncompressedBytes += uncompressed;
+    if (uncompressedBytes > COD_ZIP_MAX_UNCOMPRESSED_BYTES) {
+      throw new Error('ZIP_UNCOMPRESSED_LIMIT');
+    }
+    offset += 46 + nameLength + extraLength + commentLength;
+  }
+
+  if (
+    compressedBytes > 0 &&
+    uncompressedBytes > COD_ZIP_MIN_RATIO_BYTES &&
+    uncompressedBytes / compressedBytes > COD_ZIP_MAX_COMPRESSION_RATIO
+  ) {
+    throw new Error('ZIP_RATIO_LIMIT');
+  }
+
+  return { entries, compressedBytes, uncompressedBytes };
+}
 
 export type CodReferenceType = 'order_number' | 'tracking_code' | 'phone';
 export type CodMatchStatus =

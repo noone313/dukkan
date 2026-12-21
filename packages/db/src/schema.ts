@@ -413,7 +413,7 @@ export type CodSettlementTotals = {
   expectedTotal: string;
 };
 
-export const codSettlementStatusEnum = pgEnum('cod_settlement_status', ['draft', 'confirmed']);
+export const codSettlementStatusEnum = pgEnum('cod_settlement_status', ['draft', 'confirmed', 'voided']);
 export const codReferenceTypeEnum = pgEnum('cod_reference_type', [
   'order_number',
   'tracking_code',
@@ -441,6 +441,9 @@ export const codSettlements = pgTable(
     createdBy: text('created_by').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     confirmedAt: timestamp('confirmed_at', { withTimezone: true }),
+    voidedAt: timestamp('voided_at', { withTimezone: true }),
+    voidedBy: text('voided_by'),
+    voidReason: text('void_reason'),
   },
   (t) => [
     index('cod_settlements_store_idx').on(t.storeId),

@@ -340,11 +340,14 @@ export interface CodSettlement {
   courierName: string;
   fileName: string;
   fileHash: string;
-  status: 'draft' | 'confirmed';
+  status: 'draft' | 'confirmed' | 'voided';
   totals: CodSettlementTotals;
   createdBy: string;
   createdAt: string;
   confirmedAt: string | null;
+  voidedAt: string | null;
+  voidedBy: string | null;
+  voidReason: string | null;
 }
 
 export interface CodSettlementDetail {

@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Delete, Get, Param, Post, Req, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, Param, Post, Req, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
@@ -8,11 +8,14 @@ import { COD_MAX_FILE_BYTES } from '@dukkan/shared';
 import { ZodPipe } from '../../../common/zod.pipe';
 import { JwtAuthGuard, StoreAccessGuard } from '../../../common/guards';
 import type { ApiRequest } from '../../../common/types';
+import { isOwner } from '../../../common/utils';
 import {
   assignmentSchema,
   confirmSchema,
+  voidSchema,
   type Assignment,
   type ConfirmBody,
+  type VoidBody,
   CodSettlementsService,
 } from './cod-settlements.service';
 
@@ -34,6 +37,12 @@ const COD_FILE_FILTER = (
 @Controller('merchant/cod-settlements')
 export class CodSettlementsController {
   constructor(private readonly cod: CodSettlementsService) {}
+
+  // Financial operations (confirm / delete draft / void) are owner-only. There is no
+  // manager role in the current RBAC model: merchant_owner or super_admin.
+  private assertCanManage(req: ApiRequest) {
+    if (!isOwner(req.memberRole)) throw new ForbiddenException('OWNER_ONLY');
+  }
 
   @Post('preview')
   @UseInterceptors(
@@ -92,11 +101,23 @@ export class CodSettlementsController {
     @Param('id') id: string,
     @Body(new ZodPipe(confirmSchema)) body: ConfirmBody,
   ) {
+    this.assertCanManage(req);
     return this.cod.confirm(req.storeId!, req.user!.sub, req.user!.email, id, body);
+  }
+
+  @Post(':id/void')
+  voidSettlement(
+    @Req() req: ApiRequest,
+    @Param('id') id: string,
+    @Body(new ZodPipe(voidSchema)) body: VoidBody,
+  ) {
+    this.assertCanManage(req);
+    return this.cod.void(req.storeId!, req.user!.sub, req.user!.email, id, body);
   }
 
   @Delete(':id')
   remove(@Req() req: ApiRequest, @Param('id') id: string) {
+    this.assertCanManage(req);
     return this.cod.remove(req.storeId!, id);
   }
 }

@@ -1,12 +1,58 @@
+import { deflateRawSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import {
   COD_MAX_ROWS,
+  COD_ZIP_MAX_ENTRIES,
+  COD_ZIP_MAX_UNCOMPRESSED_BYTES,
+  inspectZip,
   matchCodRows,
   parseAmount,
   parseCsv,
   type CodOrderCandidate,
   type CodRawRow,
 } from './cod-settlement';
+
+function buildZip(entries: { name: string; data: Buffer; declaredUncompressed?: number }[]): Buffer {
+  const locals: Buffer[] = [];
+  const centrals: Buffer[] = [];
+  let offset = 0;
+  for (const entry of entries) {
+    const compressed = deflateRawSync(entry.data);
+    const name = Buffer.from(entry.name);
+    const uncompressed = entry.declaredUncompressed ?? entry.data.length;
+
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(20, 4);
+    local.writeUInt16LE(8, 8);
+    local.writeUInt32LE(compressed.length, 18);
+    local.writeUInt32LE(uncompressed, 22);
+    local.writeUInt16LE(name.length, 26);
+    const localEntry = Buffer.concat([local, name, compressed]);
+
+    const central = Buffer.alloc(46);
+    central.writeUInt32LE(0x02014b50, 0);
+    central.writeUInt16LE(20, 4);
+    central.writeUInt16LE(20, 6);
+    central.writeUInt16LE(8, 10);
+    central.writeUInt32LE(compressed.length, 20);
+    central.writeUInt32LE(uncompressed, 24);
+    central.writeUInt16LE(name.length, 28);
+    central.writeUInt32LE(offset, 42);
+    centrals.push(Buffer.concat([central, name]));
+
+    locals.push(localEntry);
+    offset += localEntry.length;
+  }
+  const central = Buffer.concat(centrals);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0);
+  eocd.writeUInt16LE(entries.length, 8);
+  eocd.writeUInt16LE(entries.length, 10);
+  eocd.writeUInt32LE(central.length, 12);
+  eocd.writeUInt32LE(offset, 16);
+  return Buffer.concat([...locals, central, eocd]);
+}
 
 function order(overrides: Partial<CodOrderCandidate> = {}): CodOrderCandidate {
   return {
@@ -59,6 +105,44 @@ describe('parseCsv', () => {
   it('rejects files with more rows than the limit', () => {
     const rows = Array.from({ length: COD_MAX_ROWS + 1 }, (_, index) => `${index},1`).join('\n');
     expect(() => parseCsv(`order_number,amount\n${rows}\n`)).toThrow('TOO_MANY_ROWS');
+  });
+});
+
+describe('inspectZip', () => {
+  it('accepts a regular small archive', () => {
+    const info = inspectZip(buildZip([{ name: 'a.txt', data: Buffer.from('hello') }]));
+    expect(info.entries).toBe(1);
+    expect(info.uncompressedBytes).toBe(5);
+  });
+
+  it('rejects too many entries', () => {
+    const zip = buildZip(
+      Array.from({ length: COD_ZIP_MAX_ENTRIES + 1 }, (_, index) => ({
+        name: `f${index}.txt`,
+        data: Buffer.from('x'),
+      })),
+    );
+    expect(() => inspectZip(zip)).toThrow('ZIP_ENTRY_LIMIT');
+  });
+
+  it('rejects a declared uncompressed size above the limit without inflating it', () => {
+    const zip = buildZip([
+      {
+        name: 'bomb.bin',
+        data: Buffer.from('x'),
+        declaredUncompressed: COD_ZIP_MAX_UNCOMPRESSED_BYTES + 1,
+      },
+    ]);
+    expect(() => inspectZip(zip)).toThrow('ZIP_UNCOMPRESSED_LIMIT');
+  });
+
+  it('rejects an extreme compression ratio', () => {
+    const zip = buildZip([{ name: 'zeros.bin', data: Buffer.alloc(2 * 1024 * 1024) }]);
+    expect(() => inspectZip(zip)).toThrow('ZIP_RATIO_LIMIT');
+  });
+
+  it('rejects data that is not a zip archive', () => {
+    expect(() => inspectZip(Buffer.from('not a zip'))).toThrow('INVALID_ZIP');
   });
 });
 

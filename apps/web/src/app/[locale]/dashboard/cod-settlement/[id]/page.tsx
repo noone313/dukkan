@@ -14,7 +14,8 @@ export default async function CodSettlementDetailPage({
 }) {
   const { locale, id } = await params;
   if (!isLocale(locale)) notFound();
-  const { store } = await requireDash(locale, (await searchParams).store);
+  const { user, store } = await requireDash(locale, (await searchParams).store);
+  const canManage = user.isSuperAdmin || store.role === 'merchant_owner';
 
   let detail: CodSettlementDetail;
   try {
@@ -30,6 +31,7 @@ export default async function CodSettlementDetailPage({
       locale={locale}
       storeId={store.id}
       storeSlug={store.slug}
+      canManage={canManage}
       initial={detail}
     />
   );
