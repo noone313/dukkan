@@ -16,7 +16,10 @@ test('journal renders RTL/LTR and completes product-to-cart flow', async ({ page
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
 
   const list = await (await page.request.get('/api/storefront/aura/products?limit=48')).json();
-  const purchasable = (list.items as { slug: string; stock: number }[]).find((p) => p.stock > 0);
+  // Skip products created by other specs (they can be deleted mid-run in a parallel suite).
+  const purchasable = (list.items as { slug: string; stock: number; images: string[] }[]).find(
+    (p) => p.stock > 0 && p.images.length > 0 && !/^(abandoned|e2e|cod-settlement|test)-/.test(p.slug),
+  );
   expect(purchasable, 'aura needs at least one in-stock product').toBeTruthy();
   await page.goto(`/ar/s/aura/p/${purchasable!.slug}?preview=1&theme=journal`);
   await page.locator('.storefront[data-hydrated="true"]').waitFor();
@@ -46,7 +49,10 @@ test('merchant saves journal themeOptions and storefront applies them', async ({
   }
 
   const list = await (await page.request.get('/api/storefront/aura/products?limit=48')).json();
-  const purchasable = (list.items as { slug: string; stock: number }[]).find((p) => p.stock > 0);
+  // Skip products created by other specs (they can be deleted mid-run in a parallel suite).
+  const purchasable = (list.items as { slug: string; stock: number; images: string[] }[]).find(
+    (p) => p.stock > 0 && p.images.length > 0 && !/^(abandoned|e2e|cod-settlement|test)-/.test(p.slug),
+  );
   expect(purchasable, 'aura needs at least one in-stock product').toBeTruthy();
 
   await page.goto('/ar/dashboard/appearance?store=aura');

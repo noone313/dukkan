@@ -111,18 +111,17 @@ describe('abandoned cleanup', () => {
     await addCart(cleanupStoreId, '9647700000007', 'recovered', new Date(now.getTime() - 100 * day));
 
     const result = await cleanupAbandonedCarts(db, now);
-    expect(result).toEqual({ open: 1, dismissed: 1, ordered: 1 });
+    expect(result).toEqual({ open: 1, dismissed: 1, ordered: 1, recovered: 1 });
 
     const remaining = await db
       .select({ customerPhone: abandonedCarts.customerPhone, status: abandonedCarts.status })
       .from(abandonedCarts)
       .where(eq(abandonedCarts.storeId, cleanupStoreId));
-    expect(remaining).toHaveLength(4);
+    expect(remaining).toHaveLength(3);
     expect(remaining.map((row) => row.customerPhone).sort()).toEqual([
       '9647700000002',
       '9647700000004',
       '9647700000006',
-      '9647700000007',
     ]);
   });
 });
