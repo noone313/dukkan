@@ -310,6 +310,45 @@ const CARDS: Record<OptionsTheme, OptionsCardDef> = {
       { key: 'showFilters', kind: 'toggle', ar: 'إظهار شريط الفلاتر', en: 'Show filter rail' },
     ],
   },
+  bazaar: {
+    titleAr: 'خيارات قالب Bazaar',
+    titleEn: 'Bazaar template options',
+    testId: 'bazaar-options-card',
+    fields: [
+      {
+        key: 'gridColumns',
+        kind: 'select',
+        ar: 'عدد أعمدة الشبكة',
+        en: 'Grid columns',
+        choices: [
+          { value: '2', ar: 'عمودان', en: '2 columns' },
+          { value: '3', ar: '3 أعمدة', en: '3 columns' },
+          { value: '4', ar: '4 أعمدة', en: '4 columns' },
+        ],
+      },
+      { key: 'showFilters', kind: 'toggle', ar: 'إظهار شريط الفلاتر', en: 'Show filter rail' },
+      {
+        key: 'cardStyle',
+        kind: 'select',
+        ar: 'شكل بطاقة المنتج',
+        en: 'Product card style',
+        choices: [
+          { value: 'soft', ar: 'بظل ناعم', en: 'Soft shadow' },
+          { value: 'outline', ar: 'بإطار', en: 'Outline' },
+        ],
+      },
+      {
+        key: 'headerTone',
+        kind: 'select',
+        ar: 'لون الترويسة',
+        en: 'Header tone',
+        choices: [
+          { value: 'navy', ar: 'كحلي غامق', en: 'Dark navy' },
+          { value: 'light', ar: 'فاتح', en: 'Light' },
+        ],
+      },
+    ],
+  },
 };
 
 export function ThemeOptionsCard({

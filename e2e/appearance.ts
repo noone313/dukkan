@@ -149,6 +149,9 @@ export function appearanceIsolation() {
   let snapshot: Record<string, unknown> | null = null;
 
   test.beforeAll(async ({ browser }) => {
+    // Every theme spec queues on this lock, so the hook must outlast the whole queue,
+    // not just the default 60s test timeout.
+    test.setTimeout(180_000);
     release = await acquireAppearanceLock();
     context = await browser.newContext({ baseURL: BASE_URL });
     await authenticate(context);

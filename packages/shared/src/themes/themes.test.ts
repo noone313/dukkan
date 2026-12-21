@@ -10,6 +10,7 @@ import {
   foodThemeOptionsSchema,
   souqThemeOptionsSchema,
   oasisThemeOptionsSchema,
+  bazaarThemeOptionsSchema,
   previewThemeOptions,
   themeIdSchema,
   themeOptionDefaults,
@@ -204,6 +205,31 @@ describe('shared theme option schemas', () => {
     expect(THEME_OPTION_SCHEMAS.oasis.safeParse({ heroLayout: 'video' }).success).toBe(false);
     expect(THEME_OPTION_SCHEMAS.oasis.safeParse({ showFilters: 'yes' }).success).toBe(false);
     expect(THEME_OPTION_SCHEMAS.oasis.safeParse({ extra: true }).success).toBe(false);
+  });
+
+  it('accepts valid bazaar options and fills defaults', () => {
+    expect(
+      THEME_OPTION_SCHEMAS.bazaar.parse({
+        gridColumns: '2',
+        showFilters: false,
+        cardStyle: 'outline',
+        headerTone: 'light',
+      }),
+    ).toEqual({ gridColumns: '2', showFilters: false, cardStyle: 'outline', headerTone: 'light' });
+    expect(THEME_OPTION_SCHEMAS.bazaar.parse({})).toEqual({
+      gridColumns: '4',
+      showFilters: true,
+      cardStyle: 'soft',
+      headerTone: 'navy',
+    });
+    expect(THEME_OPTION_SCHEMAS.bazaar).toBe(bazaarThemeOptionsSchema);
+  });
+
+  it('rejects invalid bazaar options and unknown keys', () => {
+    expect(THEME_OPTION_SCHEMAS.bazaar.safeParse({ gridColumns: '1' }).success).toBe(false);
+    expect(THEME_OPTION_SCHEMAS.bazaar.safeParse({ cardStyle: 'evil' }).success).toBe(false);
+    expect(THEME_OPTION_SCHEMAS.bazaar.safeParse({ headerTone: 'dark' }).success).toBe(false);
+    expect(THEME_OPTION_SCHEMAS.bazaar.safeParse({ extra: true }).success).toBe(false);
   });
 
   it('derives THEME_IDS and themeIdSchema from the schema registry', () => {

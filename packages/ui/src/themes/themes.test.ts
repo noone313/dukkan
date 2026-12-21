@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { THEME_IDS as SHARED_THEME_IDS, THEME_OPTION_SCHEMAS } from '@dukkan/shared';
-import { THEMES, THEME_IDS, THEME_SCHEMAS, boutiqueAppearanceSchema, contrastOn, foodAppearanceSchema, galleryAppearanceSchema, getTheme, journalAppearanceSchema, luminance, marketAppearanceSchema, meridianAppearanceSchema, minimalAppearanceSchema, oasisAppearanceSchema, souqAppearanceSchema, storeThemeStyle, streetAppearanceSchema, themeRegistry } from './index';
+import { THEMES, THEME_IDS, THEME_SCHEMAS, boutiqueAppearanceSchema, contrastOn, foodAppearanceSchema, galleryAppearanceSchema, getTheme, journalAppearanceSchema, luminance, marketAppearanceSchema, meridianAppearanceSchema, minimalAppearanceSchema, oasisAppearanceSchema, bazaarAppearanceSchema, souqAppearanceSchema, storeThemeStyle, streetAppearanceSchema, themeRegistry } from './index';
 
 describe('theme registry', () => {
   it('registers exactly the templates declared in @dukkan/shared', () => {
@@ -36,7 +36,7 @@ describe('theme registry', () => {
   });
 
   it('gives each new template its own home and listing composition', () => {
-    for (const id of ['gallery', 'market', 'journal', 'boutique', 'street', 'minimal', 'food', 'souq', 'oasis']) {
+    for (const id of ['gallery', 'market', 'journal', 'boutique', 'street', 'minimal', 'food', 'souq', 'oasis', 'bazaar']) {
       const theme = THEMES[id]!;
       expect(typeof theme.Home).toBe('function');
       expect(typeof theme.Listing).toBe('function');
@@ -133,6 +133,18 @@ describe('theme registry', () => {
     });
     expect(oasisAppearanceSchema.safeParse({ gridStyle: 'evil' }).success).toBe(false);
     expect(THEMES.oasis!.tokens.primary).toBe('#0f7a3d');
+  });
+
+  it('validates bazaar themeOptions with defaults', () => {
+    expect(THEME_SCHEMAS.bazaar).toBe(bazaarAppearanceSchema);
+    expect(bazaarAppearanceSchema.parse({})).toEqual({
+      gridColumns: '4',
+      showFilters: true,
+      cardStyle: 'soft',
+      headerTone: 'navy',
+    });
+    expect(bazaarAppearanceSchema.safeParse({ headerTone: 'dark' }).success).toBe(false);
+    expect(THEMES.bazaar!.tokens.primary).toBe('#0f766e');
   });
 
   // FIX: verify meridianAppearanceSchema validates and rejects invalid productView

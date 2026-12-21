@@ -12,4 +12,5 @@ export * from './themes/minimal';
 export * from './themes/food';
 export * from './themes/souq';
 export * from './themes/oasis';
+export * from './themes/bazaar';
 export * from './themes/registry';
