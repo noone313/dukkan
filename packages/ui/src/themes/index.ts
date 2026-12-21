@@ -5,6 +5,7 @@ import journal from './journal';
 import boutique from './boutique';
 import street from './street';
 import minimal from './minimal';
+import food from './food';
 import meridian from './meridian';
 import { THEME_OPTION_SCHEMAS, type ThemeId } from '@dukkan/shared';
 import { themeRegistry } from './registry';
@@ -25,6 +26,7 @@ export {
   boutiqueThemeOptionsSchema as boutiqueAppearanceSchema,
   streetThemeOptionsSchema as streetAppearanceSchema,
   minimalThemeOptionsSchema as minimalAppearanceSchema,
+  foodThemeOptionsSchema as foodAppearanceSchema,
 } from '@dukkan/shared';
 
 // Derived from the shared schema registry, not maintained by hand.
@@ -38,6 +40,7 @@ export const THEMES: Record<string, ThemeDefinition> = {
   boutique,
   street,
   minimal,
+  food,
 };
 
 // REVIEW-FIX: register all themes in themeRegistry so THEME_IDS matches registry

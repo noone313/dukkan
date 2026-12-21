@@ -106,7 +106,8 @@ async function snapshotAppearance(request: APIRequestContext, storeId: string) {
 }
 
 async function acquireAppearanceLock(): Promise<() => Promise<void>> {
-  const deadline = Date.now() + 50_000;
+  // Eight theme specs now serialize on this lock; allow enough queue time for the last one.
+  const deadline = Date.now() + 110_000;
   for (;;) {
     try {
       const fd = fs.openSync(LOCK_PATH, 'wx');

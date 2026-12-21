@@ -213,6 +213,34 @@ const CARDS: Record<OptionsTheme, OptionsCardDef> = {
       },
     ],
   },
+  food: {
+    titleAr: 'خيارات قالب Food',
+    titleEn: 'Food template options',
+    testId: 'food-options-card',
+    fields: [
+      {
+        key: 'menuLayout',
+        kind: 'select',
+        ar: 'شكل قائمة الطعام',
+        en: 'Menu layout',
+        choices: [
+          { value: 'grid', ar: 'شبكة', en: 'Grid' },
+          { value: 'list', ar: 'قائمة', en: 'List' },
+        ],
+      },
+      { key: 'showCategoryTabs', kind: 'toggle', ar: 'إظهار تبويبات الأقسام', en: 'Show category tabs' },
+      {
+        key: 'priceStyle',
+        kind: 'select',
+        ar: 'شكل عرض السعر',
+        en: 'Price style',
+        choices: [
+          { value: 'badge', ar: 'شارة', en: 'Badge' },
+          { value: 'inline', ar: 'مضمّن', en: 'Inline' },
+        ],
+      },
+    ],
+  },
 };
 
 export function ThemeOptionsCard({

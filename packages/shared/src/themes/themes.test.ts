@@ -7,6 +7,7 @@ import {
   journalThemeOptionsSchema,
   marketThemeOptionsSchema,
   meridianThemeOptionsSchema,
+  foodThemeOptionsSchema,
   previewThemeOptions,
   themeIdSchema,
   themeOptionDefaults,
@@ -141,13 +142,30 @@ describe('shared theme option schemas', () => {
     expect(THEME_OPTION_SCHEMAS.minimal.safeParse({ extra: true }).success).toBe(false);
   });
 
+  it('accepts valid food options and fills defaults', () => {
+    expect(THEME_OPTION_SCHEMAS.food.parse({ menuLayout: 'list', showCategoryTabs: false, priceStyle: 'inline' })).toEqual({
+      menuLayout: 'list',
+      showCategoryTabs: false,
+      priceStyle: 'inline',
+    });
+    expect(THEME_OPTION_SCHEMAS.food.parse({})).toEqual({ menuLayout: 'grid', showCategoryTabs: true, priceStyle: 'badge' });
+    expect(THEME_OPTION_SCHEMAS.food).toBe(foodThemeOptionsSchema);
+  });
+
+  it('rejects invalid food options and unknown keys', () => {
+    expect(THEME_OPTION_SCHEMAS.food.safeParse({ menuLayout: 'evil' }).success).toBe(false);
+    expect(THEME_OPTION_SCHEMAS.food.safeParse({ showCategoryTabs: 'yes' }).success).toBe(false);
+    expect(THEME_OPTION_SCHEMAS.food.safeParse({ priceStyle: 'huge' }).success).toBe(false);
+    expect(THEME_OPTION_SCHEMAS.food.safeParse({ extra: true }).success).toBe(false);
+  });
+
   it('derives THEME_IDS and themeIdSchema from the schema registry', () => {
     expect([...THEME_IDS]).toEqual(Object.keys(THEME_OPTION_SCHEMAS));
     for (const id of THEME_IDS) {
       expect(themeIdSchema.safeParse(id).success).toBe(true);
     }
     expect(themeIdSchema.safeParse('evil').success).toBe(false);
-    expect(themeIdSchema.safeParse('food').success).toBe(false);
+    expect(themeIdSchema.safeParse('unknown').success).toBe(false);
     expect(Object.keys(themeOptionDefaults('boutique')).length).toBeGreaterThan(0);
   });
 

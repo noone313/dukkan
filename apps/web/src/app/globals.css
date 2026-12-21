@@ -65,8 +65,10 @@ body {
   font-family: var(--font-ar), var(--font-app-sans), ui-sans-serif, system-ui, sans-serif;
 }
 
+/* Headings use the theme display font (--st-font-display from ThemeShell), falling back to the
+   legacy theme display var and then the merchant body font when a theme defines no display font. */
 .storefront :where(h1, h2, h3, .font-display) {
-  font-family: var(--font-theme-display, var(--font-ar)), serif;
+  font-family: var(--st-font-display, var(--font-theme-display, var(--font-ar))), serif;
 }
 
 ::selection {

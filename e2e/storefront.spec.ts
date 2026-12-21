@@ -15,14 +15,15 @@ test('checkout from the storefront creates an order visible to the merchant', as
     }
   }
   expect(slug, 'aura needs an in-stock product without variants').toBeTruthy();
-  await page.goto(`/ar/s/aura/p/${slug}`);
+  // Pin the journal template for product + checkout so the test does not depend on aura's saved theme.
+  await page.goto(`/ar/s/aura/p/${slug}?preview=1&theme=journal`);
   await page.locator('.storefront[data-hydrated="true"]').waitFor();
   await page.getByRole('button', { name: 'أضف إلى السلة' }).first().click();
   await expect(page.locator('[data-cart-target]').first()).toContainText(/[1-9]/, { timeout: 8000 });
   await page.waitForTimeout(800);
   await page.keyboard.press('Escape');
 
-  await page.goto('/ar/s/aura/checkout');
+  await page.goto('/ar/s/aura/checkout?preview=1&theme=journal');
   await page.getByLabel('الاسم الكامل').fill('Ali E2E');
   await page.getByLabel('الهاتف').fill('+9647700000000');
   await page.getByLabel('البريد الإلكتروني').fill(email);
@@ -115,6 +116,23 @@ test('template preview renders different branding instantly', async ({ page }) =
   expect(gallery).not.toBe(market);
   expect(saved).not.toBe(gallery);
   expect(saved).not.toBe(market);
+});
+
+test('headings use the theme display font while the merchant body font stays intact', async ({ page }) => {
+  const check = async (url: string) => {
+    await page.goto(url);
+    await page.locator('.storefront[data-hydrated="true"]').waitFor();
+    return page.evaluate(() => ({
+      h1: getComputedStyle(document.querySelector('.storefront h1')!).fontFamily,
+      body: getComputedStyle(document.querySelector('.storefront')!).fontFamily,
+    }));
+  };
+  const street = await check('/ar/s/aura?preview=1&theme=street&fontAr=readex');
+  expect(street.h1).toContain('Tajawal');
+  expect(street.body).toContain('Readex Pro');
+  const gallery = await check('/ar/s/aura?preview=1&theme=gallery&fontAr=readex');
+  expect(gallery.h1).toContain('Noto Naskh Arabic');
+  expect(gallery.body).toContain('Readex Pro');
 });
 
 // Use preview=1&theme=... so the check is deterministic even while appearance specs run in parallel.

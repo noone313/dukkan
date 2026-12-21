@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { THEME_IDS as SHARED_THEME_IDS, THEME_OPTION_SCHEMAS } from '@dukkan/shared';
-import { THEMES, THEME_IDS, THEME_SCHEMAS, boutiqueAppearanceSchema, contrastOn, galleryAppearanceSchema, getTheme, journalAppearanceSchema, luminance, marketAppearanceSchema, meridianAppearanceSchema, minimalAppearanceSchema, storeThemeStyle, streetAppearanceSchema, themeRegistry } from './index';
+import { THEMES, THEME_IDS, THEME_SCHEMAS, boutiqueAppearanceSchema, contrastOn, foodAppearanceSchema, galleryAppearanceSchema, getTheme, journalAppearanceSchema, luminance, marketAppearanceSchema, meridianAppearanceSchema, minimalAppearanceSchema, storeThemeStyle, streetAppearanceSchema, themeRegistry } from './index';
 
 describe('theme registry', () => {
   it('registers exactly the templates declared in @dukkan/shared', () => {
@@ -36,7 +36,7 @@ describe('theme registry', () => {
   });
 
   it('gives each new template its own home and listing composition', () => {
-    for (const id of ['gallery', 'market', 'journal', 'boutique', 'street', 'minimal']) {
+    for (const id of ['gallery', 'market', 'journal', 'boutique', 'street', 'minimal', 'food']) {
       const theme = THEMES[id]!;
       expect(typeof theme.Home).toBe('function');
       expect(typeof theme.Listing).toBe('function');
@@ -101,6 +101,12 @@ describe('theme registry', () => {
     expect(streetAppearanceSchema.safeParse({ badgeStyle: 'evil' }).success).toBe(false);
     expect(minimalAppearanceSchema.parse({})).toEqual({ gridColumns: '3', showSku: false, headerStyle: 'center' });
     expect(minimalAppearanceSchema.safeParse({ headerStyle: 'left' }).success).toBe(false);
+  });
+
+  it('validates food themeOptions with defaults', () => {
+    expect(THEME_SCHEMAS.food).toBe(foodAppearanceSchema);
+    expect(foodAppearanceSchema.parse({})).toEqual({ menuLayout: 'grid', showCategoryTabs: true, priceStyle: 'badge' });
+    expect(foodAppearanceSchema.safeParse({ menuLayout: 'evil' }).success).toBe(false);
   });
 
   // FIX: verify meridianAppearanceSchema validates and rejects invalid productView
