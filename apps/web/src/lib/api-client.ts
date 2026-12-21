@@ -19,15 +19,23 @@ export class ApiError extends Error {
 
 export async function clientFetch<T>(
   path: string,
-  opts: { storeId?: string; method?: string; body?: unknown } = {},
+  opts: { storeId?: string; method?: string; body?: unknown; formData?: FormData } = {},
 ): Promise<T> {
+  const headers: Record<string, string> = {};
+  let body: BodyInit | undefined;
+  if (opts.formData) {
+    body = opts.formData;
+  } else if (opts.body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+    body = JSON.stringify(opts.body);
+  }
   const res = await fetch(`/api${path}`, {
     method: opts.method ?? 'GET',
     headers: {
-      ...(opts.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+      ...headers,
       ...(opts.storeId ? { 'x-store-id': opts.storeId } : {}),
     },
-    body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+    body,
   });
   if (!res.ok) {
     let code = `HTTP_${res.status}`;

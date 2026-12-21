@@ -137,6 +137,20 @@ Status: implemented and verified.
 
 ---
 
+# A4: COD settlements (courier statement reconciliation)
+
+- Merchant dashboard section; every query is scoped to the session store (`JwtAuthGuard + StoreAccessGuard`). Another store gets 404/not-found.
+- Upload CSV/XLSX (max 5 MB, 5000 data rows) through `multipart`. The file is parsed in memory and never written to disk; only the extracted lines are stored.
+- CSV: UTF-8 with/without BOM, `,` or `;` separators, quoted fields, Arabic-Indic digits and thousands separators. XLSX: first sheet through ExcelJS, cached formula results only (formulas are never evaluated).
+- Column mapping: at least one reference column (order number, tracking code, phone) plus an amount column; optional courier status and delivery fee columns. Reference type is chosen per mapping and the last mapping per courier name is remembered in localStorage.
+- Matching is limited to the store: `matched`, `amount_mismatch` (the difference is shown), `not_found` (missing reference, not a COD order, cancelled/refunded, not delivered, or the courier reports it returned), `duplicate` (same reference twice in the file, or several open orders for one phone), `already_settled`.
+- Expected amount = the order total in integer IQD; amounts are compared as integers, never as floating point.
+- Confirmation is one transaction: it marks only `matched` lines (and `amount_mismatch` lines when the merchant explicitly opts in) with `cod_settled_at` / `cod_settlement_id`, writes an audit-log entry, and rejects a second confirmation of the same file by hash. It does not change order, delivery, or payment status.
+- The UI distinguishes “collected (by courier)” from “settled (merchant received)”: a confirmed settlement means the money reached the merchant.
+- Drafts can be deleted, confirmed settlements cannot. Results can be exported as CSV from the wizard and the detail page.
+
+---
+
 # Theme Architecture & Meridian Spike
 
 Status: reviewed and stabilized (ready for B-remaining with noted items).

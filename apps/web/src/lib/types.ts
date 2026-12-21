@@ -307,3 +307,68 @@ export interface AbandonedCartPage {
   items: AbandonedCartRow[];
   meta: { page: number; limit: number; total: number; totalPages: number };
 }
+
+export interface CodSettlementTotals {
+  rowCount: number;
+  matched: number;
+  amountMismatch: number;
+  notFound: number;
+  duplicate: number;
+  alreadySettled: number;
+  collectedTotal: string;
+  expectedTotal: string;
+}
+
+export interface CodSettlementLine {
+  id?: string;
+  settlementId: string;
+  rowNumber: number;
+  reference: string;
+  referenceType: 'order_number' | 'tracking_code' | 'phone';
+  collectedAmount: string | number;
+  fileStatus: 'uploaded' | 'reviewed';
+  deliveryFee: string | number | null;
+  matchStatus: 'matched' | 'amount_mismatch' | 'not_found' | 'duplicate' | 'already_settled';
+  orderId: string | null;
+  expectedAmount: string | number | null;
+  note: string | null;
+}
+
+export interface CodSettlement {
+  id: string;
+  storeId: string;
+  courierName: string;
+  fileName: string;
+  fileHash: string;
+  status: 'draft' | 'confirmed';
+  totals: CodSettlementTotals;
+  createdBy: string;
+  createdAt: string;
+  confirmedAt: string | null;
+}
+
+export interface CodSettlementDetail {
+  settlement: CodSettlement;
+  lines: CodSettlementLine[];
+}
+
+export interface CodSettlementSummary {
+  unsettledCodCount: number;
+  unsettledCodTotal: string;
+  deliveredCodCount: number;
+}
+
+export interface CodPreview {
+  fileName: string;
+  fileHash: string;
+  fileSize: number;
+  rowCount: number;
+  columns: string[];
+  rows: string[][];
+}
+
+export interface CodDraft {
+  settlement: CodSettlement;
+  lines: CodSettlementLine[];
+  totals: CodSettlementTotals;
+}

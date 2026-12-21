@@ -138,6 +138,7 @@
       "categories": "Categories",
       "orders": "Orders",
       "abandonedCarts": "Abandoned carts",
+      "codSettlement": "COD settlements",
       "customers": "Customers",
       "coupons": "Coupons",
       "pages": "Pages",
@@ -413,6 +414,99 @@
       "categories": "Categories",
       "featured": "Featured products",
       "newArrivals": "New arrivals"
+    },
+    "codSettlement": {
+      "title": "COD settlements",
+      "subtitle": "Upload a courier file, match orders, then confirm the settlement.",
+      "summary": {
+        "deliveredCod": "Delivered COD orders",
+        "unsettledCod": "Delivered to courier, unsettled",
+        "unsettledTotal": "Amount held by courier",
+        "hint": "“Settled” means the merchant received the money; “collected” means the courier only collected it."
+      },
+      "upload": {
+        "title": "Upload courier file",
+        "hint": "CSV or XLSX, max 5 MB and 5000 rows.",
+        "file": "File",
+        "courier": "Courier name",
+        "courierPlaceholder": "e.g. Express delivery",
+        "preview": "Preview file",
+        "noFile": "Choose a file first."
+      },
+      "columns": {
+        "title": "Map columns",
+        "hint": "Choose the column for each field. An amount column and at least one reference column are required.",
+        "orderNumber": "Order number",
+        "tracking": "Tracking code",
+        "phone": "Phone",
+        "amount": "Amount",
+        "deliveryFee": "Delivery fee",
+        "status": "Courier status",
+        "none": "None",
+        "reference": "Reference",
+        "create": "Create draft",
+        "incomplete": "Choose the file and all required fields."
+      },
+      "review": {
+        "title": "Review settlement",
+        "subtitle": "Review rows, then confirm. Matched rows (and amount differences if you agree) are marked as settled.",
+        "rows": "Rows",
+        "matched": "Matched",
+        "amountMismatch": "Amount mismatch",
+        "notFound": "Not found",
+        "duplicate": "Duplicate",
+        "alreadySettled": "Already settled",
+        "collected": "Collected (by courier)",
+        "expected": "Expected from order",
+        "difference": "Difference",
+        "filter": "Filter",
+        "all": "All",
+        "settledHint": "Confirming marks orders as settled, meaning the merchant received the money. It does not change order or payment status.",
+        "note": "Note",
+        "includeMismatches": "Include amount differences in the settlement",
+        "mismatchWarning": "This file has amount differences. Tick the box to include them.",
+        "confirm": "Confirm settlement",
+        "confirmSuccess": "Settlement confirmed. Orders are marked as COD settled.",
+        "delete": "Delete draft",
+        "deleteConfirm": "Delete this draft? Orders will not be changed.",
+        "deleted": "Draft deleted.",
+        "back": "Back to upload",
+        "export": "Export CSV",
+        "exportError": "Could not export the file.",
+        "viewDetail": "View details"
+      },
+      "list": {
+        "title": "Settlements",
+        "count": "{count} settlements",
+        "empty": "No settlements yet",
+        "emptyHint": "Upload a courier file to get started.",
+        "courier": "Courier",
+        "file": "File",
+        "status": "Status",
+        "rows": "Rows",
+        "collected": "Collected by courier",
+        "expected": "Expected from orders",
+        "created": "Created",
+        "actions": "Actions",
+        "view": "View",
+        "delete": "Delete",
+        "confirmed": "Settled (merchant received)",
+        "draft": "Draft",
+        "confirmedAt": "Confirmed at"
+      },
+      "detail": {
+        "title": "Settlement details",
+        "back": "Back to settlements",
+        "export": "Export CSV",
+        "noLines": "No rows."
+      },
+      "statuses": {
+        "matched": "Matched",
+        "amountMismatch": "Amount mismatch",
+        "notFound": "Not found",
+        "duplicate": "Duplicate",
+        "alreadySettled": "Already settled"
+      }
     }
   },
   "sf": {

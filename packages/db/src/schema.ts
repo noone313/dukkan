@@ -402,6 +402,82 @@ export const abandonedCarts = pgTable(
   ],
 );
 
+export type CodSettlementTotals = {
+  rowCount: number;
+  matched: number;
+  amountMismatch: number;
+  notFound: number;
+  duplicate: number;
+  alreadySettled: number;
+  collectedTotal: string;
+  expectedTotal: string;
+};
+
+export const codSettlementStatusEnum = pgEnum('cod_settlement_status', ['draft', 'confirmed']);
+export const codReferenceTypeEnum = pgEnum('cod_reference_type', [
+  'order_number',
+  'tracking_code',
+  'phone',
+]);
+export const codFileStatusEnum = pgEnum('cod_file_status', ['uploaded', 'reviewed']);
+export const codMatchStatusEnum = pgEnum('cod_match_status', [
+  'matched',
+  'amount_mismatch',
+  'not_found',
+  'duplicate',
+  'already_settled',
+]);
+
+export const codSettlements = pgTable(
+  'cod_settlements',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    storeId: uuid('store_id').notNull().references(() => stores.id, { onDelete: 'cascade' }),
+    courierName: text('courier_name').notNull(),
+    fileName: text('file_name').notNull(),
+    fileHash: text('file_hash').notNull(),
+    status: codSettlementStatusEnum('status').notNull().default('draft'),
+    totals: jsonb('totals').$type<CodSettlementTotals>().notNull().default(sql`{}'::jsonb`),
+    createdBy: text('created_by').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    confirmedAt: timestamp('confirmed_at', { withTimezone: true }),
+  },
+  (t) => [
+    index('cod_settlements_store_idx').on(t.storeId),
+    index('cod_settlements_store_status_created_idx').on(t.storeId, t.status, t.createdAt),
+    uniqueIndex('cod_settlements_store_file_hash_uq')
+      .on(t.storeId, t.fileHash)
+      .where(sql`status = 'confirmed'`),
+  ],
+);
+
+export const codSettlementLines = pgTable(
+  'cod_settlement_lines',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    settlementId: uuid('settlement_id')
+      .notNull()
+      .references(() => codSettlements.id, { onDelete: 'cascade' }),
+    storeId: uuid('store_id').notNull().references(() => stores.id, { onDelete: 'cascade' }),
+    rowNumber: integer('row_number').notNull(),
+    reference: text('reference').notNull(),
+    referenceType: codReferenceTypeEnum('reference_type').notNull(),
+    collectedAmount: numeric('collected_amount', { precision: 12, scale: 2 }).notNull().default('0'),
+    fileStatus: codFileStatusEnum('file_status').notNull().default('uploaded'),
+    deliveryFee: numeric('delivery_fee', { precision: 12, scale: 2 }),
+    matchStatus: codMatchStatusEnum('match_status').notNull(),
+    orderId: uuid('order_id').references(() => orders.id, { onDelete: 'set null' }),
+    expectedAmount: numeric('expected_amount', { precision: 12, scale: 2 }),
+    note: text('note'),
+  },
+  (t) => [
+    index('cod_settlement_lines_settlement_idx').on(t.settlementId),
+    index('cod_settlement_lines_store_idx').on(t.storeId),
+    index('cod_settlement_lines_order_idx').on(t.orderId),
+    uniqueIndex('cod_settlement_lines_settlement_row_uq').on(t.settlementId, t.rowNumber),
+  ],
+);
+
 // ---------- orders ----------
 export const orders = pgTable(
   'orders',
@@ -429,6 +505,10 @@ export const orders = pgTable(
     currency: text('currency').notNull().default('IQD'),
     couponCode: text('coupon_code'),
     notes: text('notes'),
+    codSettledAt: timestamp('cod_settled_at', { withTimezone: true }),
+    codSettlementId: uuid('cod_settlement_id').references(() => codSettlements.id, {
+      onDelete: 'set null',
+    }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -437,6 +517,7 @@ export const orders = pgTable(
     uniqueIndex('orders_store_tracking_uq').on(t.storeId, t.trackingCode),
     index('orders_store_created_idx').on(t.storeId, t.createdAt),
     index('orders_store_status_idx').on(t.storeId, t.status),
+    index('orders_store_cod_settled_idx').on(t.storeId, t.status, t.codSettledAt),
     index('orders_email_idx').on(t.storeId, t.email),
   ],
 );

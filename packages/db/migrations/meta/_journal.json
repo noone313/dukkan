@@ -57,6 +57,13 @@
       "when": 1797819600000,
       "tag": "0007_abandoned_recovery_token",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797820000000,
+      "tag": "0008_cod_settlements",
+      "breakpoints": true
     }
   ]
 }

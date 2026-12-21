@@ -3,6 +3,11 @@
   "version": "1.0.0",
   "private": true,
   "packageManager": "pnpm@10.34.10",
+  "pnpm": {
+    "overrides": {
+      "unzipper": "0.12.5"
+    }
+  },
   "engines": {
     "node": ">=20"
   },
