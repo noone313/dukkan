@@ -10,6 +10,7 @@ import { StorefrontModule } from './modules/storefront/storefront.module';
 import { CartModule } from './modules/cart/cart.module';
 import { CheckoutModule } from './modules/checkout/checkout.module';
 import { MerchantModule } from './modules/merchant/merchant.module';
+import { AbandonedModule } from './modules/abandoned/abandoned.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { PublicApiModule } from './modules/public-api/public-api.module';
 import { HealthController } from './modules/health/health.controller';
@@ -26,6 +27,7 @@ import { HealthController } from './modules/health/health.controller';
     CartModule,
     CheckoutModule,
     MerchantModule,
+    AbandonedModule,
     AdminModule,
     PublicApiModule,
   ],

@@ -73,6 +73,70 @@ public order-status page only for legacy rows without a code.
 
 ---
 
+# A5: Abandoned carts + WhatsApp recovery
+
+Status: implemented and verified.
+
+## Capture and storage
+
+- Carts remain server-side rows in `carts`/`cart_items` with a per-store httpOnly cookie (no third party, no Redis). A public rate-limited endpoint
+  `POST /api/storefront/:slug/cart/capture` accepts `{ storeSlug, phone, name?, items }` (Zod in `packages/shared/src/abandoned-carts.ts`,
+  Iraqi phone normalization, max 50 lines / 200 units) and upserts one open row per (store, canonical phone). Each store keeps at most
+  `ABANDONED_STORE_OPEN_LIMIT` (1000) open carts; when a new open cart is captured, the oldest open carts are deleted until the cap is met.
+- Prices and availability are re-read from `products`/`product_variants` for that store; client prices are stripped by Zod and ignored.
+  Unknown/foreign products are skipped. `items` is a JSON snapshot (`productId`, `variantId`, names, qty, unitPrice) with no sensitive data.
+- Migrations `0006_abandoned_carts` adds the table, the partial unique index for one open cart per (store, phone), and
+  `(store_id, status, last_activity_at)`; `0007_abandoned_recovery_token` drops the old plaintext `recovery_token`/unique index,
+  adds `recovery_token_hash` (unique while non-null) and `recovery_expires_at`. Links issued before `0007` are therefore invalid.
+- A cart younger than 60 minutes (`ABANDONED_ACTIVE_MINUTES` in shared) is active, not abandoned; the merchant list and the
+  “abandoned only” filter use that threshold.
+- Checkout converts an open cart for the same normalized phone to `ordered` and links `order_id` in the order transaction.
+  Capture is fire-and-forget on phone blur/debounce and before submit, so checkout is never blocked.
+
+## Recovery
+
+- Public route `/[locale]/s/[slug]/cart/recover/[token]` validates the token/store, re-checks current stock/prices, merges available
+  items into the customer’s cart (skipping sold-out/deleted items with a clear notice) under 50 lines / 99 units per line /
+  200 total units; skipped lines are reported with `LIMIT`. It hashes the presented token with SHA-256, rejects missing/expired tokens
+  (`RECOVERY_INVALID`, 404) and ordered/dismissed carts (`RECOVERY_CONFLICT`), sets `status = recovered`, and redirects to the cart.
+  The link is valid for 30 days from the last merchant contact; a new contact replaces the hash and invalidates the previous link.
+- Invalid/expired/dismissed/ordered tokens show a friendly localized page with a store link (no 500s, no data leak). A dismissed cart
+  cannot be contacted again (`CART_DISMISSED`).
+- Cleanup (pg-boss queue `abandoned-cleanup`, daily `0 3 * * *` UTC) deletes `open`/`dismissed` carts older than 30 days and `ordered`
+  carts older than 90 days; `recovered` rows are kept indefinitely for recovery support. Expired links stay rejected; cleanup does
+  not revive them or delete recovered rows.
+
+## Merchant
+
+- `/[locale]/dashboard/abandoned-carts` (AR/EN, TanStack Table, server-paged) lists customer, items, total, last activity, status,
+  contacted time; filters by status and “abandoned only”. “Recover via WhatsApp” renders the store’s `abandoned` template
+  (`{customer}`, `{store}`, `{items}`, `{total}`, `{link}`) and opens `wa.me` using the server-generated `href`, records
+  `contacted_at`, and returns the raw `link`/expiry to the screen; “Dismiss” sets `dismissed`. A second contact replaces the token,
+  and contacting a dismissed cart returns `CART_DISMISSED`.
+- Same RBAC/store scoping as orders (`StoreAccessGuard` + every query scoped by the session store id). A sidebar badge shows open carts.
+- Migration/settings: `abandoned` was added to the WhatsApp template keys with Arabic/English defaults in the i18n catalogs and the
+  Appearance template card.
+
+## Privacy
+
+- No cards, passwords, or other sensitive data; only a normalized phone, optional name, item snapshot, and status timestamps.
+- Tokens are 32 random bytes (43-char base64url); only their SHA-256 hex hashes are stored, with a 30-day expiry. Merchant queries/
+  actions are scoped to the session store; other stores get 404/not-found. Recovery never exposes another store’s data.
+
+## Verification
+
+- `pnpm --filter @dukkan/shared test` — 14 abandoned assertions pass (phone normalization, Zod capture, threshold, 30-day expiry/token,
+  message rendering); full suite is 43 passed.
+- `pnpm --filter @dukkan/api test` — 15 passed, including 3 maintenance tests: SHA-256 hashing, 1000-open-cart eviction of the oldest,
+  and 30/90-day cleanup.
+- `PW_CHANNEL=chrome pnpm exec playwright test e2e/abandoned-carts.spec.ts` — 10 passed: capture on phone entry, recovery restore,
+  order conversion, invalid token, store isolation (list + dismiss), client price tampering, server-issued link, second-contact
+  invalidation, expired friendly page, and ordered rejection.
+- Full Playwright suite and unit suites pass; migration `0007` applies to a fresh `0000–0007` database and to a `0006` database
+  (drops the plaintext column/index, leaves old rows with null hash/expires).
+
+---
+
 # Theme Architecture & Meridian Spike
 
 Status: reviewed and stabilized (ready for B-remaining with noted items).

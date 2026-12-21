@@ -4,6 +4,7 @@ import { PgBoss } from 'pg-boss';
 import { storeSettings } from '@dukkan/db';
 import { eq } from '@dukkan/db';
 import { DB, type DbHandle } from './db.module';
+import { cleanupAbandonedCarts } from './abandoned-cleanup';
 import { MailerService } from './mailer.service';
 import { webhookSignature } from '../common/utils';
 
@@ -28,6 +29,7 @@ interface OrderCreatedJob {
 const EMAIL_QUEUE = 'emails';
 const WEBHOOK_QUEUE = 'webhooks';
 const ORDER_QUEUE = 'orders';
+const ABANDONED_CLEANUP_QUEUE = 'abandoned-cleanup';
 
 /**
  * Background jobs on PostgreSQL (pg-boss). Removes the Redis dependency while
@@ -59,6 +61,7 @@ export class QueueService implements OnModuleInit, OnModuleDestroy {
       await boss.createQueue(EMAIL_QUEUE);
       await boss.createQueue(WEBHOOK_QUEUE);
       await boss.createQueue(ORDER_QUEUE);
+      await boss.createQueue(ABANDONED_CLEANUP_QUEUE);
 
       await boss.work<EmailJob>(EMAIL_QUEUE, async (jobs) => {
         for (const job of jobs) await this.handleEmail(job.data);
@@ -72,6 +75,10 @@ export class QueueService implements OnModuleInit, OnModuleDestroy {
           for (const webhook of job.data.webhooks) await this.deliverWebhook(webhook);
         }
       });
+      await boss.work(ABANDONED_CLEANUP_QUEUE, async () => {
+        await cleanupAbandonedCarts(this.handle.db);
+      });
+      await boss.schedule(ABANDONED_CLEANUP_QUEUE, '0 3 * * *');
     } catch (err) {
       this.boss = null;
       this.logger.warn(`background jobs unavailable: ${(err as Error).message}`);

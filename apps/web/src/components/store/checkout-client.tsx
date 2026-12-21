@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { normalizeAbandonedPhone } from '@dukkan/shared';
 import { useRouter } from 'next/navigation';
 import { ChevronDown, Loader2, ShieldCheck, Tag, X } from 'lucide-react';
 import type { Locale } from '@dukkan/i18n';
@@ -11,6 +12,8 @@ import { cx } from '@dukkan/ui/themes';
 
 interface CartItem {
   id: string;
+  productId: string;
+  variantId: string | null;
   nameAr: string;
   nameEn: string;
   variantNameAr: string | null;
@@ -88,6 +91,46 @@ export function CheckoutClient({
     void load();
   }, [load]);
 
+  const captureTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Fire-and-forget: a capture failure must never block or alter checkout.
+  const captureAbandoned = useCallback(
+    (phoneValue: string, nameValue: string) => {
+      if (!cart || cart.items.length === 0) return;
+      if (!normalizeAbandonedPhone(phoneValue)) return;
+      fetch(`/api/storefront/${slug}/cart/capture`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          storeSlug: slug,
+          phone: phoneValue,
+          name: nameValue.trim() || undefined,
+          items: cart.items.map((item) => ({
+            productId: item.productId,
+            variantId: item.variantId,
+            qty: item.qty,
+          })),
+        }),
+      }).catch(() => undefined);
+    },
+    [cart, slug],
+  );
+
+  const scheduleCapture = useCallback(
+    (phoneValue: string) => {
+      if (captureTimer.current) clearTimeout(captureTimer.current);
+      captureTimer.current = setTimeout(() => captureAbandoned(phoneValue, name), 900);
+    },
+    [captureAbandoned, name],
+  );
+
+  useEffect(
+    () => () => {
+      if (captureTimer.current) clearTimeout(captureTimer.current);
+    },
+    [],
+  );
+
   const method = shippingMethods.find((m) => m.id === shippingId) ?? null;
   const shippingFee = method ? Number(method.fee) : 0;
   const subtotal = cart?.subtotal ?? 0;
@@ -162,6 +205,7 @@ export function CheckoutClient({
       setError(t('sf.shippingMethod'));
       return;
     }
+    void captureAbandoned(phone, name);
     setSubmitting(true);
     try {
       const res = await fetch(`/api/storefront/${slug}/checkout`, {
@@ -249,7 +293,7 @@ export function CheckoutClient({
       </label>
       <label className="space-y-1.5">
         <span className="text-xs" style={{ color: 'var(--st-muted)' }}>{t('sf.phone')}</span>
-        <input required minLength={6} value={phone} onChange={(e) => setPhone(e.target.value)} className={inputClass} dir="ltr" style={{ borderColor: 'var(--st-border)' }} />
+        <input required minLength={6} value={phone} onChange={(e) => { setPhone(e.target.value); scheduleCapture(e.target.value); }} onBlur={() => { if (captureTimer.current) clearTimeout(captureTimer.current); captureAbandoned(phone, name); }} className={inputClass} dir="ltr" style={{ borderColor: 'var(--st-border)' }} />
       </label>
       <label className="space-y-1.5 sm:col-span-2">
         <span className="text-xs" style={{ color: 'var(--st-muted)' }}>{t('sf.email')}</span>

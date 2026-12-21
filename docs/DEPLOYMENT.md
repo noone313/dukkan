@@ -90,6 +90,13 @@ Restart=always
   each instance owns its own cache and shares the job queue through Postgres. Horizontally
   scaling is safe; keep one API process unless you want concurrent job workers.
 - **Health**: `GET /api/health` (also proxied through the web app).
+- **Rate limiting / reverse proxy**: the API uses a global Throttler (300 requests/min per key) and route-level limits. It does not
+  currently set Express `trust proxy`, so behind a reverse proxy all requests appear to come from the proxy and per-client limits
+  may collapse into one shared bucket. Before relying on per-client limits, enable trust proxy for the verified hop count (for example
+  `app.set('trust proxy', 1)` behind exactly one trusted proxy) and make sure the proxy forwards the real client IP in
+  `X-Forwarded-For`; do not trust client-supplied headers directly. The throttle key is the client IP, not the phone or store; store
+  isolation is still enforced by the `x-store-id`/session authorization. Validate with two separate clients and the public capture,
+  recovery, and contact routes.
 - **Toggling subdomains**: `ENABLE_SUBDOMAINS` is inlined into the Next middleware at build
   time — rebuild the image, update DNS, and set the same value for the API (email links).
 - **Email**: with SMTP unset, every email is written to the console and the `email_log`

@@ -137,6 +137,7 @@
       "products": "Products",
       "categories": "Categories",
       "orders": "Orders",
+      "abandonedCarts": "Abandoned carts",
       "customers": "Customers",
       "coupons": "Coupons",
       "pages": "Pages",
@@ -155,6 +156,34 @@
     "overviewSubtitle": "Performance summary for {store}",
     "revenue": "Revenue",
     "orders": "Orders",
+    "abandonedTitle": "Abandoned carts",
+    "abandonedSubtitle": "Carts left behind without an order. Recover them over WhatsApp.",
+    "abandoned": {
+      "customer": "Customer",
+      "items": "Products",
+      "total": "Total",
+      "lastActivity": "Last activity",
+      "contacted": "Contacted at",
+      "actions": "Actions",
+      "recover": "Recover via WhatsApp",
+      "dismiss": "Dismiss",
+      "dismissConfirm": "Dismiss this abandoned cart? The customer will not be reminded again.",
+      "dismissed": "Cart dismissed",
+      "contactQueued": "WhatsApp opened",
+      "contactError": "Could not prepare the WhatsApp message",
+      "dismissError": "Could not dismiss the cart",
+      "onlyAbandoned": "Abandoned only (over 60 min)",
+      "searchPlaceholder": "Search name or phone…",
+      "empty": "No abandoned carts",
+      "emptyHint": "When a customer leaves checkout with a phone number, it will appear here.",
+      "guest": "Guest",
+      "status": {
+        "open": "Open",
+        "recovered": "Recovered",
+        "ordered": "Ordered",
+        "dismissed": "Dismissed"
+      }
+    },
     "customers": "Customers",
     "conversion": "Conversion",
     "conversionHint": "Completed orders per visit",
@@ -258,6 +287,11 @@
         "label": "Delivered",
         "ar": "طلبك رقم #{number} تم تسليمه. نرجو التقييم هنا: {trackingUrl}\nالمنتج: {productUrl}",
         "en": "Your order #{number} has been delivered. Please leave your review here: {trackingUrl}\nProduct: {productUrl}"
+      },
+      "abandoned": {
+        "label": "Recover cart",
+        "ar": "أهلاً {customer}، سلتك في {store} ما زالت محفوظة.\n{items}\nالمجموع: {total}\nلاستعادة سلتك: {link}",
+        "en": "Hi {customer}, your cart at {store} is still saved.\n{items}\nTotal: {total}\nRecover your cart: {link}"
       }
     },
     "order": "Order",

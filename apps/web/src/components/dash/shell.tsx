@@ -8,6 +8,7 @@ import {
   ExternalLink,
   FileText,
   FolderTree,
+  Clock,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -26,6 +27,7 @@ import {
 } from 'lucide-react';
 import type { SessionUser } from '@/lib/api-client';
 import { clientFetch } from '@/lib/api-client';
+import { AbandonedCartBadge } from './abandoned-badge';
 import { useI18n } from '@/components/i18n-provider';
 
 type Store = SessionUser['stores'][number];
@@ -41,6 +43,7 @@ const NAV: NavItem[] = [
   { href: '/products', labelKey: 'dash.nav.products', icon: <Package className="size-4" /> },
   { href: '/categories', labelKey: 'dash.nav.categories', icon: <FolderTree className="size-4" /> },
   { href: '/orders', labelKey: 'dash.nav.orders', icon: <ShoppingCart className="size-4" /> },
+  { href: '/abandoned-carts', labelKey: 'dash.nav.abandonedCarts', icon: <Clock className="size-4" /> },
   { href: '/customers', labelKey: 'dash.nav.customers', icon: <Users className="size-4" /> },
   { href: '/coupons', labelKey: 'dash.nav.coupons', icon: <TicketPercent className="size-4" /> },
   { href: '/pages', labelKey: 'dash.nav.pages', icon: <FileText className="size-4" /> },
@@ -143,6 +146,7 @@ export function DashShell({
           >
             {item.icon}
             {t(item.labelKey)}
+            {item.href === '/abandoned-carts' ? <AbandonedCartBadge storeId={store.id} /> : null}
           </Link>
         ))}
         {user.isSuperAdmin && (

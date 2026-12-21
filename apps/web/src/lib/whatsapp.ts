@@ -3,7 +3,7 @@ import { buildWhatsAppLink } from '@dukkan/shared';
 import { interpolate } from '@/lib/i18n';
 import { fmtMoney } from '@/lib/format';
 
-export const WHATSAPP_KEYS = ['pending', 'processing', 'shipped', 'delivered'] as const;
+export const WHATSAPP_KEYS = ['pending', 'processing', 'shipped', 'delivered', 'abandoned'] as const;
 export type WhatsAppKey = (typeof WHATSAPP_KEYS)[number];
 
 export interface WhatsAppText {

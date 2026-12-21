@@ -228,7 +228,7 @@ export interface StoreSettingsData {
     sectionsOrder: string[];
     hiddenSections: string[];
     whatsappTemplates: Partial<
-      Record<'pending' | 'processing' | 'shipped' | 'delivered', { ar: string; en: string }>
+      Record<'pending' | 'processing' | 'shipped' | 'delivered' | 'abandoned', { ar: string; en: string }>
     >;
     webhookUrl: string | null;
     metaTitleAr: string | null;
@@ -275,4 +275,35 @@ export interface ShopConfig {
   pages: { slug: string; titleAr: string; titleEn: string }[];
   shippingMethods: { id: string; nameAr: string; nameEn: string; fee: string }[];
   paymentMethods: { type: 'card' | 'cod'; nameAr: string; nameEn: string }[];
+}
+
+export interface AbandonedCartItem {
+  productId: string;
+  variantId: string | null;
+  nameAr: string;
+  nameEn: string;
+  qty: number;
+  unitPrice: number;
+}
+
+export interface AbandonedCartRow {
+  id: string;
+  storeId: string;
+  customerPhone: string;
+  customerName: string | null;
+  items: AbandonedCartItem[];
+  subtotal: number;
+  currency: string;
+  status: 'open' | 'recovered' | 'ordered' | 'dismissed';
+  lastActivityAt: string;
+  createdAt: string;
+  contactedAt: string | null;
+  orderId: string | null;
+  itemCount: number;
+  isAbandoned: boolean;
+}
+
+export interface AbandonedCartPage {
+  items: AbandonedCartRow[];
+  meta: { page: number; limit: number; total: number; totalPages: number };
 }

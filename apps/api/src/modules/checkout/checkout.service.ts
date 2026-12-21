@@ -5,7 +5,9 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { and, eq, gte, sql } from '@dukkan/db';
+import { normalizeAbandonedPhone } from '@dukkan/shared';
 import {
+  abandonedCarts,
   cartItems,
   carts,
   coupons,
@@ -243,6 +245,18 @@ export class CheckoutService {
 
       await tx.delete(cartItems).where(eq(cartItems.cartId, cartRow.id));
       await tx.delete(carts).where(eq(carts.id, cartRow.id));
+
+      const canonicalPhone = normalizeAbandonedPhone(input.phone);
+      if (canonicalPhone) {
+        await tx
+          .update(abandonedCarts)
+          .set({ status: 'ordered', orderId: order.id, lastActivityAt: new Date() })
+          .where(and(
+            eq(abandonedCarts.storeId, store.id),
+            eq(abandonedCarts.customerPhone, canonicalPhone),
+            eq(abandonedCarts.status, 'open'),
+          ));
+      }
 
       return order!.id;
     });

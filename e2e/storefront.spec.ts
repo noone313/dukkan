@@ -56,7 +56,20 @@ test('checkout from the storefront creates an order visible to the merchant', as
 });
 
 test('market template completes the multi-step checkout', async ({ page }) => {
-  await page.goto('/ar/s/watt/p/studio-headphones');
+  // Pick an in-stock product without variants: studio-headphones drains across runs.
+  const products = await (await page.request.get('/api/storefront/watt/products?limit=48')).json();
+  let slug = '';
+  for (const product of products.items as { slug: string; stock: number }[]) {
+    if (product.stock <= 0) continue;
+    const detail = await (await page.request.get(`/api/storefront/watt/products/${product.slug}`)).json();
+    if ((detail.variants ?? []).length === 0) {
+      slug = product.slug;
+      break;
+    }
+  }
+  expect(slug, 'watt needs an in-stock product without variants').toBeTruthy();
+
+  await page.goto(`/ar/s/watt/p/${slug}`);
   await page.locator('.storefront[data-hydrated="true"]').waitFor();
   await page.getByRole('button', { name: 'أضف إلى السلة' }).first().click();
   await expect(page.locator('[data-cart-target]').first()).toContainText(/[1-9]/, { timeout: 8000 });

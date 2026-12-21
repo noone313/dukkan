@@ -137,6 +137,7 @@
       "products": "المنتجات",
       "categories": "التصنيفات",
       "orders": "الطلبات",
+      "abandonedCarts": "السلات المتروكة",
       "customers": "العملاء",
       "coupons": "كوبونات الخصم",
       "pages": "الصفحات",
@@ -155,6 +156,34 @@
     "overviewSubtitle": "ملخص أداء متجر {store}",
     "revenue": "الإيرادات",
     "orders": "الطلبات",
+    "abandonedTitle": "السلات المتروكة",
+    "abandonedSubtitle": "سلات بقيت دون طلب. استعده عبر واتساب.",
+    "abandoned": {
+      "customer": "العميل",
+      "items": "المنتجات",
+      "total": "المجموع",
+      "lastActivity": "آخر نشاط",
+      "contacted": "تاريخ التواصل",
+      "actions": "إجراءات",
+      "recover": "استعادة عبر واتساب",
+      "dismiss": "تجاهل",
+      "dismissConfirm": "تجاهل هذه السلة المتروكة؟ لن يُذكّر الزبون مرة أخرى.",
+      "dismissed": "تم تجاهل السلة",
+      "contactQueued": "واتساب مفتوح",
+      "contactError": "تعذر تحضير رسالة واتساب",
+      "dismissError": "تعذر تجاهل السلة",
+      "onlyAbandoned": "المتروكة فقط (بعد 60 دقيقة)",
+      "searchPlaceholder": "ابحث بالاسم أو الهاتف…",
+      "empty": "لا سلات متروكة",
+      "emptyHint": "عندما يترك الزبون checkout مع إدخال هاتفه، ستظهر السلة هنا.",
+      "guest": "زائر",
+      "status": {
+        "open": "مفتوحة",
+        "recovered": "مستعاد",
+        "ordered": "تم طلبها",
+        "dismissed": "متجاهلة"
+      }
+    },
     "customers": "العملاء",
     "conversion": "معدل التحويل",
     "conversionHint": "طلبات مكتملة من الزيارات",
@@ -258,6 +287,11 @@
         "label": "تم التسليم",
         "ar": "طلبك رقم #{number} تم تسليمه. نرجو التقييم هنا: {trackingUrl}\nالمنتج: {productUrl}",
         "en": "Your order #{number} has been delivered. Please leave your review here: {trackingUrl}\nProduct: {productUrl}"
+      },
+      "abandoned": {
+        "label": "استعادة السلة",
+        "ar": "أهلاً {customer}، سلتك في {store} ما زالت محفوظة.\n{items}\nالمجموع: {total}\nلاستعادة سلتك: {link}",
+        "en": "Hi {customer}, your cart at {store} is still saved.\n{items}\nTotal: {total}\nRecover your cart: {link}"
       }
     },
     "order": "الطلب",

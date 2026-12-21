@@ -92,6 +92,7 @@ const settingsSchema = z.object({
           processing: z.object({ ar: z.string().max(2000), en: z.string().max(2000) }).optional(),
           shipped: z.object({ ar: z.string().max(2000), en: z.string().max(2000) }).optional(),
           delivered: z.object({ ar: z.string().max(2000), en: z.string().max(2000) }).optional(),
+          abandoned: z.object({ ar: z.string().max(2000), en: z.string().max(2000) }).optional(),
         })
         .partial()
         .optional(),

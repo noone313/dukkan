@@ -29,6 +29,12 @@ export const orderStatusEnum = pgEnum('order_status', [
 export const productStatusEnum = pgEnum('product_status', ['draft', 'active', 'archived']);
 export const couponTypeEnum = pgEnum('coupon_type', ['percent', 'fixed']);
 export const paymentMethodEnum = pgEnum('payment_method', ['card', 'cod']);
+export const abandonedCartStatusEnum = pgEnum('abandoned_cart_status', [
+  'open',
+  'recovered',
+  'ordered',
+  'dismissed',
+]);
 
 // ---------- users & stores ----------
 export const users = pgTable('users', {
@@ -79,7 +85,7 @@ export const storeMembers = pgTable(
   ],
 );
 
-export const WHATSAPP_TEMPLATE_KEYS = ['pending', 'processing', 'shipped', 'delivered'] as const;
+export const WHATSAPP_TEMPLATE_KEYS = ['pending', 'processing', 'shipped', 'delivered', 'abandoned'] as const;
 export type WhatsAppTemplateKey = (typeof WHATSAPP_TEMPLATE_KEYS)[number];
 export interface WhatsAppTemplateText {
   ar: string;
@@ -354,6 +360,46 @@ export const paymentMethods = pgTable(
     isActive: boolean('is_active').notNull().default(true),
   },
   (t) => [uniqueIndex('payment_methods_store_type_uq').on(t.storeId, t.type)],
+);
+
+export const abandonedCarts = pgTable(
+  'abandoned_carts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    storeId: uuid('store_id')
+      .notNull()
+      .references(() => stores.id, { onDelete: 'cascade' }),
+    customerPhone: text('customer_phone').notNull(),
+    customerName: text('customer_name'),
+    items: jsonb('items').$type<
+      Array<{
+        productId: string;
+        variantId: string | null;
+        nameAr: string;
+        nameEn: string;
+        qty: number;
+        unitPrice: number;
+      }>
+    >().notNull(),
+    subtotal: numeric('subtotal', { precision: 12, scale: 2 }).notNull(),
+    currency: text('currency').notNull(),
+    recoveryTokenHash: text('recovery_token_hash'),
+    recoveryExpiresAt: timestamp('recovery_expires_at', { withTimezone: true }),
+    status: abandonedCartStatusEnum('status').notNull().default('open'),
+    lastActivityAt: timestamp('last_activity_at', { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    contactedAt: timestamp('contacted_at', { withTimezone: true }),
+    orderId: uuid('order_id').references(() => orders.id, { onDelete: 'set null' }),
+  },
+  (t) => [
+    uniqueIndex('abandoned_carts_recovery_token_hash_uq')
+      .on(t.recoveryTokenHash)
+      .where(sql`recovery_token_hash IS NOT NULL`),
+    index('abandoned_carts_store_status_activity_idx').on(t.storeId, t.status, t.lastActivityAt),
+    uniqueIndex('abandoned_carts_open_uq')
+      .on(t.storeId, t.customerPhone)
+      .where(sql`status = 'open'`),
+  ],
 );
 
 // ---------- orders ----------
