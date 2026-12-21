@@ -11,6 +11,9 @@ import {
   souqThemeOptionsSchema,
   oasisThemeOptionsSchema,
   bazaarThemeOptionsSchema,
+  monoThemeOptionsSchema,
+  bloomThemeOptionsSchema,
+  mallThemeOptionsSchema,
   previewThemeOptions,
   themeIdSchema,
   themeOptionDefaults,
@@ -230,6 +233,29 @@ describe('shared theme option schemas', () => {
     expect(THEME_OPTION_SCHEMAS.bazaar.safeParse({ cardStyle: 'evil' }).success).toBe(false);
     expect(THEME_OPTION_SCHEMAS.bazaar.safeParse({ headerTone: 'dark' }).success).toBe(false);
     expect(THEME_OPTION_SCHEMAS.bazaar.safeParse({ extra: true }).success).toBe(false);
+  });
+
+  it('accepts valid mono, bloom and mall options and fills defaults', () => {
+    expect(THEME_OPTION_SCHEMAS.mono.parse({ gridColumns: '4', imageRatio: 'square', showPromoBar: false })).toEqual({
+      gridColumns: '4',
+      imageRatio: 'square',
+      showPromoBar: false,
+    });
+    expect(THEME_OPTION_SCHEMAS.mono).toBe(monoThemeOptionsSchema);
+    expect(THEME_OPTION_SCHEMAS.bloom.parse({})).toEqual({ gridColumns: '3', heroMode: 'float', cardRound: 'round' });
+    expect(THEME_OPTION_SCHEMAS.bloom).toBe(bloomThemeOptionsSchema);
+    expect(THEME_OPTION_SCHEMAS.mall.parse({})).toEqual({ gridColumns: '4', showCategoryCircles: true, rowStyle: 'carousel' });
+    expect(THEME_OPTION_SCHEMAS.mall).toBe(mallThemeOptionsSchema);
+  });
+
+  it('rejects invalid mono, bloom and mall options and unknown keys', () => {
+    expect(THEME_OPTION_SCHEMAS.mono.safeParse({ imageRatio: '16:9' }).success).toBe(false);
+    expect(THEME_OPTION_SCHEMAS.mono.safeParse({ extra: true }).success).toBe(false);
+    expect(THEME_OPTION_SCHEMAS.bloom.safeParse({ heroMode: 'evil' }).success).toBe(false);
+    expect(THEME_OPTION_SCHEMAS.bloom.safeParse({ cardRound: 'huge' }).success).toBe(false);
+    expect(THEME_OPTION_SCHEMAS.mall.safeParse({ rowStyle: 'evil' }).success).toBe(false);
+    expect(THEME_OPTION_SCHEMAS.mall.safeParse({ showCategoryCircles: 'yes' }).success).toBe(false);
+    expect(THEME_OPTION_SCHEMAS.mall.safeParse({ extra: true }).success).toBe(false);
   });
 
   it('derives THEME_IDS and themeIdSchema from the schema registry', () => {

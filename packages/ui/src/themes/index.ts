@@ -10,6 +10,9 @@ import meridian from './meridian';
 import souq from './souq';
 import oasis from './oasis';
 import bazaar from './bazaar';
+import mono from './mono';
+import bloom from './bloom';
+import mall from './mall';
 import { THEME_OPTION_SCHEMAS, type ThemeId } from '@dukkan/shared';
 import { themeRegistry } from './registry';
 
@@ -33,6 +36,9 @@ export {
   souqThemeOptionsSchema as souqAppearanceSchema,
   oasisThemeOptionsSchema as oasisAppearanceSchema,
   bazaarThemeOptionsSchema as bazaarAppearanceSchema,
+  monoThemeOptionsSchema as monoAppearanceSchema,
+  bloomThemeOptionsSchema as bloomAppearanceSchema,
+  mallThemeOptionsSchema as mallAppearanceSchema,
 } from '@dukkan/shared';
 
 // Derived from the shared schema registry, not maintained by hand.
@@ -50,6 +56,9 @@ export const THEMES: Record<string, ThemeDefinition> = {
   souq,
   oasis,
   bazaar,
+  mono,
+  bloom,
+  mall,
 };
 
 // REVIEW-FIX: register all themes in themeRegistry so THEME_IDS matches registry

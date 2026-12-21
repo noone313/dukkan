@@ -13,4 +13,7 @@ export * from './themes/food';
 export * from './themes/souq';
 export * from './themes/oasis';
 export * from './themes/bazaar';
+export * from './themes/mono';
+export * from './themes/bloom';
+export * from './themes/mall';
 export * from './themes/registry';

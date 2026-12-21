@@ -349,6 +349,102 @@ const CARDS: Record<OptionsTheme, OptionsCardDef> = {
       },
     ],
   },
+  mono: {
+    titleAr: 'خيارات قالب Mono',
+    titleEn: 'Mono template options',
+    testId: 'mono-options-card',
+    fields: [
+      {
+        key: 'gridColumns',
+        kind: 'select',
+        ar: 'عدد أعمدة الشبكة',
+        en: 'Grid columns',
+        choices: [
+          { value: '2', ar: 'عمودان', en: '2 columns' },
+          { value: '3', ar: '3 أعمدة', en: '3 columns' },
+          { value: '4', ar: '4 أعمدة', en: '4 columns' },
+        ],
+      },
+      {
+        key: 'imageRatio',
+        kind: 'select',
+        ar: 'نسبة صورة المنتج',
+        en: 'Product image ratio',
+        choices: [
+          { value: 'square', ar: 'مربع 1:1', en: 'Square 1:1' },
+          { value: '4:5', ar: 'طولي 4:5', en: 'Portrait 4:5' },
+        ],
+      },
+      { key: 'showPromoBar', kind: 'toggle', ar: 'إظهار الشريط الترويجي', en: 'Show promo bar' },
+    ],
+  },
+  bloom: {
+    titleAr: 'خيارات قالب Bloom',
+    titleEn: 'Bloom template options',
+    testId: 'bloom-options-card',
+    fields: [
+      {
+        key: 'gridColumns',
+        kind: 'select',
+        ar: 'عدد أعمدة الشبكة',
+        en: 'Grid columns',
+        choices: [
+          { value: '2', ar: 'عمودان', en: '2 columns' },
+          { value: '3', ar: '3 أعمدة', en: '3 columns' },
+          { value: '4', ar: '4 أعمدة', en: '4 columns' },
+        ],
+      },
+      {
+        key: 'heroMode',
+        kind: 'select',
+        ar: 'شكل الواجهة الرئيسية',
+        en: 'Hero mode',
+        choices: [
+          { value: 'float', ar: 'بطاقات عائمة', en: 'Floating cards' },
+          { value: 'plain', ar: 'صورة بسيطة', en: 'Plain image' },
+        ],
+      },
+      {
+        key: 'cardRound',
+        kind: 'select',
+        ar: 'انحناء البطاقات',
+        en: 'Card roundness',
+        choices: [
+          { value: 'soft', ar: 'ناعم', en: 'Soft' },
+          { value: 'round', ar: 'دائري واسع', en: 'Extra round' },
+        ],
+      },
+    ],
+  },
+  mall: {
+    titleAr: 'خيارات قالب Mall',
+    titleEn: 'Mall template options',
+    testId: 'mall-options-card',
+    fields: [
+      {
+        key: 'gridColumns',
+        kind: 'select',
+        ar: 'عدد أعمدة الشبكة',
+        en: 'Grid columns',
+        choices: [
+          { value: '2', ar: 'عمودان', en: '2 columns' },
+          { value: '3', ar: '3 أعمدة', en: '3 columns' },
+          { value: '4', ar: '4 أعمدة', en: '4 columns' },
+        ],
+      },
+      { key: 'showCategoryCircles', kind: 'toggle', ar: 'إظهار الأقسام الدائرية', en: 'Show circular categories' },
+      {
+        key: 'rowStyle',
+        kind: 'select',
+        ar: 'شكل صفوف المنتجات',
+        en: 'Product row style',
+        choices: [
+          { value: 'carousel', ar: 'صفوف قابلة للتمرير', en: 'Scrollable rows' },
+          { value: 'grid', ar: 'شبكة', en: 'Grid' },
+        ],
+      },
+    ],
+  },
 };
 
 export function ThemeOptionsCard({

@@ -10,6 +10,9 @@ import { foodThemeOptionsSchema } from './food';
 import { souqThemeOptionsSchema } from './souq';
 import { oasisThemeOptionsSchema } from './oasis';
 import { bazaarThemeOptionsSchema } from './bazaar';
+import { monoThemeOptionsSchema } from './mono';
+import { bloomThemeOptionsSchema } from './bloom';
+import { mallThemeOptionsSchema } from './mall';
 
 export {
   meridianThemeOptionsSchema,
@@ -23,6 +26,9 @@ export {
   souqThemeOptionsSchema,
   oasisThemeOptionsSchema,
   bazaarThemeOptionsSchema,
+  monoThemeOptionsSchema,
+  bloomThemeOptionsSchema,
+  mallThemeOptionsSchema,
 };
 
 // Single source of truth: every theme registration derives from this map.
@@ -38,6 +44,9 @@ export const THEME_OPTION_SCHEMAS = {
   souq: souqThemeOptionsSchema,
   oasis: oasisThemeOptionsSchema,
   bazaar: bazaarThemeOptionsSchema,
+  mono: monoThemeOptionsSchema,
+  bloom: bloomThemeOptionsSchema,
+  mall: mallThemeOptionsSchema,
 } as const satisfies Record<string, z.ZodTypeAny>;
 
 export type ThemeId = keyof typeof THEME_OPTION_SCHEMAS;

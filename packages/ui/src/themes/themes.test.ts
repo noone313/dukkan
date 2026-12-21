@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { THEME_IDS as SHARED_THEME_IDS, THEME_OPTION_SCHEMAS } from '@dukkan/shared';
-import { THEMES, THEME_IDS, THEME_SCHEMAS, boutiqueAppearanceSchema, contrastOn, foodAppearanceSchema, galleryAppearanceSchema, getTheme, journalAppearanceSchema, luminance, marketAppearanceSchema, meridianAppearanceSchema, minimalAppearanceSchema, oasisAppearanceSchema, bazaarAppearanceSchema, souqAppearanceSchema, storeThemeStyle, streetAppearanceSchema, themeRegistry } from './index';
+import { THEMES, THEME_IDS, THEME_SCHEMAS, boutiqueAppearanceSchema, contrastOn, foodAppearanceSchema, galleryAppearanceSchema, getTheme, journalAppearanceSchema, luminance, marketAppearanceSchema, meridianAppearanceSchema, minimalAppearanceSchema, oasisAppearanceSchema, bazaarAppearanceSchema, souqAppearanceSchema, monoAppearanceSchema, bloomAppearanceSchema, mallAppearanceSchema, storeThemeStyle, streetAppearanceSchema, themeRegistry } from './index';
 
 describe('theme registry', () => {
   it('registers exactly the templates declared in @dukkan/shared', () => {
@@ -36,7 +36,7 @@ describe('theme registry', () => {
   });
 
   it('gives each new template its own home and listing composition', () => {
-    for (const id of ['gallery', 'market', 'journal', 'boutique', 'street', 'minimal', 'food', 'souq', 'oasis', 'bazaar']) {
+    for (const id of ['gallery', 'market', 'journal', 'boutique', 'street', 'minimal', 'food', 'souq', 'oasis', 'bazaar', 'mono', 'bloom', 'mall']) {
       const theme = THEMES[id]!;
       expect(typeof theme.Home).toBe('function');
       expect(typeof theme.Listing).toBe('function');
@@ -145,6 +145,18 @@ describe('theme registry', () => {
     });
     expect(bazaarAppearanceSchema.safeParse({ headerTone: 'dark' }).success).toBe(false);
     expect(THEMES.bazaar!.tokens.primary).toBe('#0f766e');
+  });
+
+  it('validates mono, bloom and mall themeOptions with defaults', () => {
+    expect(THEME_SCHEMAS.mono).toBe(monoAppearanceSchema);
+    expect(monoAppearanceSchema.parse({})).toEqual({ gridColumns: '3', imageRatio: '4:5', showPromoBar: true });
+    expect(THEME_SCHEMAS.bloom).toBe(bloomAppearanceSchema);
+    expect(bloomAppearanceSchema.parse({})).toEqual({ gridColumns: '3', heroMode: 'float', cardRound: 'round' });
+    expect(THEME_SCHEMAS.mall).toBe(mallAppearanceSchema);
+    expect(mallAppearanceSchema.parse({})).toEqual({ gridColumns: '4', showCategoryCircles: true, rowStyle: 'carousel' });
+    expect(THEMES.mono!.tokens.primary).toBe('#111111');
+    expect(THEMES.bloom!.tokens.primary).toBe('#7c3aed');
+    expect(THEMES.mall!.tokens.primary).toBe('#1d4ed8');
   });
 
   // FIX: verify meridianAppearanceSchema validates and rejects invalid productView
