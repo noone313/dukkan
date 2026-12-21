@@ -8,6 +8,7 @@ import minimal from './minimal';
 import food from './food';
 import meridian from './meridian';
 import souq from './souq';
+import oasis from './oasis';
 import { THEME_OPTION_SCHEMAS, type ThemeId } from '@dukkan/shared';
 import { themeRegistry } from './registry';
 
@@ -29,6 +30,7 @@ export {
   minimalThemeOptionsSchema as minimalAppearanceSchema,
   foodThemeOptionsSchema as foodAppearanceSchema,
   souqThemeOptionsSchema as souqAppearanceSchema,
+  oasisThemeOptionsSchema as oasisAppearanceSchema,
 } from '@dukkan/shared';
 
 // Derived from the shared schema registry, not maintained by hand.
@@ -44,6 +46,7 @@ export const THEMES: Record<string, ThemeDefinition> = {
   minimal,
   food,
   souq,
+  oasis,
 };
 
 // REVIEW-FIX: register all themes in themeRegistry so THEME_IDS matches registry

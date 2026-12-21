@@ -8,6 +8,7 @@ import { streetThemeOptionsSchema } from './street';
 import { minimalThemeOptionsSchema } from './minimal';
 import { foodThemeOptionsSchema } from './food';
 import { souqThemeOptionsSchema } from './souq';
+import { oasisThemeOptionsSchema } from './oasis';
 
 export {
   meridianThemeOptionsSchema,
@@ -19,6 +20,7 @@ export {
   minimalThemeOptionsSchema,
   foodThemeOptionsSchema,
   souqThemeOptionsSchema,
+  oasisThemeOptionsSchema,
 };
 
 // Single source of truth: every theme registration derives from this map.
@@ -32,6 +34,7 @@ export const THEME_OPTION_SCHEMAS = {
   minimal: minimalThemeOptionsSchema,
   food: foodThemeOptionsSchema,
   souq: souqThemeOptionsSchema,
+  oasis: oasisThemeOptionsSchema,
 } as const satisfies Record<string, z.ZodTypeAny>;
 
 export type ThemeId = keyof typeof THEME_OPTION_SCHEMAS;

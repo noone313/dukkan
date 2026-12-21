@@ -271,6 +271,45 @@ const CARDS: Record<OptionsTheme, OptionsCardDef> = {
       { key: 'showDiscountBadge', kind: 'toggle', ar: 'إظهار شارة الخصم', en: 'Show discount badge' },
     ],
   },
+  oasis: {
+    titleAr: 'خيارات قالب Oasis',
+    titleEn: 'Oasis template options',
+    testId: 'oasis-options-card',
+    fields: [
+      {
+        key: 'gridColumns',
+        kind: 'select',
+        ar: 'عدد أعمدة الشبكة',
+        en: 'Grid columns',
+        choices: [
+          { value: '2', ar: 'عمودان', en: '2 columns' },
+          { value: '3', ar: '3 أعمدة', en: '3 columns' },
+          { value: '4', ar: '4 أعمدة', en: '4 columns' },
+        ],
+      },
+      {
+        key: 'gridStyle',
+        kind: 'select',
+        ar: 'شكل شبكة المنتجات',
+        en: 'Product grid style',
+        choices: [
+          { value: 'table', ar: 'جدول بخطوط رفيعة', en: 'Hairline table' },
+          { value: 'gallery', ar: 'بطاقات متباعدة', en: 'Spaced cards' },
+        ],
+      },
+      {
+        key: 'heroLayout',
+        kind: 'select',
+        ar: 'شكل الواجهة الرئيسية',
+        en: 'Hero layout',
+        choices: [
+          { value: 'overlay', ar: 'صورة كاملة مع نص', en: 'Full image with text' },
+          { value: 'split', ar: 'مقسّمة (نص وصورة)', en: 'Split (text and image)' },
+        ],
+      },
+      { key: 'showFilters', kind: 'toggle', ar: 'إظهار شريط الفلاتر', en: 'Show filter rail' },
+    ],
+  },
 };
 
 export function ThemeOptionsCard({

@@ -9,6 +9,7 @@ import {
   meridianThemeOptionsSchema,
   foodThemeOptionsSchema,
   souqThemeOptionsSchema,
+  oasisThemeOptionsSchema,
   previewThemeOptions,
   themeIdSchema,
   themeOptionDefaults,
@@ -183,6 +184,26 @@ describe('shared theme option schemas', () => {
     expect(THEME_OPTION_SCHEMAS.souq.safeParse({ showFilters: 'yes' }).success).toBe(false);
     expect(THEME_OPTION_SCHEMAS.souq.safeParse({ cardStyle: 'evil' }).success).toBe(false);
     expect(THEME_OPTION_SCHEMAS.souq.safeParse({ extra: true }).success).toBe(false);
+  });
+
+  it('accepts valid oasis options and fills defaults', () => {
+    expect(
+      THEME_OPTION_SCHEMAS.oasis.parse({ gridColumns: '2', gridStyle: 'gallery', showFilters: false }),
+    ).toEqual({ gridColumns: '2', gridStyle: 'gallery', heroLayout: 'overlay', showFilters: false });
+    expect(THEME_OPTION_SCHEMAS.oasis.parse({})).toEqual({
+      gridColumns: '4',
+      gridStyle: 'table',
+      heroLayout: 'overlay',
+      showFilters: true,
+    });
+    expect(THEME_OPTION_SCHEMAS.oasis).toBe(oasisThemeOptionsSchema);
+  });
+
+  it('rejects invalid oasis options and unknown keys', () => {
+    expect(THEME_OPTION_SCHEMAS.oasis.safeParse({ gridStyle: 'evil' }).success).toBe(false);
+    expect(THEME_OPTION_SCHEMAS.oasis.safeParse({ heroLayout: 'video' }).success).toBe(false);
+    expect(THEME_OPTION_SCHEMAS.oasis.safeParse({ showFilters: 'yes' }).success).toBe(false);
+    expect(THEME_OPTION_SCHEMAS.oasis.safeParse({ extra: true }).success).toBe(false);
   });
 
   it('derives THEME_IDS and themeIdSchema from the schema registry', () => {
