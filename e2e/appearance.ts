@@ -105,7 +105,7 @@ async function snapshotAppearance(request: APIRequestContext, storeId: string) {
   return out;
 }
 
-async function acquireAppearanceLock(): Promise<() => Promise<void>> {
+export async function acquireAppearanceLock(): Promise<() => Promise<void>> {
   // Eight theme specs now serialize on this lock; allow enough queue time for the last one.
   const deadline = Date.now() + 110_000;
   for (;;) {

@@ -17,6 +17,7 @@ import { ArrowDown, ArrowUp, ImagePlus, RefreshCw, Trash2 } from 'lucide-react';
 import { THEMES, THEME_SCHEMAS } from '@dukkan/ui/themes';
 import { THEME_IDS, type ThemeId } from '@dukkan/shared';
 import { ThemeOptionsCard } from './theme-options';
+import { THEME_CATEGORY, THEME_CATEGORY_LABELS, type ThemeCategory } from './theme-catalog';
 import type { ThemeDefinition } from '@dukkan/ui/themes';
 import { clientFetch } from '@/lib/api-client';
 import { useI18n } from '@/components/i18n-provider';
@@ -131,8 +132,11 @@ export function AppearanceClient({
   const logoRef = useRef<HTMLInputElement>(null);
   const heroRef = useRef<HTMLInputElement>(null);
 
+  const [themeCategory, setThemeCategory] = useState<'all' | ThemeCategory>('all');
   const activeTheme = THEMES[theme] ?? THEMES.meridian!;
-  const cards = THEME_ORDER.map((id) => ({ id, theme: THEMES[id] as ThemeDefinition }));
+  const cards = THEME_ORDER.filter((id) => themeCategory === 'all' || THEME_CATEGORY[id] === themeCategory).map(
+    (id) => ({ id, theme: THEMES[id] as ThemeDefinition }),
+  );
 
   const previewUrl = useMemo(() => {
     const params = new URLSearchParams({
@@ -195,13 +199,19 @@ export function AppearanceClient({
     setHidden((h) => (h.includes(key) ? h.filter((x) => x !== key) : [...h, key]));
 
   const pickTheme = (id: ThemeId) => {
+    // Selecting a template does not touch the merchant's colours or fonts;
+    // applying the template identity is an explicit action below.
     setTheme(id);
-    const next = THEMES[id];
+  };
+
+  const applyThemeIdentity = () => {
+    const next = THEMES[theme];
     if (!next) return;
     setPrimaryColor(next.palette.primary[0]!);
     setAccentColor(next.tokens.accent);
-    if (!next.fonts.ar.includes(fontAr)) setFontAr(next.fonts.ar[0] as FontId);
-    if (!next.fonts.en.includes(fontEn)) setFontEn(next.fonts.en[0] as FontId);
+    setFontAr(next.fonts.ar[0] as FontId);
+    setFontEn(next.fonts.en[0] as FontId);
+    setPreviewNonce((nonce) => nonce + 1);
   };
 
   const save = async () => {
@@ -265,29 +275,70 @@ export function AppearanceClient({
             <CardHeader>
               <CardTitle>{arLabel('القالب', 'Template')}</CardTitle>
             </CardHeader>
-            <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {cards.map(({ id, theme: def }) => (
-                <button
-                  key={id}
-                  type="button"
-                  disabled={!canEdit}
-                  onClick={() => pickTheme(id)}
-                  className={`rounded-xl border p-4 text-start transition-all ${
-                    theme === id ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'border-border hover:bg-secondary/40'
-                  }`}
-                >
-                  <div className="mb-3 flex items-center gap-1.5">
-                    <span className="size-6 rounded-full border border-black/10" style={{ backgroundColor: def.tokens.bg }} />
-                    <span className="size-6 rounded-full border border-black/10" style={{ backgroundColor: def.palette.primary[0] }} />
-                    <span className="size-6 rounded-full border border-black/10" style={{ backgroundColor: def.tokens.accent }} />
-                    <span className="ms-auto text-[10px] uppercase tracking-wide text-muted-foreground">{def.id}</span>
-                  </div>
-                  <p className="text-sm font-semibold">{def.name}</p>
-                  <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
-                    {locale === 'ar' ? def.tagline.ar : def.tagline.en}
-                  </p>
-                </button>
-              ))}
+            <CardContent className="space-y-3">
+              <div className="flex flex-wrap gap-2">
+                {(['all', 'formal', 'modern', 'sector'] as const).map((category) => {
+                  const count =
+                    category === 'all'
+                      ? THEME_ORDER.length
+                      : THEME_ORDER.filter((id) => THEME_CATEGORY[id] === category).length;
+                  const active = themeCategory === category;
+                  return (
+                    <button
+                      key={category}
+                      type="button"
+                      onClick={() => setThemeCategory(category)}
+                      className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs transition-colors ${
+                        active
+                          ? 'border-primary bg-primary text-primary-foreground'
+                          : 'border-border text-muted-foreground hover:bg-secondary/40'
+                      }`}
+                    >
+                      {category === 'all'
+                        ? arLabel('الكل', 'All')
+                        : arLabel(THEME_CATEGORY_LABELS[category].ar, THEME_CATEGORY_LABELS[category].en)}
+                      <span className="tabular-nums opacity-70">{count}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {cards.map(({ id, theme: def }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    disabled={!canEdit}
+                    onClick={() => pickTheme(id)}
+                    className={`rounded-xl border p-4 text-start transition-all ${
+                      theme === id ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'border-border hover:bg-secondary/40'
+                    }`}
+                  >
+                    <div className="mb-3 flex items-center gap-1.5">
+                      <span className="size-6 rounded-full border border-black/10" style={{ backgroundColor: def.tokens.bg }} />
+                      <span className="size-6 rounded-full border border-black/10" style={{ backgroundColor: def.palette.primary[0] }} />
+                      <span className="size-6 rounded-full border border-black/10" style={{ backgroundColor: def.tokens.accent }} />
+                      <span className="ms-auto rounded-full bg-secondary px-2 py-0.5 text-[10px] text-muted-foreground">
+                        {arLabel(THEME_CATEGORY_LABELS[THEME_CATEGORY[id]].ar, THEME_CATEGORY_LABELS[THEME_CATEGORY[id]].en)}
+                      </span>
+                    </div>
+                    <p className="text-sm font-semibold">{def.name}</p>
+                    <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
+                      {locale === 'ar' ? def.tagline.ar : def.tagline.en}
+                    </p>
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-border p-3">
+                <p className="text-xs text-muted-foreground">
+                  {arLabel(
+                    'ألوان المتجر المحفوظة قد تختلف عن هوية القالب المختار.',
+                    'Your saved store colours may differ from the selected template identity.',
+                  )}
+                </p>
+                <Button type="button" variant="outline" size="sm" disabled={!canEdit} onClick={applyThemeIdentity}>
+                  {arLabel('استخدم ألوان وخطوط هذا الثيم', "Use this theme's colours and fonts")}
+                </Button>
+              </div>
             </CardContent>
           </Card>
 
