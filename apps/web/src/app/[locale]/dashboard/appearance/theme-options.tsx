@@ -241,6 +241,36 @@ const CARDS: Record<OptionsTheme, OptionsCardDef> = {
       },
     ],
   },
+  souq: {
+    titleAr: 'خيارات قالب Souq',
+    titleEn: 'Souq template options',
+    testId: 'souq-options-card',
+    fields: [
+      {
+        key: 'gridColumns',
+        kind: 'select',
+        ar: 'عدد أعمدة الشبكة',
+        en: 'Grid columns',
+        choices: [
+          { value: '2', ar: 'عمودان', en: '2 columns' },
+          { value: '3', ar: '3 أعمدة', en: '3 columns' },
+          { value: '4', ar: '4 أعمدة', en: '4 columns' },
+        ],
+      },
+      { key: 'showFilters', kind: 'toggle', ar: 'إظهار شريط الفلاتر', en: 'Show filter rail' },
+      {
+        key: 'cardStyle',
+        kind: 'select',
+        ar: 'شكل بطاقة المنتج',
+        en: 'Product card style',
+        choices: [
+          { value: 'bordered', ar: 'بإطار', en: 'Bordered' },
+          { value: 'flat', ar: 'مسطّحة', en: 'Flat' },
+        ],
+      },
+      { key: 'showDiscountBadge', kind: 'toggle', ar: 'إظهار شارة الخصم', en: 'Show discount badge' },
+    ],
+  },
 };
 
 export function ThemeOptionsCard({

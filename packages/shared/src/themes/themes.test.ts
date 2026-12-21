@@ -8,6 +8,7 @@ import {
   marketThemeOptionsSchema,
   meridianThemeOptionsSchema,
   foodThemeOptionsSchema,
+  souqThemeOptionsSchema,
   previewThemeOptions,
   themeIdSchema,
   themeOptionDefaults,
@@ -157,6 +158,31 @@ describe('shared theme option schemas', () => {
     expect(THEME_OPTION_SCHEMAS.food.safeParse({ showCategoryTabs: 'yes' }).success).toBe(false);
     expect(THEME_OPTION_SCHEMAS.food.safeParse({ priceStyle: 'huge' }).success).toBe(false);
     expect(THEME_OPTION_SCHEMAS.food.safeParse({ extra: true }).success).toBe(false);
+  });
+
+  it('accepts valid souq options and fills defaults', () => {
+    expect(
+      THEME_OPTION_SCHEMAS.souq.parse({
+        gridColumns: '2',
+        showFilters: false,
+        cardStyle: 'flat',
+        showDiscountBadge: false,
+      }),
+    ).toEqual({ gridColumns: '2', showFilters: false, cardStyle: 'flat', showDiscountBadge: false });
+    expect(THEME_OPTION_SCHEMAS.souq.parse({})).toEqual({
+      gridColumns: '4',
+      showFilters: true,
+      cardStyle: 'bordered',
+      showDiscountBadge: true,
+    });
+    expect(THEME_OPTION_SCHEMAS.souq).toBe(souqThemeOptionsSchema);
+  });
+
+  it('rejects invalid souq options and unknown keys', () => {
+    expect(THEME_OPTION_SCHEMAS.souq.safeParse({ gridColumns: '5' }).success).toBe(false);
+    expect(THEME_OPTION_SCHEMAS.souq.safeParse({ showFilters: 'yes' }).success).toBe(false);
+    expect(THEME_OPTION_SCHEMAS.souq.safeParse({ cardStyle: 'evil' }).success).toBe(false);
+    expect(THEME_OPTION_SCHEMAS.souq.safeParse({ extra: true }).success).toBe(false);
   });
 
   it('derives THEME_IDS and themeIdSchema from the schema registry', () => {
