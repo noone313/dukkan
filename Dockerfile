@@ -21,6 +21,7 @@ COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 COPY apps/api/package.json apps/api/
 COPY packages/config/package.json packages/config/
 COPY packages/db/package.json packages/db/
+COPY packages/shared/package.json packages/shared/
 RUN pnpm install --frozen-lockfile --prod --filter "@dukkan/api..."
 
 FROM node:22-alpine AS runtime
@@ -35,6 +36,7 @@ COPY --chown=node:node --from=api-prod /app /app/api
 COPY --chown=node:node --from=build /app/apps/api/dist /app/api/apps/api/dist
 COPY --chown=node:node --from=build /app/packages/config/dist /app/api/packages/config/dist
 COPY --chown=node:node --from=build /app/packages/db/dist /app/api/packages/db/dist
+COPY --chown=node:node --from=build /app/packages/shared/dist /app/api/packages/shared/dist
 COPY --chown=node:node --from=build /app/packages/db/migrations /app/api/packages/db/migrations
 COPY --chown=node:node --from=build /app/apps/web/.next/standalone /app/web
 COPY --chown=node:node --from=build /app/apps/web/.next/static /app/web/apps/web/.next/static

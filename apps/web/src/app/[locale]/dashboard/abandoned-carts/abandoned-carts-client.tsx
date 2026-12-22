@@ -277,18 +277,17 @@ export function AbandonedCartsClient({
 
       <div className="overflow-x-auto rounded-xl border border-border bg-card">
         <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-border text-xs text-muted-foreground">
-              {table.getHeaderGroups().map((group) => (
-                <tr key={group.id}>
-                  {group.headers.map((header) => (
-                    <th key={header.id} className="px-4 py-2.5 text-start font-medium">
-                      {flexRender(header.column.columnDef.header, header.getContext())}
-                    </th>
-                  ))}
-                </tr>
-              ))}
-            </tr>
+          {/* FIX(A11): header rows must be direct children of <thead> (no nested <tr>). */}
+          <thead className="text-xs text-muted-foreground">
+            {table.getHeaderGroups().map((group) => (
+              <tr key={group.id} className="border-b border-border">
+                {group.headers.map((header) => (
+                  <th key={header.id} className="px-4 py-2.5 text-start font-medium">
+                    {flexRender(header.column.columnDef.header, header.getContext())}
+                  </th>
+                ))}
+              </tr>
+            ))}
           </thead>
           <tbody>
             {table.getRowModel().rows.map((row) => (

@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Inject,
   Injectable,
   UnauthorizedException,
@@ -8,7 +9,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { hash, verify } from '@node-rs/argon2';
-import { and, eq, gt } from '@dukkan/db';
+import { and, eq, gt, sql } from '@dukkan/db';
 import {
   passwordResetTokens,
   paymentMethods,
@@ -28,6 +29,7 @@ export interface SessionUser {
   email: string;
   name: string;
   isSuperAdmin: boolean;
+  tokenVersion: number;
   stores: { id: string; name: string; slug: string; role: string; status: string; plan: string }[];
 }
 
@@ -70,6 +72,7 @@ export class AuthService {
       email: user.email,
       name: user.name,
       isSuperAdmin: user.isSuperAdmin,
+      tokenVersion: user.tokenVersion,
       stores: memberships,
     };
   }
@@ -81,6 +84,7 @@ export class AuthService {
       email: user.email,
       name: user.name,
       isSuperAdmin: user.isSuperAdmin,
+      tv: user.tokenVersion,
       stores: user.stores.map((s) => ({ id: s.id, role: s.role })),
     };
     const access = this.jwt.sign(payload);
@@ -173,11 +177,18 @@ export class AuthService {
     const ok = await verify(user.passwordHash, password).catch(() => false);
     if (!ok) throw new UnauthorizedException('INVALID_CREDENTIALS');
     const sessionUser = await this.loadSessionUser(user.id);
+    if (
+      !sessionUser.isSuperAdmin &&
+      sessionUser.stores.length > 0 &&
+      sessionUser.stores.every((s) => s.status === 'suspended')
+    ) {
+      throw new ForbiddenException('STORE_SUSPENDED');
+    }
     return { user: sessionUser, tokens: this.signTokens(sessionUser) };
   }
 
   async refresh(refreshToken: string): Promise<{ user: SessionUser; tokens: Tokens }> {
-    let payload: { sub?: string; type?: string };
+    let payload: { sub?: string; type?: string; tv?: number };
     try {
       payload = this.jwt.verify(refreshToken, {
         secret: this.config.get<string>('JWT_REFRESH_SECRET') ?? 'dev-refresh',
@@ -187,7 +198,36 @@ export class AuthService {
     }
     if (payload.type !== 'user' || !payload.sub) throw new UnauthorizedException('UNAUTHORIZED');
     const user = await this.loadSessionUser(payload.sub);
+    if (payload.tv !== user.tokenVersion) throw new UnauthorizedException('UNAUTHORIZED');
     return { user, tokens: this.signTokens(user) };
+  }
+
+  /** FIX(A11): logout revokes the session server-side by bumping the user's token version. */
+  async logout(accessToken?: string, refreshToken?: string): Promise<void> {
+    let userId: string | null = null;
+    if (accessToken) {
+      try {
+        const payload = this.jwt.verify(accessToken);
+        if (payload?.type === 'user' && typeof payload.sub === 'string') userId = payload.sub;
+      } catch {
+        /* expired access token — fall back to the refresh cookie */
+      }
+    }
+    if (!userId && refreshToken) {
+      try {
+        const payload = this.jwt.verify(refreshToken, {
+          secret: this.config.get<string>('JWT_REFRESH_SECRET') ?? 'dev-refresh',
+        });
+        if (payload?.type === 'user' && typeof payload.sub === 'string') userId = payload.sub;
+      } catch {
+        /* unauthenticated logout: nothing to revoke */
+      }
+    }
+    if (!userId) return;
+    await this.db
+      .update(users)
+      .set({ tokenVersion: sql`${users.tokenVersion} + 1`, updatedAt: new Date() })
+      .where(eq(users.id, userId));
   }
 
   async forgotPassword(email: string): Promise<void> {
@@ -212,7 +252,10 @@ export class AuthService {
       .limit(1);
     if (!row) throw new BadRequestException('TOKEN_INVALID');
     const passwordHash = await hash(password);
-    await this.db.update(users).set({ passwordHash, updatedAt: new Date() }).where(eq(users.id, row.userId));
+    await this.db
+      .update(users)
+      .set({ passwordHash, tokenVersion: sql`${users.tokenVersion} + 1`, updatedAt: new Date() })
+      .where(eq(users.id, row.userId));
     await this.db.delete(passwordResetTokens).where(eq(passwordResetTokens.userId, row.userId));
     await this.audit.log({ actorId: row.userId, actorEmail: '', action: 'auth.password_reset', entity: 'user' });
   }

@@ -1,11 +1,22 @@
 export type CsvValue = string | number | null | undefined;
 
+/**
+ * Neutralize spreadsheet formula injection (cells starting with = + - @ or a
+ * leading tab/CR). Text cells only: numeric values such as negative amounts
+ * stay numeric.
+ */
+export function sanitizeCsvCell(value: CsvValue): string {
+  const text = value === null || value === undefined ? '' : String(value);
+  if (typeof value === 'string' && /^[\t\r ]*[=+\-@]/.test(text)) return `'${text}`;
+  return text;
+}
+
 export function toCsv(rows: CsvValue[][]): string {
   return rows
     .map((row) =>
       row
         .map((cell) => {
-          const value = cell === null || cell === undefined ? '' : String(cell);
+          const value = sanitizeCsvCell(cell);
           return /[",\n\r]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
         })
         .join(','),

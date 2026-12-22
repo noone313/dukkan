@@ -1,6 +1,6 @@
 // FIX: E2E test for Journal RTL/LTR, purchase flow, and themeOptions save/apply + API validation
 import { expect, test } from '@playwright/test';
-import { appearanceIsolation, auraStoreId, loginAsOwner } from './appearance';
+import { addToCart, appearanceIsolation, auraStoreId, loginAsOwner, pickPurchasableProduct } from './appearance';
 
 appearanceIsolation();
 
@@ -15,19 +15,13 @@ test('journal renders RTL/LTR and completes product-to-cart flow', async ({ page
   await expect(page.getByTestId('journal-home')).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
 
-  const list = await (await page.request.get('/api/storefront/aura/products?limit=48')).json();
   // Skip products created by other specs (they can be deleted mid-run in a parallel suite).
-  const purchasable = (list.items as { slug: string; stock: number; images: string[] }[]).find(
-    (p) => p.stock > 0 && p.images.length > 0 && !/^(abandoned|e2e|cod-settlement|test)-/.test(p.slug),
-  );
-  expect(purchasable, 'aura needs at least one in-stock product').toBeTruthy();
-  await page.goto(`/ar/s/aura/p/${purchasable!.slug}?preview=1&theme=journal`);
+  const purchasable = await pickPurchasableProduct(page.request, { requireImage: true });
+  await page.goto(`/ar/s/aura/p/${purchasable.slug}?preview=1&theme=journal`);
   await page.locator('.storefront[data-hydrated="true"]').waitFor();
   await expect(page.getByTestId('journal-product')).toBeVisible();
   await expect(page.locator('h1').first()).toBeVisible();
-
-  await page.getByRole('button', { name: 'أضف إلى السلة' }).first().click();
-  await expect(page.locator('[data-cart-target]').first()).toContainText(/[1-9]/, { timeout: 8000 });
+  await addToCart(page);
 });
 
 test('merchant saves journal themeOptions and storefront applies them', async ({ page }) => {

@@ -71,6 +71,13 @@
       "when": 1797824000000,
       "tag": "0009_void_cod_settlements",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797900000000,
+      "tag": "0010_session_token_version",
+      "breakpoints": true
     }
   ]
 }

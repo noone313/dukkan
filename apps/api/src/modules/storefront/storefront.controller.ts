@@ -136,7 +136,9 @@ export class StorefrontController {
   }
 
   @Post('account/logout')
-  logout(@Res({ passthrough: true }) res: Response) {
+  async logout(@Req() req: ApiRequest, @Res({ passthrough: true }) res: Response) {
+    const cookies = req.cookies as Record<string, string> | undefined;
+    await this.sf.revokeCustomer({ access: cookies?.customer_access, refresh: cookies?.customer_refresh });
     const opts = cookieOptions(this.config, 0);
     res.clearCookie('customer_access', { ...opts, maxAge: undefined });
     res.clearCookie('customer_refresh', { ...opts, maxAge: undefined });

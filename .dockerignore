@@ -9,10 +9,10 @@
 **/playwright-report
 **/tsconfig.tsbuildinfo
 .env
-.env.local
-.env.production
+.env.*
+!.env.example
+!.env.production.example
 *.log
 docs
-
 /uploads
 /uploads-tmp

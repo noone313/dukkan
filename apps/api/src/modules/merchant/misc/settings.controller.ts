@@ -23,6 +23,7 @@ import { JwtAuthGuard, StoreAccessGuard } from '../../../common/guards';
 import type { ApiRequest } from '../../../common/types';
 import { ZodPipe } from '../../../common/zod.pipe';
 import { isOwner } from '../../../common/utils';
+import { assertPublicHttpUrl, UnsafeUrlError } from '../../../common/ssrf';
 
 const FONT_IDS = [
   'notoNaskh',
@@ -166,6 +167,17 @@ export class SettingsController {
     }
     if (body.appearance) {
       const patch = Object.fromEntries(Object.entries(body.appearance).filter(([, v]) => v !== undefined));
+      // FIX(A11): block SSRF — a webhook URL must be a public http(s) destination.
+      if (typeof patch.webhookUrl === 'string' && patch.webhookUrl.trim()) {
+        try {
+          await assertPublicHttpUrl(patch.webhookUrl);
+        } catch (error) {
+          if (error instanceof UnsafeUrlError) {
+            throw new BadRequestException({ message: 'INVALID_WEBHOOK_URL', reason: error.message });
+          }
+          throw error;
+        }
+      }
       if (patch.themeOptions) {
         const [existing] = await this.handle.db
           .select({ themeOptions: storeSettings.themeOptions })

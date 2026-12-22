@@ -308,8 +308,8 @@ export class StorefrontService {
 
   // ---------- customer accounts ----------
 
-  private customerTokens(customerId: string, storeId: string, email: string): CustomerTokens {
-    const payload = { sub: customerId, type: 'customer' as const, storeId, email };
+  private customerTokens(customerId: string, storeId: string, email: string, tokenVersion: number): CustomerTokens {
+    const payload = { sub: customerId, type: 'customer' as const, storeId, email, tv: tokenVersion };
     return {
       access: this.jwt.sign(payload),
       refresh: this.jwt.sign(payload, {
@@ -336,14 +336,14 @@ export class StorefrontService {
         .where(eq(customers.id, existing.id))
         .returning();
       await this.attachOrders(store.id, updated!.id, email);
-      return { customer: this.safeCustomer(updated!), tokens: this.customerTokens(updated!.id, store.id, email) };
+      return { customer: this.safeCustomer(updated!), tokens: this.customerTokens(updated!.id, store.id, email, updated!.tokenVersion) };
     }
     const [customer] = await this.db
       .insert(customers)
       .values({ storeId: store.id, email, name: input.name.trim(), phone: input.phone ?? null, passwordHash: await hash(input.password) })
       .returning();
     await this.attachOrders(store.id, customer!.id, email);
-    return { customer: this.safeCustomer(customer!), tokens: this.customerTokens(customer!.id, store.id, email) };
+    return { customer: this.safeCustomer(customer!), tokens: this.customerTokens(customer!.id, store.id, email, customer!.tokenVersion) };
   }
 
   async customerLogin(slug: string, email: string, password: string) {
@@ -359,8 +359,34 @@ export class StorefrontService {
     await this.attachOrders(store.id, customer.id, customer.email);
     return {
       customer: this.safeCustomer(customer),
-      tokens: this.customerTokens(customer.id, store.id, customer.email),
+      tokens: this.customerTokens(customer.id, store.id, customer.email, customer.tokenVersion),
     };
+  }
+
+  /** FIX(A11): customer logout bumps tokenVersion so old access/refresh cookies stop working. */
+  async revokeCustomer(tokens: { access?: string; refresh?: string }): Promise<void> {
+    let payload: { sub?: string; storeId?: string; type?: string } | null = null;
+    if (tokens.access) {
+      try {
+        payload = this.jwt.verify(tokens.access);
+      } catch {
+        payload = null;
+      }
+    }
+    if (!payload && tokens.refresh) {
+      try {
+        payload = this.jwt.verify(tokens.refresh, {
+          secret: this.config.get<string>('JWT_REFRESH_SECRET') ?? 'dev-refresh',
+        });
+      } catch {
+        payload = null;
+      }
+    }
+    if (!payload || payload.type !== 'customer' || !payload.sub || !payload.storeId) return;
+    await this.db
+      .update(customers)
+      .set({ tokenVersion: sql`${customers.tokenVersion} + 1` })
+      .where(and(eq(customers.id, payload.sub), eq(customers.storeId, payload.storeId)));
   }
 
   private async attachOrders(storeId: string, customerId: string, email: string) {
@@ -451,7 +477,10 @@ export class StorefrontService {
     const patch: Record<string, unknown> = {};
     if (input.name) patch.name = input.name.trim();
     if (input.phone) patch.phone = input.phone;
-    if (input.password) patch.passwordHash = await hash(input.password);
+    if (input.password) {
+      patch.passwordHash = await hash(input.password);
+      patch.tokenVersion = sql`${customers.tokenVersion} + 1`;
+    }
     await this.db.update(customers).set(patch).where(eq(customers.id, customerId));
     return this.customerMe(storeId, customerId);
   }

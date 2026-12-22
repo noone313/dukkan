@@ -1,6 +1,6 @@
 // FIX: E2E test for Minimal RTL/LTR, header styles, purchase flow, and themeOptions save/apply + API validation
 import { expect, test } from '@playwright/test';
-import { appearanceIsolation, auraStoreId, loginAsOwner } from './appearance';
+import { addToCart, appearanceIsolation, auraStoreId, loginAsOwner, pickPurchasableProduct } from './appearance';
 
 appearanceIsolation();
 
@@ -30,24 +30,12 @@ test('minimal renders RTL/LTR, previews options, and completes product-to-cart f
   await expect(page.getByTestId('minimal-home')).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
 
-  const list = await (await page.request.get('/api/storefront/aura/products?limit=48')).json();
-  let purchasable: { slug: string } | undefined;
-  for (const p of list.items as { slug: string; stock: number }[]) {
-    if (p.stock <= 0) continue;
-    const detail = await (await page.request.get(`/api/storefront/aura/products/${p.slug}`)).json();
-    if ((detail.variants ?? []).length === 0) {
-      purchasable = p;
-      break;
-    }
-  }
-  expect(purchasable, 'aura needs an in-stock product without variants').toBeTruthy();
-  await page.goto(`/ar/s/aura/p/${purchasable!.slug}?preview=1&theme=minimal`);
+  const purchasable = await pickPurchasableProduct(page.request);
+  await page.goto(`/ar/s/aura/p/${purchasable.slug}?preview=1&theme=minimal`);
   await page.locator('.storefront[data-hydrated="true"]').waitFor();
   await expect(page.getByTestId('minimal-product')).toBeVisible();
   await expect(page.locator('h1').first()).toBeVisible();
-
-  await page.getByRole('button', { name: 'أضف إلى السلة' }).first().click();
-  await expect(page.locator('[data-cart-target]').first()).toContainText(/[1-9]/, { timeout: 8000 });
+  await addToCart(page);
 });
 
 test('merchant saves minimal themeOptions and storefront applies them', async ({ page }) => {

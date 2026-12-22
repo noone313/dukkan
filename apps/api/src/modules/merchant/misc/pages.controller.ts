@@ -3,6 +3,7 @@ import {
   Body,
   Controller,
   Delete,
+  ForbiddenException,
   Get,
   Inject,
   Param,
@@ -22,6 +23,7 @@ import { AuditService } from '../../../core/audit.service';
 import { JwtAuthGuard, StoreAccessGuard } from '../../../common/guards';
 import type { ApiRequest } from '../../../common/types';
 import { ZodPipe } from '../../../common/zod.pipe';
+import { isOwner } from '../../../common/utils';
 
 const pageSchema = z.object({
   slug: z.string().regex(/^[a-z0-9-]{2,60}$/),
@@ -37,6 +39,13 @@ function clean(html: string) {
     allowedTags: ['p', 'br', 'strong', 'em', 'u', 'h2', 'h3', 'ul', 'ol', 'li', 'a', 'blockquote', 'img'],
     allowedAttributes: { a: ['href', 'target', 'rel'], img: ['src', 'alt'] },
     allowedSchemes: ['http', 'https', 'mailto'],
+    // FIX(A11): links opened in a new tab never get a handle on window.opener.
+    transformTags: {
+      a: (tagName, attribs) => ({
+        tagName,
+        attribs: attribs.target === '_blank' ? { ...attribs, rel: 'noopener noreferrer' } : attribs,
+      }),
+    },
   });
 }
 
@@ -112,6 +121,7 @@ export class PagesController {
 
   @Delete(':id')
   async remove(@Req() req: ApiRequest, @Param('id') id: string) {
+    if (!isOwner(req.memberRole)) throw new ForbiddenException('OWNER_ONLY');
     await this.handle.db.delete(pages).where(and(eq(pages.id, id), eq(pages.storeId, req.storeId!)));
     await this.cache.invalidate(req.storeId!);
     return { ok: true };

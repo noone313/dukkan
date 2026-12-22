@@ -7,6 +7,15 @@ import { findCategory, getStoreConfig } from '@/lib/storefront';
 import { serverFetch } from '@/lib/api';
 import type { ProductDetail, VariantRow } from '@/lib/types';
 
+function serializeJsonLd(value: unknown): string {
+  return JSON.stringify(value)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+}
+
 interface Summary {
   id: string;
   slug: string;
@@ -94,7 +103,11 @@ export default async function ProductPage({
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script
+        type="application/ld+json"
+        // FIX(A11): escape markup characters so merchant text cannot close the script tag.
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+      />
       <ProductPageRenderer
         themeId={config.store.theme}
         store={config.store}

@@ -3,6 +3,7 @@ import {
   Body,
   Controller,
   Delete,
+  ForbiddenException,
   Get,
   Inject,
   Param,
@@ -20,7 +21,7 @@ import { CacheService } from '../../../core/cache.service';
 import { JwtAuthGuard, StoreAccessGuard } from '../../../common/guards';
 import type { ApiRequest } from '../../../common/types';
 import { ZodPipe } from '../../../common/zod.pipe';
-import { money } from '../../../common/utils';
+import { isOwner, money } from '../../../common/utils';
 
 const shippingSchema = z.object({
   nameAr: z.string().min(1).max(80),
@@ -77,6 +78,7 @@ export class ShippingController {
 
   @Delete(':id')
   async remove(@Req() req: ApiRequest, @Param('id') id: string) {
+    if (!isOwner(req.memberRole)) throw new ForbiddenException('OWNER_ONLY');
     await this.handle.db
       .delete(shippingMethods)
       .where(and(eq(shippingMethods.id, id), eq(shippingMethods.storeId, req.storeId!)));
@@ -111,6 +113,7 @@ export class PaymentMethodsController {
     @Param('id') id: string,
     @Body(new ZodPipe(toggleSchema)) body: z.infer<typeof toggleSchema>,
   ) {
+    if (!isOwner(req.memberRole)) throw new ForbiddenException('OWNER_ONLY');
     const [row] = await this.handle.db
       .update(paymentMethods)
       .set({ isActive: body.isActive })

@@ -1,25 +1,31 @@
 import { expect, test } from '@playwright/test';
+import { acquireAppearanceLock, authenticate, auraStoreId } from './appearance';
 
-test('checkout from the storefront creates an order visible to the merchant', async ({ page, playwright }) => {
+test('checkout from the storefront creates an order visible to the merchant', async ({ page, browser }) => {
   const email = `e2e-${Date.now()}@example.com`;
 
   // Pick an in-stock product without variants: stock drains across runs, and variant products need a variant choice.
   const list = await (await page.request.get('/api/storefront/aura/products?limit=48')).json();
   let slug = '';
+  let bestStock = 0;
   for (const p of list.items as { slug: string; stock: number }[]) {
-    if (p.stock <= 0) continue;
+    if (p.stock <= bestStock) continue;
     const detail = await (await page.request.get(`/api/storefront/aura/products/${p.slug}`)).json();
     if ((detail.variants ?? []).length === 0) {
       slug = p.slug;
-      break;
+      bestStock = p.stock;
     }
   }
   expect(slug, 'aura needs an in-stock product without variants').toBeTruthy();
   // Pin the journal template for product + checkout so the test does not depend on aura's saved theme.
   await page.goto(`/ar/s/aura/p/${slug}?preview=1&theme=journal`);
   await page.locator('.storefront[data-hydrated="true"]').waitFor();
+  const addResponse = page.waitForResponse(
+    (res) => res.url().includes('/cart/items') && res.request().method() === 'POST',
+  );
   await page.getByRole('button', { name: 'أضف إلى السلة' }).first().click();
-  await expect(page.locator('[data-cart-target]').first()).toContainText(/[1-9]/, { timeout: 8000 });
+  expect((await addResponse).status()).toBe(201);
+  await expect(page.locator('[data-cart-target]').first()).toContainText(/[1-9]/, { timeout: 10_000 });
   await page.waitForTimeout(800);
   await page.keyboard.press('Escape');
 
@@ -40,39 +46,40 @@ test('checkout from the storefront creates an order visible to the merchant', as
   const orderNumber = Number(page.url().match(/order\/(\d+)/)?.[1]);
   expect(orderNumber).toBeGreaterThan(0);
 
-  const api = await playwright.request.newContext({ baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:3000' });
-  const login = await api.post('/api/auth/login', {
-    data: { email: 'owner@aura.dev', password: 'Merchant@1234' },
-  });
-  expect(login.ok()).toBeTruthy();
-  const { user } = await login.json();
-  const store = user.stores.find((s: { slug: string }) => s.slug === 'aura');
-
-  const res = await api.get('/api/merchant/orders?limit=100', { headers: { 'x-store-id': store.id } });
+  // Reuse the cached owner session instead of another login (login is throttled per IP).
+  const api = await browser.newContext();
+  await authenticate(api);
+  const storeId = await auraStoreId(api.request);
+  const res = await api.request.get('/api/merchant/orders?limit=100', { headers: { 'x-store-id': storeId } });
   expect(res.ok()).toBeTruthy();
   const { items } = await res.json();
   expect(items.some((o: { number: number }) => o.number === orderNumber)).toBeTruthy();
-  await api.dispose();
+  await api.close();
 });
 
 test('market template completes the multi-step checkout', async ({ page }) => {
   // Pick an in-stock product without variants: studio-headphones drains across runs.
   const products = await (await page.request.get('/api/storefront/watt/products?limit=48')).json();
   let slug = '';
+  let bestStock = 0;
   for (const product of products.items as { slug: string; stock: number }[]) {
-    if (product.stock <= 0) continue;
+    if (product.stock <= bestStock) continue;
     const detail = await (await page.request.get(`/api/storefront/watt/products/${product.slug}`)).json();
     if ((detail.variants ?? []).length === 0) {
       slug = product.slug;
-      break;
+      bestStock = product.stock;
     }
   }
   expect(slug, 'watt needs an in-stock product without variants').toBeTruthy();
 
   await page.goto(`/ar/s/watt/p/${slug}`);
   await page.locator('.storefront[data-hydrated="true"]').waitFor();
+  const addResponse = page.waitForResponse(
+    (res) => res.url().includes('/cart/items') && res.request().method() === 'POST',
+  );
   await page.getByRole('button', { name: 'أضف إلى السلة' }).first().click();
-  await expect(page.locator('[data-cart-target]').first()).toContainText(/[1-9]/, { timeout: 8000 });
+  expect((await addResponse).status()).toBe(201);
+  await expect(page.locator('[data-cart-target]').first()).toContainText(/[1-9]/, { timeout: 10_000 });
   await page.waitForTimeout(800);
   await page.keyboard.press('Escape');
   await page.goto('/ar/s/watt/checkout');
@@ -117,18 +124,25 @@ test('merchant logs in, sees the overview and the seeded orders list', async ({ 
 });
 
 test('template preview renders different branding instantly', async ({ page }) => {
-  const bg = async (url: string) => {
-    await page.goto(url);
-    return page.locator('.storefront').evaluate((el) => getComputedStyle(el).getPropertyValue('--st-bg').trim());
-  };
+  // Theme specs temporarily save aura's theme under the shared lock; wait for it
+  // so the saved-theme comparison always reads aura's restored theme.
+  const release = await acquireAppearanceLock();
+  try {
+    const bg = async (url: string) => {
+      await page.goto(url);
+      return page.locator('.storefront').evaluate((el) => getComputedStyle(el).getPropertyValue('--st-bg').trim());
+    };
 
-  const gallery = await bg('/ar/s/aura?preview=1&theme=gallery');
-  const market = await bg('/ar/s/aura?preview=1&theme=market');
-  const saved = await bg('/ar/s/aura');
+    const gallery = await bg('/ar/s/aura?preview=1&theme=gallery');
+    const market = await bg('/ar/s/aura?preview=1&theme=market');
+    const saved = await bg('/ar/s/aura');
 
-  expect(gallery).not.toBe(market);
-  expect(saved).not.toBe(gallery);
-  expect(saved).not.toBe(market);
+    expect(gallery).not.toBe(market);
+    expect(saved).not.toBe(gallery);
+    expect(saved).not.toBe(market);
+  } finally {
+    await release();
+  }
 });
 
 test('headings use the theme display font while the merchant body font stays intact', async ({ page }) => {

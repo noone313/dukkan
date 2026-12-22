@@ -24,9 +24,25 @@ async function bootstrap() {
   const logger = pino({ level: process.env.NODE_ENV === 'production' ? 'info' : 'debug' });
 
   app.setGlobalPrefix('api');
+  const isProd = process.env.NODE_ENV === 'production';
   app.use(
     helmet({
-      contentSecurityPolicy: false,
+      // FIX(A11): practical CSP for API JSON responses and the Swagger UI docs.
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          scriptSrc: ["'self'", "'unsafe-inline'"],
+          styleSrc: ["'self'", "'unsafe-inline'"],
+          imgSrc: ["'self'", 'data:', 'https:'],
+          fontSrc: ["'self'", 'data:'],
+          connectSrc: ["'self'"],
+          frameAncestors: ["'self'"],
+          objectSrc: ["'none'"],
+          baseUri: ["'self'"],
+        },
+      },
+      // HSTS is only meaningful (and only safe) over HTTPS in production.
+      strictTransportSecurity: isProd ? { maxAge: 31536000, includeSubDomains: true } : false,
       crossOriginEmbedderPolicy: false,
     }),
   );

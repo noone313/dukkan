@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Delete,
+  ForbiddenException,
   Get,
   Header,
   Param,
@@ -17,6 +18,7 @@ import { ProductsService } from './products.service';
 import { ZodPipe } from '../../../common/zod.pipe';
 import { JwtAuthGuard, StoreAccessGuard } from '../../../common/guards';
 import type { ApiRequest } from '../../../common/types';
+import { isOwner } from '../../../common/utils';
 
 const variantSchema = z.object({
   nameAr: z.string().min(1).max(60),
@@ -86,6 +88,8 @@ export class ProductsController {
 
   @Post('bulk')
   bulk(@Req() req: ApiRequest, @Body(new ZodPipe(bulkSchema)) body: z.infer<typeof bulkSchema>) {
+    // FIX(A11): destructive actions are owner-only; staff can still manage status changes.
+    if (body.action === 'delete' && !isOwner(req.memberRole)) throw new ForbiddenException('OWNER_ONLY');
     return this.products.bulk(req.storeId!, req.user!.email, body.action, body.ids);
   }
 
@@ -110,6 +114,7 @@ export class ProductsController {
 
   @Delete(':id')
   remove(@Req() req: ApiRequest, @Param('id') id: string) {
+    if (!isOwner(req.memberRole)) throw new ForbiddenException('OWNER_ONLY');
     return this.products.remove(req.storeId!, req.user!.email, id);
   }
 }

@@ -1,6 +1,6 @@
 // FIX: E2E test for Street RTL/LTR, marquee, purchase flow, and themeOptions save/apply + API validation
 import { expect, test } from '@playwright/test';
-import { appearanceIsolation, auraStoreId, loginAsOwner } from './appearance';
+import { addToCart, appearanceIsolation, auraStoreId, loginAsOwner, pickPurchasableProduct } from './appearance';
 
 appearanceIsolation();
 
@@ -31,24 +31,12 @@ test('street renders RTL/LTR, previews options, and completes product-to-cart fl
   await expect(page.getByTestId('street-home')).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
 
-  const list = await (await page.request.get('/api/storefront/aura/products?limit=48')).json();
-  let purchasable: { slug: string } | undefined;
-  for (const p of list.items as { slug: string; stock: number }[]) {
-    if (p.stock <= 0) continue;
-    const detail = await (await page.request.get(`/api/storefront/aura/products/${p.slug}`)).json();
-    if ((detail.variants ?? []).length === 0) {
-      purchasable = p;
-      break;
-    }
-  }
-  expect(purchasable, 'aura needs an in-stock product without variants').toBeTruthy();
-  await page.goto(`/ar/s/aura/p/${purchasable!.slug}?preview=1&theme=street`);
+  const purchasable = await pickPurchasableProduct(page.request);
+  await page.goto(`/ar/s/aura/p/${purchasable.slug}?preview=1&theme=street`);
   await page.locator('.storefront[data-hydrated="true"]').waitFor();
   await expect(page.getByTestId('street-product')).toBeVisible();
   await expect(page.locator('h1').first()).toBeVisible();
-
-  await page.getByRole('button', { name: 'أضف إلى السلة' }).first().click();
-  await expect(page.locator('[data-cart-target]').first()).toContainText(/[1-9]/, { timeout: 8000 });
+  await addToCart(page);
 });
 
 test('merchant saves street themeOptions and storefront applies them', async ({ page }) => {

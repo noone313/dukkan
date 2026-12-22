@@ -3,6 +3,7 @@ import {
   Body,
   Controller,
   Delete,
+  ForbiddenException,
   Get,
   Inject,
   Param,
@@ -19,7 +20,7 @@ import { AuditService } from '../../../core/audit.service';
 import { JwtAuthGuard, StoreAccessGuard } from '../../../common/guards';
 import type { ApiRequest } from '../../../common/types';
 import { ZodPipe } from '../../../common/zod.pipe';
-import { newToken, sha256 } from '../../../common/utils';
+import { isOwner, newToken, sha256 } from '../../../common/utils';
 
 const createSchema = z.object({ name: z.string().min(2).max(60) });
 
@@ -50,6 +51,8 @@ export class ApiKeysController {
 
   @Post()
   async create(@Req() req: ApiRequest, @Body(new ZodPipe(createSchema)) body: z.infer<typeof createSchema>) {
+    // FIX(A11): API keys are owner-only (merchant_staff must not mint credentials).
+    if (!isOwner(req.memberRole)) throw new ForbiddenException('OWNER_ONLY');
     const [store] = await this.handle.db.select().from(stores).where(eq(stores.id, req.storeId!)).limit(1);
     if (!store) throw new BadRequestException('STORE_NOT_FOUND');
     const raw = `dk_live_${store.slug}_${newToken(12)}`;
@@ -63,6 +66,7 @@ export class ApiKeysController {
 
   @Delete(':id')
   async revoke(@Req() req: ApiRequest, @Param('id') id: string) {
+    if (!isOwner(req.memberRole)) throw new ForbiddenException('OWNER_ONLY');
     await this.handle.db.delete(apiKeys).where(and(eq(apiKeys.id, id), eq(apiKeys.storeId, req.storeId!)));
     void this.audit.log({ storeId: req.storeId!, actorEmail: req.user!.email, action: 'api_key.revoked', entity: 'api_key', entityId: id });
     return { ok: true };

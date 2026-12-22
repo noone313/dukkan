@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { appearanceIsolation, auraStoreId, loginAsOwner } from './appearance';
+import { addToCart, appearanceIsolation, auraStoreId, loginAsOwner, pickPurchasableProduct } from './appearance';
 
 appearanceIsolation();
 
@@ -27,22 +27,11 @@ test('bazaar renders RTL/LTR, fits 390px and completes product-to-cart', async (
   await page.locator('.storefront[data-hydrated="true"]').waitFor();
   await expect(page.getByTestId('bazaar-listing')).toBeVisible();
 
-  const list = await (await page.request.get('/api/storefront/aura/products?limit=48')).json();
-  const purchasable = (list.items as { slug: string; stock: number }[]).find((item) => item.stock > 0);
-  expect(purchasable, 'aura needs at least one in-stock product').toBeTruthy();
-  await page.goto(`/ar/s/aura/p/${purchasable!.slug}?preview=1&theme=bazaar`);
+  const purchasable = await pickPurchasableProduct(page.request);
+  await page.goto(`/ar/s/aura/p/${purchasable.slug}?preview=1&theme=bazaar`);
   await page.locator('.storefront[data-hydrated="true"]').waitFor();
   await expect(page.getByTestId('bazaar-product')).toBeVisible();
-
-  const add = page.getByRole('button', { name: 'أضف إلى السلة' }).first();
-  const variants = page.locator('fieldset button[aria-pressed]');
-  for (let index = 0; index < (await variants.count()); index += 1) {
-    await variants.nth(index).click();
-    if (await add.isEnabled()) break;
-  }
-  expect(await add.isEnabled()).toBeTruthy();
-  await add.click();
-  await expect(page.locator('[data-cart-target]').first()).toContainText(/[1-9]/, { timeout: 8000 });
+  await addToCart(page);
 });
 
 test('merchant saves bazaar themeOptions and storefront applies them', async ({ page }) => {

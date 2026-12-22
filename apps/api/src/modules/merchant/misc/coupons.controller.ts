@@ -3,6 +3,7 @@ import {
   Body,
   Controller,
   Delete,
+  ForbiddenException,
   Get,
   Inject,
   Param,
@@ -21,7 +22,7 @@ import { AuditService } from '../../../core/audit.service';
 import { JwtAuthGuard, StoreAccessGuard } from '../../../common/guards';
 import type { ApiRequest } from '../../../common/types';
 import { ZodPipe } from '../../../common/zod.pipe';
-import { money } from '../../../common/utils';
+import { isOwner, money } from '../../../common/utils';
 
 const couponSchema = z.object({
   code: z.string().min(2).max(40).regex(/^[A-Za-z0-9_-]+$/),
@@ -110,6 +111,7 @@ export class CouponsController {
 
   @Delete(':id')
   async remove(@Req() req: ApiRequest, @Param('id') id: string) {
+    if (!isOwner(req.memberRole)) throw new ForbiddenException('OWNER_ONLY');
     await this.handle.db.delete(coupons).where(and(eq(coupons.id, id), eq(coupons.storeId, req.storeId!)));
     await this.cache.invalidate(req.storeId!);
     void this.audit.log({ storeId: req.storeId!, actorEmail: req.user!.email, action: 'coupon.deleted', entity: 'coupon', entityId: id });

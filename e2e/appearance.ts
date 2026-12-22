@@ -12,6 +12,7 @@ export const OWNER_PASSWORD = 'Merchant@1234';
 const BASE_URL = process.env.E2E_BASE_URL ?? 'http://localhost:3000';
 const LOCK_PATH = path.join(os.tmpdir(), 'dukkan-e2e-appearance.lock');
 const AUTH_PATH = path.join(os.tmpdir(), 'dukkan-e2e-owner-auth.json');
+const AUTH_LOCK_PATH = path.join(os.tmpdir(), 'dukkan-e2e-owner-auth.lock');
 // Refresh well before the 15-minute access token expires so a cached session never dies mid-spec.
 const AUTH_TTL_MS = 5 * 60_000;
 
@@ -67,20 +68,61 @@ const APPEARANCE_KEYS = [
   'metaTitleEn',
 ] as const;
 
+// Serialize cache refresh across workers so a cold/expired cache produces one login, not N.
+async function withAuthLock<T>(fn: () => Promise<T>): Promise<T> {
+  const deadline = Date.now() + 45_000;
+  for (;;) {
+    try {
+      const fd = fs.openSync(AUTH_LOCK_PATH, 'wx');
+      fs.writeSync(fd, String(process.pid));
+      fs.closeSync(fd);
+      try {
+        return await fn();
+      } finally {
+        try {
+          fs.unlinkSync(AUTH_LOCK_PATH);
+        } catch {
+          /* already gone */
+        }
+      }
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err;
+      try {
+        if (Date.now() - fs.statSync(AUTH_LOCK_PATH).mtimeMs > 30_000) fs.unlinkSync(AUTH_LOCK_PATH);
+      } catch {
+        /* lock vanished, retry */
+      }
+      if (Date.now() > deadline) throw new Error('Timed out waiting for auth cache lock');
+      await new Promise((r) => setTimeout(r, 150));
+    }
+  }
+}
+
 // Login via the API and cache the session cookies across specs/workers.
 // The API allows 10 logins per minute per IP, so repeated UI logins under parallel workers hit 429.
 export async function authenticate(context: BrowserContext) {
-  const cached = readAuth();
-  if (cached && Date.now() - cached.at < AUTH_TTL_MS) {
+  const tryCached = async () => {
+    const cached = readAuth();
+    if (!cached || Date.now() - cached.at >= AUTH_TTL_MS) return false;
     await context.addCookies(cached.cookies);
     const me = await context.request.get('/api/auth/me');
-    if (me.ok()) return;
-  }
-  const res = await context.request.post('/api/auth/login', {
-    data: { email: OWNER_EMAIL, password: OWNER_PASSWORD },
+    return me.ok();
+  };
+  if (await tryCached()) return;
+  await withAuthLock(async () => {
+    if (await tryCached()) return;
+    let res = await context.request.post('/api/auth/login', {
+      data: { email: OWNER_EMAIL, password: OWNER_PASSWORD },
+    });
+    if (res.status() === 429) {
+      await new Promise((r) => setTimeout(r, 61_000));
+      res = await context.request.post('/api/auth/login', {
+        data: { email: OWNER_EMAIL, password: OWNER_PASSWORD },
+      });
+    }
+    expect(res.ok(), `owner login failed: ${res.status()} ${await res.text()}`).toBeTruthy();
+    writeAuth({ at: Date.now(), cookies: await context.cookies() });
   });
-  expect(res.ok(), `owner login failed: ${res.status()} ${await res.text()}`).toBeTruthy();
-  writeAuth({ at: Date.now(), cookies: await context.cookies() });
 }
 
 export async function loginAsOwner(page: Page) {
@@ -92,6 +134,37 @@ export async function auraStoreId(request: APIRequestContext): Promise<string> {
   const store = me.user?.stores?.find((s: { slug: string }) => s.slug === 'aura');
   expect(store, 'seed store aura must exist for owner@aura.dev').toBeTruthy();
   return store.id as string;
+}
+
+// Pick the highest-stock simple (no variants) product so specs running in parallel cannot
+// drain it or land on a product whose default variant is sold out.
+export async function pickPurchasableProduct(
+  request: APIRequestContext,
+  options: { requireImage?: boolean } = {},
+): Promise<{ slug: string; stock: number }> {
+  const list = await (await request.get('/api/storefront/aura/products?limit=48')).json();
+  let best: { slug: string; stock: number } | undefined;
+  for (const p of list.items as { slug: string; stock: number; images?: string[] }[]) {
+    if (p.stock <= 0) continue;
+    if (/^(abandoned|e2e|cod-settlement|test)-/.test(p.slug)) continue;
+    if (options.requireImage && !p.images?.length) continue;
+    if (best && p.stock <= best.stock) continue;
+    const detail = await (await request.get(`/api/storefront/aura/products/${p.slug}`)).json();
+    if ((detail.variants ?? []).length === 0) best = { slug: p.slug, stock: p.stock };
+  }
+  expect(best, 'aura needs an in-stock product without variants').toBeTruthy();
+  return best!;
+}
+
+// Click add-to-cart and wait for the cart POST before asserting the header badge,
+// so the assertion never races the request/revalidation.
+export async function addToCart(page: Page, buttonName = 'أضف إلى السلة') {
+  const response = page.waitForResponse(
+    (res) => res.url().includes('/cart/items') && res.request().method() === 'POST',
+  );
+  await page.getByRole('button', { name: buttonName }).first().click();
+  expect((await response).status()).toBe(201);
+  await expect(page.locator('[data-cart-target]').first()).toContainText(/[1-9]/, { timeout: 10_000 });
 }
 
 async function snapshotAppearance(request: APIRequestContext, storeId: string) {

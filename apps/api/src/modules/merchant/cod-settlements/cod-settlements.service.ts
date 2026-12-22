@@ -414,7 +414,7 @@ export class CodSettlementsService {
           codSettledAt: orders.codSettledAt,
         })
         .from(orders)
-        .where(inArray(orders.id, orderIds))
+        .where(and(eq(orders.storeId, storeId), inArray(orders.id, orderIds)))
         .for('update');
       const byId = new Map(orderRows.map((order) => [order.id, order]));
 
@@ -581,7 +581,9 @@ export class CodSettlementsService {
   async exportCsv(storeId: string, id: string): Promise<string> {
     const { settlement, lines } = await this.detail(storeId, id);
     const escape = (value: unknown) => {
-      const text = value === null || value === undefined ? '' : String(value);
+      let text = value === null || value === undefined ? '' : String(value);
+      // FIX(A11): neutralize spreadsheet formula injection in exported cells.
+      if (typeof value === 'string' && /^[\t\r ]*[=+\-@]/.test(text)) text = `'${text}`;
       return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
     };
     const header = [

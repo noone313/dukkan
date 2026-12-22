@@ -1,6 +1,6 @@
 // FIX: added E2E test for Meridian RTL/LTR, purchase flow, and meridian themeOptions save/apply + API validation
 import { expect, test } from '@playwright/test';
-import { appearanceIsolation, auraStoreId, loginAsOwner } from './appearance';
+import { addToCart, appearanceIsolation, auraStoreId, loginAsOwner, pickPurchasableProduct } from './appearance';
 
 appearanceIsolation();
 
@@ -17,12 +17,11 @@ test('meridian renders RTL/LTR and completes product-to-cart flow', async ({ pag
 
   const firstProductHref = await page.locator('[data-testid="product-card"] a').first().getAttribute('href');
   expect(firstProductHref).toBeTruthy();
-  await page.goto(`${firstProductHref}?preview=1&theme=meridian`);
+  const purchasable = await pickPurchasableProduct(page.request);
+  await page.goto(`/ar/s/aura/p/${purchasable.slug}?preview=1&theme=meridian`);
   await page.locator('.storefront[data-hydrated="true"]').waitFor();
   await expect(page.locator('[data-testid="product-title"]')).toBeVisible();
-
-  await page.getByRole('button', { name: 'Add to cart' }).first().click();
-  await expect(page.locator('[data-cart-target]').first()).toContainText(/[1-9]/, { timeout: 8000 });
+  await addToCart(page);
 });
 
 test('merchant saves meridian themeOptions and storefront applies them', async ({ page }) => {

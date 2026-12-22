@@ -41,14 +41,13 @@ test('food renders RTL/LTR, previews options, and completes product-to-cart flow
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
 
   const list = await (await page.request.get('/api/storefront/aura/products?limit=48')).json();
-  let purchasable: { slug: string } | undefined;
+  // Pick the highest-stock simple product so parallel specs draining stock cannot make this flaky.
+  let purchasable: { slug: string; stock: number } | undefined;
   for (const p of list.items as { slug: string; stock: number }[]) {
     if (p.stock <= 0) continue;
+    if (purchasable && p.stock <= purchasable.stock) continue;
     const detail = await (await page.request.get(`/api/storefront/aura/products/${p.slug}`)).json();
-    if ((detail.variants ?? []).length === 0) {
-      purchasable = p;
-      break;
-    }
+    if ((detail.variants ?? []).length === 0) purchasable = p;
   }
   expect(purchasable, 'aura needs an in-stock product without variants').toBeTruthy();
   await page.goto(`/ar/s/aura/p/${purchasable!.slug}?preview=1&theme=food`);
@@ -58,8 +57,12 @@ test('food renders RTL/LTR, previews options, and completes product-to-cart flow
   await expect(product).toHaveAttribute('data-price-style', 'badge');
   await expect(page.locator('h1').first()).toBeVisible();
 
+  const addResponse = page.waitForResponse(
+    (res) => res.url().includes('/cart/items') && res.request().method() === 'POST',
+  );
   await page.getByRole('button', { name: 'أضف إلى السلة' }).first().click();
-  await expect(page.locator('[data-cart-target]').first()).toContainText(/[1-9]/, { timeout: 8000 });
+  expect((await addResponse).status()).toBe(201);
+  await expect(page.locator('[data-cart-target]').first()).toContainText(/[1-9]/, { timeout: 10_000 });
 });
 
 test('merchant saves food themeOptions and storefront applies them', async ({ page }) => {

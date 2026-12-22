@@ -1,6 +1,6 @@
 // FIX: E2E test for Market RTL/LTR, purchase flow, and themeOptions save/apply + API validation
 import { expect, test } from '@playwright/test';
-import { appearanceIsolation, auraStoreId, loginAsOwner } from './appearance';
+import { addToCart, appearanceIsolation, auraStoreId, loginAsOwner, pickPurchasableProduct } from './appearance';
 
 appearanceIsolation();
 
@@ -15,16 +15,11 @@ test('market renders RTL/LTR and completes product-to-cart flow', async ({ page 
   await expect(page.locator('[data-testid="hero"]')).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
 
-  // Pick an in-stock product at runtime: repeated checkout tests can drain a fixed product's stock.
-  const list = await (await page.request.get('/api/storefront/aura/products?limit=48')).json();
-  const purchasable = (list.items as { slug: string; stock: number }[]).find((p) => p.stock > 0);
-  expect(purchasable, 'aura needs at least one in-stock product').toBeTruthy();
-  await page.goto(`/ar/s/aura/p/${purchasable!.slug}?preview=1&theme=market`);
+  const purchasable = await pickPurchasableProduct(page.request);
+  await page.goto(`/ar/s/aura/p/${purchasable.slug}?preview=1&theme=market`);
   await page.locator('.storefront[data-hydrated="true"]').waitFor();
   await expect(page.locator('h1').first()).toBeVisible();
-
-  await page.getByRole('button', { name: 'أضف إلى السلة' }).first().click();
-  await expect(page.locator('[data-cart-target]').first()).toContainText(/[1-9]/, { timeout: 8000 });
+  await addToCart(page);
 });
 
 test('merchant saves market themeOptions and storefront applies them', async ({ page }) => {

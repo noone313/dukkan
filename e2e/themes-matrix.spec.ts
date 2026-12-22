@@ -2,7 +2,7 @@
 // schema round-trips. A new theme needs no spec of its own unless it has unique behaviour.
 import { expect, test, type BrowserContext } from '@playwright/test';
 import { THEME_IDS, THEME_OPTION_SCHEMAS, themeOptionDefaults } from '../packages/shared/src/themes/registry';
-import { acquireAppearanceLock, authenticate, auraStoreId } from './appearance';
+import { acquireAppearanceLock, addToCart, authenticate, auraStoreId, pickPurchasableProduct } from './appearance';
 
 const BASE_URL = process.env.E2E_BASE_URL ?? 'http://localhost:3000';
 const PROBE_VALUES = [
@@ -64,20 +64,10 @@ for (const id of THEME_IDS) {
     await open(`/ar/s/aura?preview=1&theme=${id}`);
     expect(await overflow()).toBeLessThanOrEqual(1);
 
-    const list = await (await page.request.get('/api/storefront/aura/products?limit=48')).json();
-    const purchasable = (list.items as { slug: string; stock: number }[]).find((item) => item.stock > 0);
-    expect(purchasable, 'aura needs at least one in-stock product').toBeTruthy();
-    await open(`/ar/s/aura/p/${purchasable!.slug}?preview=1&theme=${id}`);
+    const purchasable = await pickPurchasableProduct(page.request);
+    await open(`/ar/s/aura/p/${purchasable.slug}?preview=1&theme=${id}`);
     await expect(page.locator('h1').first()).toBeVisible();
-    const add = page.getByRole('button', { name: 'أضف إلى السلة' }).first();
-    const variants = page.locator('fieldset button[aria-pressed]');
-    for (let index = 0; index < (await variants.count()); index += 1) {
-      await variants.nth(index).click();
-      if (await add.isEnabled()) break;
-    }
-    expect(await add.isEnabled()).toBeTruthy();
-    await add.click();
-    await expect(page.locator('[data-cart-target]').first()).toContainText(/[1-9]/, { timeout: 8000 });
+    await addToCart(page);
 
     expect(errors, errors.join('\n')).toEqual([]);
   });

@@ -32,6 +32,34 @@ import { JwtAuthGuard, StoreAccessGuard } from '../../../common/guards';
 import type { ApiRequest } from '../../../common/types';
 
 const IMAGE_MIMES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/avif']);
+
+/**
+ * FIX(A11): detect the real image type from magic bytes instead of trusting the
+ * client-provided multipart Content-Type. SVG/HTML/scripts are never accepted.
+ */
+export function sniffImageMime(buffer: Buffer): string | null {
+  if (!buffer || buffer.length < 12) return null;
+  if (
+    buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47 &&
+    buffer[4] === 0x0d && buffer[5] === 0x0a && buffer[6] === 0x1a && buffer[7] === 0x0a
+  ) {
+    return 'image/png';
+  }
+  if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return 'image/jpeg';
+  const head6 = buffer.subarray(0, 6).toString('latin1');
+  if (head6 === 'GIF87a' || head6 === 'GIF89a') return 'image/gif';
+  if (
+    buffer.subarray(0, 4).toString('latin1') === 'RIFF' &&
+    buffer.subarray(8, 12).toString('latin1') === 'WEBP'
+  ) {
+    return 'image/webp';
+  }
+  if (buffer.subarray(4, 8).toString('latin1') === 'ftyp') {
+    const brand = buffer.subarray(8, 12).toString('latin1');
+    if (brand === 'avif' || brand === 'avis') return 'image/avif';
+  }
+  return null;
+}
 const EXT: Record<string, string> = {
   'image/png': 'png',
   'image/jpeg': 'jpg',
@@ -96,7 +124,12 @@ export class StorageService implements OnModuleInit {
   }
 
   async upload(storeId: string, file: Express.Multer.File) {
-    const ext = EXT[file.mimetype] ?? 'bin';
+    const detected = sniffImageMime(file.buffer);
+    if (!detected || !IMAGE_MIMES.has(file.mimetype) || detected !== file.mimetype) {
+      throw new BadRequestException('INVALID_FILE_TYPE');
+    }
+    const ext = EXT[detected] ?? 'bin';
+    file.mimetype = detected;
     const key = `stores/${storeId}/${Date.now()}-${createHash('sha1').update(file.originalname + Math.random()).digest('hex').slice(0, 10)}.${ext}`;
     if (this.driver === 'local') {
       const target = this.resolveKey(key);
@@ -133,7 +166,7 @@ export class UploadsController {
   @UseInterceptors(
     FileInterceptor('file', {
       storage: memoryStorage(),
-      limits: { fileSize: 25 * 1024 * 1024 },
+      limits: { fileSize: 10 * 1024 * 1024 },
       fileFilter: (_req, file, cb) => {
         if (!IMAGE_MIMES.has(file.mimetype)) return cb(new BadRequestException('UNSUPPORTED_FILE_TYPE'), false);
         cb(null, true);
@@ -186,6 +219,7 @@ export class PublicFilesController {
     res.setHeader('Content-Type', CONTENT_TYPES[ext] ?? 'application/octet-stream');
     res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
     res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
     res.sendFile(abs, (err) => {
       if (err && !res.headersSent) res.status(404).end();
     });

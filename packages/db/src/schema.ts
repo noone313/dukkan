@@ -43,6 +43,8 @@ export const users = pgTable('users', {
   name: text('name').notNull(),
   passwordHash: text('password_hash').notNull(),
   isSuperAdmin: boolean('is_super_admin').notNull().default(false),
+  // FIX(A11): bumped on logout / password reset so old access and refresh tokens stop working.
+  tokenVersion: integer('token_version').notNull().default(0),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
@@ -228,6 +230,7 @@ export const customers = pgTable(
     phone: text('phone'),
     passwordHash: text('password_hash'),
     acceptsMarketing: boolean('accepts_marketing').notNull().default(false),
+    tokenVersion: integer('token_version').notNull().default(0),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

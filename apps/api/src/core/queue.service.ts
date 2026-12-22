@@ -7,6 +7,7 @@ import { DB, type DbHandle } from './db.module';
 import { cleanupAbandonedCarts } from './abandoned-cleanup';
 import { MailerService } from './mailer.service';
 import { webhookSignature } from '../common/utils';
+import { assertPublicHttpUrl, UnsafeUrlError } from '../common/ssrf';
 
 export interface EmailJob {
   type: 'order-confirmation' | 'order-status';
@@ -99,8 +100,19 @@ export class QueueService implements OnModuleInit, OnModuleDestroy {
       .from(storeSettings)
       .where(eq(storeSettings.storeId, job.storeId))
       .limit(1);
-    const url = settings?.webhookUrl;
-    if (!url) return;
+    const rawUrl = settings?.webhookUrl;
+    if (!rawUrl) return;
+    let url: URL;
+    try {
+      // FIX(A11): re-check at delivery time (DNS can change) and refuse redirects.
+      url = await assertPublicHttpUrl(rawUrl);
+    } catch (err) {
+      if (err instanceof UnsafeUrlError) {
+        this.logger.warn(`webhook skipped for store ${job.storeId}: ${err.message}`);
+        return;
+      }
+      throw err;
+    }
 
     const body = JSON.stringify({
       event: job.event,
@@ -118,6 +130,7 @@ export class QueueService implements OnModuleInit, OnModuleDestroy {
         'x-dukkan-signature': signature,
       },
       body,
+      redirect: 'error',
       signal: AbortSignal.timeout(10_000),
     });
     if (!res.ok) throw new Error(`webhook responded ${res.status}`);

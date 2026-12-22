@@ -76,7 +76,9 @@ export class AuthController {
   }
 
   @Post('logout')
-  async logout(@Res({ passthrough: true }) res: Response) {
+  async logout(@Req() req: ApiRequest, @Res({ passthrough: true }) res: Response) {
+    const cookies = req.cookies as Record<string, string> | undefined;
+    await this.auth.logout(cookies?.access_token, cookies?.refresh_token);
     const opts = cookieOptions(this.config, 0);
     res.clearCookie('access_token', { ...opts, maxAge: undefined });
     res.clearCookie('refresh_token', { ...opts, maxAge: undefined });

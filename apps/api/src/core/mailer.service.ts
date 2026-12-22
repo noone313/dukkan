@@ -30,6 +30,16 @@ interface OrderEmailData {
 
 const ROW = 'style="padding:10px 12px;border-bottom:1px solid #eee;text-align:start"';
 
+/** FIX(A11): escape merchant/customer text before inserting it into email HTML. */
+export function escapeHtml(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function layout(title: string, body: string): string {
   return `<!doctype html>
 <html dir="rtl" lang="ar"><body style="margin:0;background:#f6f6f4;font-family:Tahoma,Arial,sans-serif;color:#222">
@@ -94,12 +104,14 @@ export class MailerService {
     const itemsRows = data.items
       .map(
         (i) =>
-          `<tr><td ${ROW}>${i.nameAr} — ${i.nameEn}</td><td ${ROW}>×${i.qty}</td><td ${ROW}>${formatMoney(i.total, data.currency, 'ar')}</td></tr>`,
+          `<tr><td ${ROW}>${escapeHtml(i.nameAr)} — ${escapeHtml(i.nameEn)}</td><td ${ROW}>×${escapeHtml(i.qty)}</td><td ${ROW}>${formatMoney(i.total, data.currency, 'ar')}</td></tr>`,
       )
       .join('');
+    const safeName = escapeHtml(data.customerName);
+    const safeStore = escapeHtml(data.storeName);
     const body = `
-      <p>مرحبًا ${data.customerName}،</p>
-      <p>استلمنا طلبك <strong>#${data.orderNumber}</strong> في متجر <strong>${data.storeName}</strong>. سنبدأ تجهيزه قريبًا.</p>
+      <p>مرحبًا ${safeName}،</p>
+      <p>استلمنا طلبك <strong>#${data.orderNumber}</strong> في متجر <strong>${safeStore}</strong>. سنبدأ تجهيزه قريبًا.</p>
       <table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:13px">
         <thead><tr><th ${ROW}>المنتج</th><th ${ROW}>الكمية</th><th ${ROW}>الإجمالي</th></tr></thead>
         <tbody>${itemsRows}</tbody>
@@ -110,17 +122,17 @@ export class MailerService {
         <tr><td>الشحن</td><td style="text-align:end">${formatMoney(data.shippingFee, data.currency, 'ar')}</td></tr>
         <tr><td><strong>الإجمالي</strong></td><td style="text-align:end"><strong>${formatMoney(data.total, data.currency, 'ar')}</strong></td></tr>
       </table>
-      <p>الحالة الحالية: <strong>${data.status}</strong></p>
-      <p style="color:#666;font-size:12px">Thank you for your order at ${data.storeName}. Order #${data.orderNumber} — total ${formatMoney(data.total, data.currency, 'en')}.</p>`;
+      <p>الحالة الحالية: <strong>${escapeHtml(data.status)}</strong></p>
+      <p style="color:#666;font-size:12px">Thank you for your order at ${safeStore}. Order #${data.orderNumber} — total ${formatMoney(data.total, data.currency, 'en')}.</p>`;
     await this.send(data.email, `تأكيد الطلب #${data.orderNumber} — ${data.storeName}`, layout(`تم استلام طلبك / Order confirmed`, body));
   }
 
   async sendStatusUpdate(data: OrderEmailData, statusLabel: string): Promise<void> {
     const body = `
-      <p>مرحبًا ${data.customerName}،</p>
-      <p>تحدّثت حالة طلبك <strong>#${data.orderNumber}</strong> في <strong>${data.storeName}</strong> إلى:</p>
-      <p style="font-size:18px"><strong>${statusLabel}</strong></p>
-      <p><a href="${data.webUrl}" style="color:#0f766e">زيارة المتجر</a></p>`;
+      <p>مرحبًا ${escapeHtml(data.customerName)}،</p>
+      <p>تحدّثت حالة طلبك <strong>#${data.orderNumber}</strong> في <strong>${escapeHtml(data.storeName)}</strong> إلى:</p>
+      <p style="font-size:18px"><strong>${escapeHtml(statusLabel)}</strong></p>
+      <p><a href="${escapeHtml(data.webUrl)}" style="color:#0f766e">زيارة المتجر</a></p>`;
     await this.send(data.email, `تحديث طلبك #${data.orderNumber} — ${data.storeName}`, layout('تحديث حالة الطلب', body));
   }
 
