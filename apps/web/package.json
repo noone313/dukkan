@@ -11,8 +11,8 @@
   },
   "dependencies": {
     "@dukkan/config": "workspace:*",
-    "@dukkan/shared": "workspace:*",
     "@dukkan/i18n": "workspace:*",
+    "@dukkan/shared": "workspace:*",
     "@dukkan/ui": "workspace:*",
     "@hookform/resolvers": "^5.2.2",
     "@tanstack/react-table": "^8.21.3",
@@ -41,6 +41,7 @@
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
+    "sharp": "^0.35.6",
     "tailwindcss": "4.3.5",
     "typescript": "5.9.3"
   }
