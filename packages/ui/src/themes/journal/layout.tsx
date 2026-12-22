@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { Menu, X } from 'lucide-react';
 import type { AnnouncementProps, ThemeFooterProps, ThemeHeaderProps } from '../types';
-import { CartTrigger, LanguageSwitch, SearchBox } from '../shared';
+import { CartTrigger, LanguageSwitch, SearchBox, TrackOrderLink } from '../shared';
 import { ThemeButton } from '../../primitives';
 
 const t = (locale: 'ar' | 'en', ar: string, en: string) => (locale === 'ar' ? ar : en);
@@ -75,7 +75,7 @@ export function Header({ store, locale, base, categories, pages }: ThemeHeaderPr
                   placeholder={t(locale, 'ابحث في الدفتر…', 'Search the journal…')}
                 />
                 <div className="space-y-2 text-[13px] text-[var(--st-muted)]">
-                  <Link href={`${base}/account`} onClick={() => setMenu(false)} className="block hover:text-[var(--st-fg)]">{t(locale, 'حسابي', 'My account')}</Link>
+                  <TrackOrderLink base={base} locale={locale} onClick={() => setMenu(false)} className="justify-start gap-2 text-[13px] text-[var(--st-fg)]" />
                   {pages.slice(0, 3).map((p) => (
                     <Link key={p.slug} href={`${base}/page/${p.slug}`} onClick={() => setMenu(false)} className="block hover:text-[var(--st-fg)]">{p.title}</Link>
                   ))}
@@ -115,7 +115,7 @@ export function Footer({ store, locale, base, categories, pages }: ThemeFooterPr
             {pages.map((p) => (
               <li key={p.slug}><Link href={`${base}/page/${p.slug}`} className="hover:text-[var(--st-fg)]">{p.title}</Link></li>
             ))}
-            <li><Link href={`${base}/account`} className="hover:text-[var(--st-fg)]">{t(locale, 'حسابي', 'My account')}</Link></li>
+            <li><TrackOrderLink base={base} locale={locale} className="justify-start gap-2 text-[13px] text-[var(--st-fg)] hover:text-[var(--st-primary)]" /></li>
             {store.contactEmail ? <li dir="ltr" className="text-start">{store.contactEmail}</li> : null}
           </ul>
         </div>

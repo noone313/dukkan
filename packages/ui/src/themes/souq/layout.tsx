@@ -14,11 +14,10 @@ import {
   Phone,
   Search,
   Store,
-  User,
   X,
 } from 'lucide-react';
 import type { AnnouncementProps, ThemeBaseProps, ThemeFooterProps, ThemeHeaderProps } from '../types';
-import { CartTrigger, LanguageSwitch, SearchBox, ThemedImage } from '../shared';
+import { CartTrigger, LanguageSwitch, SearchBox, ThemedImage, TrackOrderLink, cx } from '../shared';
 import { ThemeButton } from '../../primitives';
 
 const t = (locale: 'ar' | 'en', ar: string, en: string) => (locale === 'ar' ? ar : en);
@@ -126,13 +125,12 @@ export function Header({ store, locale, base, categories, pages }: ThemeHeaderPr
             >
               <Search className="size-5" aria-hidden />
             </ThemeButton>
-            <Link
-              href={`${base}/account`}
-              className="hidden min-h-11 items-center gap-2 px-2 text-[12px] text-[var(--st-muted)] hover:text-[var(--st-fg)] md:inline-flex"
-            >
-              <User className="size-5" aria-hidden />
-              <span className="hidden lg:inline">{t(locale, 'حسابي', 'Account')}</span>
-            </Link>
+            <TrackOrderLink
+              base={base}
+              locale={locale}
+              className="hidden gap-2 px-2 text-[12px] text-[var(--st-fg)] hover:text-[var(--st-primary)] md:inline-flex"
+              textClassName="hidden lg:inline"
+            />
             <CartTrigger
               slug={store.slug}
               label={t(locale, 'السلة', 'Cart')}
@@ -219,10 +217,7 @@ export function Header({ store, locale, base, categories, pages }: ThemeHeaderPr
               ))}
             </nav>
             <div className="mt-5 flex items-center gap-5 text-[13px] text-[var(--st-muted)]">
-              <Link href={`${base}/account`} onClick={() => setMenu(false)} className="inline-flex min-h-11 items-center gap-2">
-                <User className="size-4" aria-hidden />
-                {t(locale, 'حسابي', 'My account')}
-              </Link>
+              <TrackOrderLink base={base} locale={locale} onClick={() => setMenu(false)} className="gap-2 text-[13px] text-[var(--st-fg)]" />
               <LanguageSwitch locale={locale} className="inline-flex min-h-11 items-center" />
             </div>
           </div>
@@ -309,9 +304,7 @@ export function Footer({ store, locale, base, categories, pages }: ThemeFooterPr
                 {p.title}
               </Link>
             ))}
-            <Link href={`${base}/account`} className="inline-flex min-h-8 items-center text-[12px] text-[var(--st-muted)] hover:text-[var(--st-fg)]">
-              {t(locale, 'حسابي', 'My account')}
-            </Link>
+            <TrackOrderLink base={base} locale={locale} className="justify-start text-[12px] text-[var(--st-fg)] hover:text-[var(--st-primary)]" />
           </nav>
           <div>
             <p className="mb-3 flex items-center gap-2 text-[12px] font-semibold">
@@ -358,10 +351,7 @@ export function MobileNav({ store, locale, base }: ThemeBaseProps) {
         <CartTrigger slug={store.slug} className="min-h-6 min-w-6 justify-center" iconClassName="block size-5" />
         {t(locale, 'السلة', 'Cart')}
       </div>
-      <Link href={`${base}/account`} className={item}>
-        <User className="size-5" aria-hidden />
-        {t(locale, 'حسابي', 'Account')}
-      </Link>
+      <TrackOrderLink base={base} locale={locale} className={cx(item, 'text-[var(--st-fg)]')} iconClassName="size-5" />
     </nav>
   );
 }

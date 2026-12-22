@@ -4,9 +4,10 @@
 import { ThemeButton, ThemeInput } from '../primitives';
 import Image from 'next/image';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowUpRight, Check, Loader2, Minus, Plus, Search, X } from 'lucide-react';
+import { ArrowUpRight, Check, Loader2, Minus, PackageSearch, Plus, Search, User, X } from 'lucide-react';
+import { STOREFRONT_CUSTOMER_ACCOUNTS_ENABLED } from '@dukkan/shared';
 import type { Locale, StoreProductSummary, StoreVariant } from './types';
 
 export function money(amount: string | number, currency: string, locale: Locale): string {
@@ -153,6 +154,58 @@ export function Reveal({
     <Tag ref={ref as never} className={cx('st-reveal', className)} style={{ '--st-delay': `${delay}ms` } as React.CSSProperties}>
       {children}
     </Tag>
+  );
+}
+
+/* ------------------------------------------------------------ track order */
+
+/**
+ * Shared navbar/footer link for the storefront. Shows "Track order" and opens the
+ * public lookup page, keeping live-preview query params. When
+ * STOREFRONT_CUSTOMER_ACCOUNTS_ENABLED is true it reverts to the account link.
+ */
+export function TrackOrderLink({
+  base,
+  locale,
+  className,
+  iconClassName,
+  textClassName,
+  showText = true,
+  onClick,
+}: {
+  base: string;
+  locale: Locale;
+  className?: string;
+  iconClassName?: string;
+  textClassName?: string;
+  showText?: boolean;
+  onClick?: () => void;
+}) {
+  const searchParams = useSearchParams();
+  const query = searchParams?.get('preview') === '1' ? `?${searchParams.toString()}` : '';
+  const accounts = STOREFRONT_CUSTOMER_ACCOUNTS_ENABLED;
+  const text = accounts
+    ? locale === 'ar'
+      ? 'حسابي'
+      : 'Account'
+    : locale === 'ar'
+      ? 'تتبّع طلبي'
+      : 'Track order';
+  const Icon = accounts ? User : PackageSearch;
+  return (
+    <Link
+      href={`${base}/${accounts ? 'account' : 'track'}${query}`}
+      aria-label={text}
+      onClick={onClick}
+      data-track-order-link
+      className={cx(
+        'st-track-link inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current',
+        className,
+      )}
+    >
+      <Icon className={cx('size-[18px] shrink-0', iconClassName)} aria-hidden />
+      {showText ? <span className={textClassName}>{text}</span> : null}
+    </Link>
   );
 }
 

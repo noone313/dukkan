@@ -3,9 +3,9 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { ArrowRight, Menu, Search, User, X } from 'lucide-react';
+import { ArrowRight, Menu, Search, X } from 'lucide-react';
 import type { AnnouncementProps, ThemeFooterProps, ThemeHeaderProps } from '../types';
-import { CartTrigger, LanguageSwitch, SearchBox, ThemedImage } from '../shared';
+import { CartTrigger, LanguageSwitch, SearchBox, ThemedImage, TrackOrderLink } from '../shared';
 import { ThemeButton } from '../../primitives';
 import { streetOptions } from './home';
 
@@ -106,13 +106,13 @@ export function Header({ store, locale, base, categories, pages }: ThemeHeaderPr
               locale={locale}
               className="hidden min-h-10 items-center px-2 text-[11px] font-extrabold uppercase underline-offset-4 hover:underline sm:inline-flex"
             />
-            <Link
-              href={`${base}/account`}
-              className="hidden size-10 items-center justify-center border-2 border-transparent hover:border-[var(--st-primary)] sm:inline-flex"
-              aria-label={t(locale, 'حسابي', 'Account')}
-            >
-              <User className="size-5" strokeWidth={2.2} />
-            </Link>
+            <TrackOrderLink
+              base={base}
+              locale={locale}
+              showText={false}
+              className="hidden border-2 border-transparent text-[var(--st-fg)] hover:border-[var(--st-primary)] sm:inline-flex"
+              iconClassName="size-5"
+            />
             <CartTrigger
               slug={store.slug}
               iconClassName="block size-5"
@@ -151,9 +151,7 @@ export function Header({ store, locale, base, categories, pages }: ThemeHeaderPr
               ))}
             </nav>
             <div className="flex flex-wrap items-center gap-x-8 gap-y-3 text-sm font-extrabold uppercase">
-              <Link href={`${base}/account`} onClick={() => setMenu(false)} className="hover:text-[var(--st-accent)]">
-                {t(locale, 'حسابي', 'My account')}
-              </Link>
+              <TrackOrderLink base={base} locale={locale} onClick={() => setMenu(false)} className="gap-2 hover:text-[var(--st-accent)]" />
               <LanguageSwitch locale={locale} className="hover:text-[var(--st-accent)]" />
             </div>
           </div>
@@ -225,9 +223,7 @@ export function Footer({ store, locale, base, categories, pages }: ThemeFooterPr
                 {p.title}
               </Link>
             ))}
-            <Link href={`${base}/account`} className="inline-flex min-h-8 items-center text-sm font-bold uppercase hover:text-[var(--st-accent)]">
-              {t(locale, 'حسابي', 'My account')}
-            </Link>
+            <TrackOrderLink base={base} locale={locale} className="justify-start gap-2 text-sm font-bold uppercase hover:text-[var(--st-accent)]" />
             <LanguageSwitch locale={locale} className="inline-flex min-h-8 items-center text-sm font-bold uppercase hover:text-[var(--st-accent)]" />
           </div>
         </div>

@@ -3,9 +3,9 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { ChevronRight, Menu, Search, ShoppingBag, User, X } from 'lucide-react';
+import { ChevronRight, Menu, Search, ShoppingBag, X } from 'lucide-react';
 import type { AnnouncementProps, ThemeFooterProps, ThemeHeaderProps, ThemeBaseProps } from '../types';
-import { CartTrigger, LanguageSwitch, SearchBox, ThemedImage } from '../shared';
+import { CartTrigger, LanguageSwitch, SearchBox, ThemedImage, TrackOrderLink } from '../shared';
 import { ThemeButton } from '../../primitives';
 
 const t = (locale: 'ar' | 'en', ar: string, en: string) => (locale === 'ar' ? ar : en);
@@ -43,9 +43,7 @@ export function Header({ store, locale, base, categories }: ThemeHeaderProps) {
             <Search className="size-[19px]" strokeWidth={1.4} />
           </ThemeButton>
           <CartTrigger slug={store.slug} iconClassName="block size-[19px]" className="text-[var(--st-fg)] hover:text-[var(--st-accent)]" />
-          <Link href={`${base}/account`} aria-label={t(locale, 'حسابي', 'Account')} className="transition-colors hover:text-[var(--st-accent)]">
-            <User className="size-[19px]" strokeWidth={1.4} />
-          </Link>
+          <TrackOrderLink base={base} locale={locale} showText={false} className="text-[var(--st-fg)] transition-colors hover:text-[var(--st-accent)]" iconClassName="size-[19px]" />
         </nav>
         <LanguageSwitch locale={locale} className="text-[10px] tracking-[0.2em] uppercase text-[var(--st-muted)] hover:text-[var(--st-accent)]" />
       </aside>
@@ -77,7 +75,7 @@ export function Header({ store, locale, base, categories }: ThemeHeaderProps) {
               ))}
             </nav>
             <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-3 text-[12px] text-[var(--st-muted)]">
-              <Link href={`${base}/account`} onClick={() => setMenu(false)} className="hover:text-[var(--st-fg)]">{t(locale, 'حسابي', 'My account')}</Link>
+              <TrackOrderLink base={base} locale={locale} onClick={() => setMenu(false)} className="gap-2 text-[var(--st-fg)] hover:text-[var(--st-accent)]" />
               <LanguageSwitch locale={locale} className="hover:text-[var(--st-fg)]" />
               {store.contactPhone ? <span dir="ltr">{store.contactPhone}</span> : null}
             </div>
@@ -161,10 +159,7 @@ export function MobileNav({ store, locale, base }: ThemeBaseProps) {
         <Search className="size-[17px]" strokeWidth={1.4} />
         {t(locale, 'بحث', 'Search')}
       </Link>
-      <Link href={`${base}/account`} className="flex flex-col items-center gap-1 py-1.5 text-[9px] tracking-[0.12em] uppercase text-[var(--st-muted)]">
-        <User className="size-[17px]" strokeWidth={1.4} />
-        {t(locale, 'حسابي', 'Account')}
-      </Link>
+      <TrackOrderLink base={base} locale={locale} className="flex-col gap-1 py-1.5 text-[9px] tracking-[0.12em] uppercase text-[var(--st-fg)]" iconClassName="size-[17px]" />
     </nav>
   );
 }

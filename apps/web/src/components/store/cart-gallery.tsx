@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { Loader2, Minus, Plus, Trash2 } from 'lucide-react';
 import type { Locale } from '@dukkan/i18n';
+import { TrackOrderLink } from '@dukkan/ui/themes';
 import { fmtMoney } from '@/lib/format';
 import { cartLabels, useCart } from './cart-shared';
 
@@ -99,7 +100,7 @@ export function CartGallery({ slug, base, locale, currency }: { slug: string; ba
               </Link>
               <div className="mt-3 flex items-center justify-between text-[10px] tracking-[0.2em] uppercase text-[var(--st-muted)]">
                 <Link href={`${base}/products`} className="hover:text-[var(--st-fg)]">{l.continue}</Link>
-                <Link href={`${base}/account`} className="hover:text-[var(--st-fg)]">{locale === 'ar' ? 'حسابي' : 'Account'}</Link>
+                <TrackOrderLink base={base} locale={locale} className="gap-1.5 text-[10px] tracking-[0.2em] uppercase text-[var(--st-fg)] hover:opacity-80" iconClassName="size-4" />
               </div>
             </div>
           </>

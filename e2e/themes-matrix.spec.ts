@@ -51,6 +51,9 @@ for (const id of THEME_IDS) {
     await expect(page.locator('.storefront')).toHaveAttribute('data-theme', id);
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
     await expect(page.locator('main')).not.toBeEmpty();
+    // A12: track-order link replaces every account link in the storefront chrome.
+    await expect(page.locator('a[data-track-order-link]:visible').first()).toBeVisible();
+    await expect(page.locator('a[href*="/account"]')).toHaveCount(0);
 
     await open(`/en/s/aura?preview=1&theme=${id}`);
     await expect(page.locator('.storefront')).toHaveAttribute('data-theme', id);
@@ -63,6 +66,14 @@ for (const id of THEME_IDS) {
     await page.setViewportSize({ width: 390, height: 844 });
     await open(`/ar/s/aura?preview=1&theme=${id}`);
     expect(await overflow()).toBeLessThanOrEqual(1);
+    // Mobile 390px: track-order link visible (footer, drawer or tab bar), no account link.
+    await expect(page.locator('a[data-track-order-link]:visible').first()).toBeVisible();
+    await expect(page.locator('a[href*="/account"]')).toHaveCount(0);
+    await page.locator('a[data-track-order-link]:visible').first().click();
+    await expect(page).toHaveURL(/\/ar\/s\/aura\/track(\?|$)/);
+    expect(page.url()).toContain('preview=1');
+    await expect(page.getByLabel('اسم العميل')).toBeVisible();
+    await expect(page.getByLabel('رقم الهاتف')).toBeVisible();
 
     const purchasable = await pickPurchasableProduct(page.request);
     await open(`/ar/s/aura/p/${purchasable.slug}?preview=1&theme=${id}`);

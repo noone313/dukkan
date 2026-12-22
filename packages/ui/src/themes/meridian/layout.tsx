@@ -2,7 +2,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Award, Menu, Search, ShieldCheck, User } from 'lucide-react';
+import { Award, Menu, Search, ShieldCheck } from 'lucide-react';
 import type { AnnouncementProps, ThemeFooterProps, ThemeHeaderProps } from '../types';
 import {
   CartTrigger,
@@ -10,6 +10,7 @@ import {
   SearchBox,
   StickyHeader,
   ThemedImage,
+  TrackOrderLink,
 } from '../shared';
 import { ThemeBadge } from '../../primitives';
 
@@ -66,9 +67,7 @@ export function Header({ store, locale, base, categories }: ThemeHeaderProps) {
           </div>
 
           <div className="ms-auto flex items-center gap-5 text-[12px]">
-            <Link href={`${base}/account`} className="hidden items-center gap-1.5 text-[var(--st-muted)] hover:text-[var(--st-primary)] sm:flex">
-              <User className="size-4" /> {locale === 'ar' ? 'حسابي' : 'Account'}
-            </Link>
+            <TrackOrderLink base={base} locale={locale} className="hidden text-[var(--st-fg)] hover:text-[var(--st-primary)] sm:inline-flex" />
             <CartTrigger slug={store.slug} iconClassName="block size-[18px]" />
           </div>
         </div>
@@ -124,7 +123,7 @@ export function Footer({ store, locale, base, categories, pages }: ThemeFooterPr
             {pages.map((p) => (
               <li key={p.slug}><Link href={`${base}/page/${p.slug}`} className="hover:text-[var(--st-primary)]">{p.title}</Link></li>
             ))}
-            <li><Link href={`${base}/account`} className="hover:text-[var(--st-primary)]">{locale === 'ar' ? 'تتبع طلبي' : 'Track my order'}</Link></li>
+            <li><TrackOrderLink base={base} locale={locale} className="min-h-11 text-[var(--st-fg)] hover:text-[var(--st-primary)]" /></li>
           </ul>
         </div>
         <div className="md:col-span-4">

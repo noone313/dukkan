@@ -4,7 +4,7 @@
 import Link from 'next/link';
 import { Menu, Phone, ShieldCheck, Tag, Truck } from 'lucide-react';
 import type { AnnouncementProps, ThemeFooterProps, ThemeHeaderProps } from '../types';
-import { CartTrigger, LanguageSwitch, SearchBox } from '../shared';
+import { CartTrigger, LanguageSwitch, SearchBox, TrackOrderLink } from '../shared';
 
 const t = (locale: 'ar' | 'en', ar: string, en: string) => (locale === 'ar' ? ar : en);
 
@@ -22,7 +22,7 @@ export function Header({ store, locale, base, categories }: ThemeHeaderProps) {
   return (
     <div className="st-header sticky top-0 z-40">
       <div className="border-b border-[var(--st-border)] bg-[var(--st-card)]">
-        <div className="mx-auto flex h-8 max-w-7xl items-center justify-between gap-4 px-4 text-[11px] text-[var(--st-muted)]">
+        <div className="mx-auto flex min-h-11 max-w-7xl items-center justify-between gap-4 px-4 text-[11px] text-[var(--st-muted)]">
           <div className="flex items-center gap-4">
             {store.contactPhone ? (
               <span className="inline-flex items-center gap-1.5" dir="ltr">
@@ -35,9 +35,7 @@ export function Header({ store, locale, base, categories }: ThemeHeaderProps) {
             </span>
           </div>
           <div className="flex items-center gap-4">
-            <Link href={`${base}/account`} className="hover:text-[var(--st-primary)]">
-              {t(locale, 'تتبع طلبي', 'Track order')}
-            </Link>
+            <TrackOrderLink base={base} locale={locale} className="text-[var(--st-fg)] hover:text-[var(--st-primary)]" />
             <LanguageSwitch locale={locale} className="hover:text-[var(--st-primary)]" />
           </div>
         </div>
@@ -152,7 +150,7 @@ export function Footer({ store, locale, base, categories, pages }: ThemeFooterPr
             {pages.map((p) => (
               <li key={p.slug}><Link href={`${base}/page/${p.slug}`} className="hover:text-[var(--st-primary)]">{p.title}</Link></li>
             ))}
-            <li><Link href={`${base}/account`} className="hover:text-[var(--st-primary)]">{t(locale, 'تتبع طلبي', 'Track my order')}</Link></li>
+            <li><TrackOrderLink base={base} locale={locale} className="justify-start text-[var(--st-fg)] hover:text-[var(--st-primary)]" /></li>
           </ul>
         </div>
         <div>

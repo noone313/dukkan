@@ -3,6 +3,8 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   Patch,
   Post,
@@ -40,6 +42,10 @@ const profileSchema = z.object({
   name: z.string().min(2).max(80).optional(),
   phone: z.string().max(30).optional(),
   password: z.string().min(8).max(100).optional(),
+});
+const orderLookupSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  phone: z.string().trim().min(3).max(40),
 });
 
 @ApiTags('storefront')
@@ -86,6 +92,19 @@ export class StorefrontController {
   @Get('orders/track/:code')
   trackOrder(@Param('slug') slug: string, @Param('code') code: string) {
     return this.sf.lookupOrderByTrackingCode(slug, code);
+  }
+
+  // FIX(A12): public order lookup by customer name + phone; strict per-IP limit (5/min)
+  // plus a per store+phone limit (10/hour) enforced in the service. Every failure returns
+  // the same 404 body so the endpoint cannot be used to enumerate orders or names.
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @HttpCode(HttpStatus.OK)
+  @Post('orders/lookup')
+  lookupByNamePhone(
+    @Param('slug') slug: string,
+    @Body(new ZodPipe(orderLookupSchema)) body: z.infer<typeof orderLookupSchema>,
+  ) {
+    return this.sf.lookupOrdersByNamePhone(slug, body);
   }
 
   @Get('orders/lookup')

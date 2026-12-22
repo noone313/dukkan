@@ -2,6 +2,8 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  HttpException,
+  HttpStatus,
   Inject,
   Injectable,
   NotFoundException,
@@ -16,6 +18,7 @@ import {
   count,
   desc,
   eq,
+  gte,
   ilike,
   inArray,
   isNull,
@@ -41,6 +44,7 @@ import {
   categories,
 } from '@dukkan/db';
 import { parsePage, pageMeta, validateCoupon, type OrderStatus } from '@dukkan/config';
+import { nameMatchesOrder, normalizeIraqiPhone } from '@dukkan/shared';
 import { DB, type DbHandle } from '../../core/db.module';
 import { CacheService } from '../../core/cache.service';
 import { buildCategoryTree, nestedCategoryIds } from '../../common/utils';
@@ -501,6 +505,116 @@ export class StorefrontService {
     if (!order) throw new NotFoundException('ORDER_NOT_FOUND');
     const snapshot = await this.loadOrderSnapshot(order);
     return { ...snapshot, currency: store.currency ?? order.currency, storeName: store.name };
+  }
+
+  private static readonly PHONE_LOOKUP_WINDOW_MS = 60 * 60_000;
+  private static readonly PHONE_LOOKUP_LIMIT = 10;
+  private static readonly LOOKUP_WINDOW_DAYS = 180;
+  private static readonly LOOKUP_MAX_RESULTS = 5;
+  private readonly lookupAttempts = new Map<string, number[]>();
+
+  private lookupNotFound(): NotFoundException {
+    return new NotFoundException({ statusCode: 404, message: 'NOT_FOUND', error: 'Not Found' });
+  }
+
+  /** Per store + normalized phone cap, independent of IP, to slow down name guessing. */
+  private enforcePhoneLookupLimit(storeId: string, phone: string): void {
+    const now = Date.now();
+    const windowStart = now - StorefrontService.PHONE_LOOKUP_WINDOW_MS;
+    const key = `${storeId}:${phone}`;
+    const recent = (this.lookupAttempts.get(key) ?? []).filter((time) => time > windowStart);
+    if (recent.length >= StorefrontService.PHONE_LOOKUP_LIMIT) {
+      this.lookupAttempts.set(key, recent);
+      throw new HttpException({ statusCode: 429, message: 'RATE_LIMITED', error: 'Too Many Requests' }, HttpStatus.TOO_MANY_REQUESTS);
+    }
+    recent.push(now);
+    this.lookupAttempts.set(key, recent);
+    // Keep the in-memory map bounded: drop keys with no attempt inside the window.
+    if (this.lookupAttempts.size > 5000) {
+      for (const [entryKey, times] of this.lookupAttempts) {
+        if (!times.some((time) => time > windowStart)) this.lookupAttempts.delete(entryKey);
+      }
+    }
+  }
+
+  /**
+   * FIX(A12): public lookup by customer name + phone.
+   * Matching requires BOTH the normalized phone and the normalized name words.
+   * All failures (unknown phone, wrong name, no orders) throw the same 404 body.
+   * Returned data is deliberately minimal: no address, phone, email or internal notes.
+   */
+  async lookupOrdersByNamePhone(slug: string, input: { name: string; phone: string }) {
+    const { store } = await this.requireStore(slug);
+    const phone = normalizeIraqiPhone(input.phone);
+    if (!phone) throw this.lookupNotFound();
+    this.enforcePhoneLookupLimit(store.id, phone);
+
+    const since = new Date(Date.now() - StorefrontService.LOOKUP_WINDOW_DAYS * 24 * 60 * 60_000);
+    // Normalize existing phones in JS (orders may store 07.. or +964..), then keep the latest 5.
+    const candidates = await this.db
+      .select({
+        id: orders.id,
+        number: orders.number,
+        trackingCode: orders.trackingCode,
+        status: orders.status,
+        total: orders.total,
+        currency: orders.currency,
+        paymentMethod: orders.paymentMethod,
+        createdAt: orders.createdAt,
+        phone: orders.phone,
+        shippingName: orders.shippingName,
+      })
+      .from(orders)
+      .where(and(eq(orders.storeId, store.id), gte(orders.createdAt, since)))
+      .orderBy(desc(orders.createdAt));
+    const matched = candidates
+      .filter((order) => normalizeIraqiPhone(order.phone) === phone && nameMatchesOrder(order.shippingName, input.name))
+      .slice(0, StorefrontService.LOOKUP_MAX_RESULTS);
+    if (matched.length === 0) throw this.lookupNotFound();
+
+    const orderIds = matched.map((order) => order.id);
+    const [itemRows, eventRows] = await Promise.all([
+      this.db.select().from(orderItems).where(inArray(orderItems.orderId, orderIds)),
+      this.db
+        .select()
+        .from(orderEvents)
+        .where(inArray(orderEvents.orderId, orderIds))
+        .orderBy(asc(orderEvents.createdAt)),
+    ]);
+    const variantIds = [...new Set(itemRows.map((item) => item.variantId).filter((id): id is string => Boolean(id)))];
+    const variantRows = variantIds.length
+      ? await this.db
+          .select({ id: productVariants.id, nameAr: productVariants.nameAr, nameEn: productVariants.nameEn })
+          .from(productVariants)
+          .where(inArray(productVariants.id, variantIds))
+      : [];
+    const variantById = new Map(variantRows.map((variant) => [variant.id, variant]));
+
+    return {
+      orders: matched.map((order) => ({
+        number: order.number,
+        trackingCode: order.trackingCode,
+        status: order.status,
+        total: order.total,
+        currency: order.currency,
+        paymentMethod: order.paymentMethod,
+        createdAt: order.createdAt,
+        items: itemRows
+          .filter((item) => item.orderId === order.id)
+          .map((item) => {
+            const variant = item.variantId ? variantById.get(item.variantId) : undefined;
+            return {
+              nameAr: item.nameAr,
+              nameEn: item.nameEn,
+              qty: item.qty,
+              variant: variant ? { nameAr: variant.nameAr, nameEn: variant.nameEn } : null,
+            };
+          }),
+        timeline: eventRows
+          .filter((event) => event.orderId === order.id)
+          .map((event) => ({ type: event.type, createdAt: event.createdAt })),
+      })),
+    };
   }
 
   async lookupOrderByTrackingCode(slug: string, trackingCode: string) {

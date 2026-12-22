@@ -2,6 +2,7 @@ export * from './appearance';
 export * from './abandoned-carts';
 export * from './cod-settlement';
 export * from './whatsapp';
+export * from './order-lookup';
 export * from './themes/meridian';
 export * from './themes/gallery';
 export * from './themes/market';
