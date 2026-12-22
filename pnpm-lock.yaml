@@ -184,6 +184,9 @@ importers:
       recharts:
         specifier: ^3.2.0
         version: 3.11.3(@types/react@19.3.3)(react-dom@19.1.10(react@19.1.10))(react-is@19.3.1)(react@19.1.10)(redux@5.0.1)
+      sharp:
+        specifier: ^0.35.6
+        version: 0.35.6(@types/node@24.19.5)
       zod:
         specifier: ^3.25.76
         version: 3.25.76
@@ -233,9 +236,6 @@ importers:
       globals:
         specifier: ^17.15.0
         version: 17.15.0
-      sharp:
-        specifier: ^0.35.6
-        version: 0.35.6(@types/node@24.19.5)
       tailwindcss:
         specifier: 4.3.5
         version: 4.3.5
