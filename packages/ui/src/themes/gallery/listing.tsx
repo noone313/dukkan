@@ -6,20 +6,20 @@ import { useState } from 'react';
 import { X } from 'lucide-react';
 import type { ThemeListingProps } from '../types';
 import { Reveal, cx } from '../shared';
+import { useTheme } from '../shared/theme-context';
 import { ThemeButton } from '../../primitives';
 import { ProductCard, galleryOptions } from './home';
 
-const t = (locale: 'ar' | 'en', ar: string, en: string) => (locale === 'ar' ? ar : en);
-
 export function Listing({ store, locale, base, categories, products, meta, facets, path, query, title }: ThemeListingProps) {
+  const { t } = useTheme();
   const [filters, setFilters] = useState(false);
   const opts = galleryOptions(store);
   const masonry = opts.gridMode === 'masonry';
   const activeCategory = query.category ? categories.find((c) => c.slug === query.category) : null;
   const sortOptions = [
-    { value: 'newest', label: t(locale, 'الأحدث', 'Newest') },
-    { value: 'price_asc', label: t(locale, 'الأقل سعرًا', 'Price · low to high') },
-    { value: 'price_desc', label: t(locale, 'الأعلى سعرًا', 'Price · high to low') },
+    { value: 'newest', label: t('storefront.sort.newest') },
+    { value: 'price_asc', label: t('theme.gallery.listing.sortAsc') },
+    { value: 'price_desc', label: t('theme.gallery.listing.sortDesc') },
   ];
   const href = (next: { sort?: string; category?: string | null; page?: number }) => {
     const p = new URLSearchParams();
@@ -40,7 +40,7 @@ export function Listing({ store, locale, base, categories, products, meta, facet
       <div className="flex flex-wrap items-end justify-between gap-6 border-b border-[var(--st-border)] pb-8">
         <div className="max-w-xl">
           <p className="mb-3 text-[10px] tracking-[0.34em] uppercase text-[var(--st-muted)]">
-            {t(locale, `${meta.total} قطعة`, `${meta.total} pieces`)}
+            {t('theme.gallery.listing.count', { count: meta.total })}
           </p>
           <h1 className="font-[family-name:var(--st-font-display)] text-4xl leading-tight md:text-5xl">{title}</h1>
         </div>
@@ -50,7 +50,7 @@ export function Listing({ store, locale, base, categories, products, meta, facet
             onClick={() => setFilters(true)}
             className="inline-flex h-11 items-center gap-2 border border-[var(--st-border)] px-5 text-[11px] tracking-[0.2em] uppercase transition-colors hover:border-[var(--st-fg)]"
           >
-            {t(locale, 'تصفية', 'Filter')}
+            {t('storefront.filters.filter')}
           </ThemeButton>
           <div className="flex items-center gap-2 text-[11px] tracking-[0.16em] uppercase text-[var(--st-muted)]">
             {sortOptions.map((s) => (
@@ -70,7 +70,7 @@ export function Listing({ store, locale, base, categories, products, meta, facet
         <div className="flex items-center gap-3 py-5 text-[11px] tracking-[0.18em] uppercase">
           <span>{locale === 'ar' ? activeCategory.nameAr : activeCategory.nameEn}</span>
           <Link href={href({ category: null })} className="text-[var(--st-accent)] hover:underline">
-            {t(locale, 'إزالة', 'Clear')} ×
+            {t('theme.gallery.listing.clear')} ×
           </Link>
         </div>
       ) : null}
@@ -86,22 +86,22 @@ export function Listing({ store, locale, base, categories, products, meta, facet
 
       {products.length === 0 ? (
         <p className="py-24 text-center text-[15px] text-[var(--st-muted)]">
-          {t(locale, 'لا توجد قطع مطابقة.', 'No pieces match this view.')}
+          {t('theme.gallery.listing.empty')}
         </p>
       ) : null}
 
       {meta.totalPages > 1 ? (
         <div className="mt-16 flex items-center justify-center gap-8 text-[11px] tracking-[0.22em] uppercase">
           {meta.hasPrev ? (
-            <Link href={href({ page: meta.page - 1 })} className="st-underline">{t(locale, 'السابق', 'Previous')}</Link>
+            <Link href={href({ page: meta.page - 1 })} className="st-underline">{t('storefront.nav.previous')}</Link>
           ) : (
-            <span className="opacity-30">{t(locale, 'السابق', 'Previous')}</span>
+            <span className="opacity-30">{t('storefront.nav.previous')}</span>
           )}
           <span className="text-[var(--st-muted)]">{meta.page} / {meta.totalPages}</span>
           {meta.hasNext ? (
-            <Link href={href({ page: meta.page + 1 })} className="st-underline">{t(locale, 'التالي', 'Next')}</Link>
+            <Link href={href({ page: meta.page + 1 })} className="st-underline">{t('storefront.nav.next')}</Link>
           ) : (
-            <span className="opacity-30">{t(locale, 'التالي', 'Next')}</span>
+            <span className="opacity-30">{t('storefront.nav.next')}</span>
           )}
         </div>
       ) : null}
@@ -114,16 +114,16 @@ export function Listing({ store, locale, base, categories, products, meta, facet
         aria-hidden={!filters}
       >
         <div className="flex items-center justify-between">
-          <h2 className="font-[family-name:var(--st-font-display)] text-2xl">{t(locale, 'التصفية', 'Filter')}</h2>
-          <ThemeButton bare type="button" onClick={() => setFilters(false)} className="grid size-10 place-items-center rounded-full border border-[var(--st-border)]" aria-label={t(locale, 'إغلاق', 'Close')}>
+          <h2 className="font-[family-name:var(--st-font-display)] text-2xl">{t('theme.gallery.listing.filterTitle')}</h2>
+          <ThemeButton bare type="button" onClick={() => setFilters(false)} className="grid size-10 place-items-center rounded-full border border-[var(--st-border)]" aria-label={t('storefront.general.close')}>
             <X className="size-4" strokeWidth={1.4} />
           </ThemeButton>
         </div>
         <div className="mt-8">
-          <p className="mb-4 text-[10px] tracking-[0.3em] uppercase text-[var(--st-muted)]">{t(locale, 'الأقسام', 'Collections')}</p>
+          <p className="mb-4 text-[10px] tracking-[0.3em] uppercase text-[var(--st-muted)]">{t('theme.gallery.listing.collections')}</p>
           <nav className="flex flex-col divide-y divide-[var(--st-border)]">
             <Link href={href({ category: null })} onClick={() => setFilters(false)} className={cx('flex items-center justify-between py-3 text-sm', !query.category && 'text-[var(--st-accent)]')}>
-              {t(locale, 'كل القطع', 'All pieces')}
+              {t('storefront.header.allPieces')}
               <span className="text-[11px] text-[var(--st-muted)]">{countFor(null)}</span>
             </Link>
             {categories.map((c) => (
@@ -135,7 +135,7 @@ export function Listing({ store, locale, base, categories, products, meta, facet
           </nav>
         </div>
         <div className="mt-10">
-          <p className="mb-4 text-[10px] tracking-[0.3em] uppercase text-[var(--st-muted)]">{t(locale, 'الترتيب', 'Sort')}</p>
+          <p className="mb-4 text-[10px] tracking-[0.3em] uppercase text-[var(--st-muted)]">{t('storefront.sort.sort')}</p>
           <nav className="flex flex-col gap-3 text-sm">
             {sortOptions.map((s) => (
               <Link key={s.value} href={href({ sort: s.value })} onClick={() => setFilters(false)} className={cx((query.sort ?? 'newest') === s.value && 'text-[var(--st-accent)]')}>
@@ -146,7 +146,7 @@ export function Listing({ store, locale, base, categories, products, meta, facet
         </div>
       </div>
       {filters ? (
-        <ThemeButton bare type="button" aria-label={t(locale, 'إغلاق', 'Close')} onClick={() => setFilters(false)} className="fixed inset-0 z-40 bg-black/25" />
+        <ThemeButton bare type="button" aria-label={t('storefront.general.close')} onClick={() => setFilters(false)} className="fixed inset-0 z-40 bg-black/25" />
       ) : null}
     </div>
   );

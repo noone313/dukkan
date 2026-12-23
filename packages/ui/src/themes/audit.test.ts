@@ -41,13 +41,10 @@ const EXCLUDE_SUFFIXES = ['px', 'rem', 'em', '%', 'ms', 's', 'vw', 'vh'];
 const EXCEPTION_DIRS = [
   'packages/ui/src/themes/boutique',
   'packages/ui/src/themes/food',
-  'packages/ui/src/themes/gallery',
-  'packages/ui/src/themes/journal',
   'packages/ui/src/themes/mall',
   'packages/ui/src/themes/minimal',
   'packages/ui/src/themes/mono',
   'packages/ui/src/themes/oasis',
-  'packages/ui/src/themes/souq',
   'packages/ui/src/themes/street',
   'packages/ui/src/themes/market',
 ];

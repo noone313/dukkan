@@ -12,10 +12,9 @@ import {
   pName,
   trackRecentlyViewed,
 } from '../shared';
+import { useTheme } from '../shared/theme-context';
 import { ThemeButton } from '../../primitives';
 import { ProductCard, souqGrid, souqOptions } from './home';
-
-const t = (locale: 'ar' | 'en', ar: string, en: string) => (locale === 'ar' ? ar : en);
 
 export function ProductPage({
   store,
@@ -28,6 +27,7 @@ export function ProductPage({
   categoryName,
   categorySlug,
 }: ThemeProductPageProps) {
+  const { t } = useTheme();
   const opts = souqOptions(store);
   const [active, setActive] = useState(0);
   useEffect(() => {
@@ -46,9 +46,9 @@ export function ProductPage({
   const images = product.images.length > 0 ? product.images : [''];
   const current = images[Math.min(active, images.length - 1)]!;
   const trust = [
-    { icon: Truck, ar: 'توصيل سريع', en: 'Fast delivery' },
-    { icon: RotateCcw, ar: 'إرجاع سهل', en: 'Easy returns' },
-    { icon: ShieldCheck, ar: 'دفع آمن عند الاستلام', en: 'Secure cash on delivery' },
+    { icon: Truck, key: 'storefront.info.fastDelivery' },
+    { icon: RotateCcw, key: 'storefront.info.easyReturns' },
+    { icon: ShieldCheck, key: 'theme.souq.product.trustCod' },
   ];
 
   return (
@@ -59,9 +59,9 @@ export function ProductPage({
       data-card-style={opts.cardStyle}
       data-show-discount-badge={String(opts.showDiscountBadge)}
     >
-      <nav className="mb-4 flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--st-muted)]" aria-label={t(locale, 'مسار التنقل', 'Breadcrumb')}>
+      <nav className="mb-4 flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--st-muted)]" aria-label={t('storefront.nav.breadcrumb')}>
         <Link href={base} className="inline-flex min-h-7 items-center hover:text-[var(--st-fg)]">
-          {t(locale, 'الرئيسية', 'Home')}
+          {t('storefront.nav.home')}
         </Link>
         <ChevronLeft className="size-3 rtl:hidden" aria-hidden />
         <ChevronRight className="hidden size-3 rtl:block" aria-hidden />
@@ -138,23 +138,18 @@ export function ProductPage({
 
           <ul className="mt-5 grid gap-2 rounded-[var(--st-radius)] border border-[var(--st-border)] bg-[var(--st-card)] p-3 sm:grid-cols-3">
             {trust.map((item) => (
-              <li key={item.ar} className="flex items-center gap-2 text-[11.5px] text-[var(--st-muted)]">
+              <li key={item.key} className="flex items-center gap-2 text-[11.5px] text-[var(--st-muted)]">
                 <item.icon className="size-4 shrink-0 text-[var(--st-primary)]" aria-hidden />
-                {t(locale, item.ar, item.en)}
+                {t(item.key)}
               </li>
             ))}
           </ul>
           <DeliveryInfo locale={locale} className="mt-3" />
 
           <div className="mt-6 border-t border-[var(--st-border)] pt-4">
-            <h2 className="text-[13px] font-semibold">{t(locale, 'تفاصيل المنتج', 'Product details')}</h2>
+            <h2 className="text-[13px] font-semibold">{t('storefront.product.detailsTitle')}</h2>
             <p className="mt-2 whitespace-pre-line text-[13px] leading-7 text-[var(--st-fg)]">
-              {description ??
-                t(
-                  locale,
-                  'منتج مختار بعناية، جاهز للتوصيل. للاستفسار عن المقاسات أو الألوان تواصل معنا.',
-                  'A carefully picked product, ready to ship. Contact us for sizes or colours.',
-                )}
+              {description ?? t('theme.souq.product.descriptionFallback')}
             </p>
           </div>
         </div>
@@ -165,10 +160,10 @@ export function ProductPage({
           <div className="mb-4 flex items-end justify-between gap-4">
             <h2 className="flex items-center gap-2 font-[family-name:var(--st-font-display)] text-[17px] font-semibold tracking-tight md:text-[20px]">
               <span aria-hidden className="h-5 w-1 rounded-full bg-[var(--st-primary)]" />
-              {t(locale, 'قد يعجبك أيضاً', 'You may also like')}
+              {t('storefront.product.youMayAlsoLike')}
             </h2>
             <span className="text-[11px] text-[var(--st-muted)]">
-              {t(locale, `${related.length} منتج`, `${related.length} products`)}
+              {t('storefront.messages.countProducts', { count: related.length })}
             </span>
           </div>
           <div className={`grid gap-3 ${souqGrid(opts.gridColumns)}`}>
@@ -185,7 +180,7 @@ export function ProductPage({
         </p>
       ) : null}
       <p className="mt-1 text-[11.5px] text-[var(--st-muted)]">
-        {t(locale, `الأسعار المعروضة بـ ${store.currency}`, `Prices shown in ${store.currency}`)}
+        {t('theme.souq.product.pricesShown', { currency: store.currency })}
       </p>
     </div>
   );

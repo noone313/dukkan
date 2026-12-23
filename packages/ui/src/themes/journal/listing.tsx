@@ -4,16 +4,16 @@
 import Link from 'next/link';
 import type { ThemeListingProps } from '../types';
 import { Reveal, ThemedImage, bestProductHref, cx, effectivePrice, money, pName } from '../shared';
+import { useTheme } from '../shared/theme-context';
 import { ProductCard, journalOptions } from './home';
 
-const t = (locale: 'ar' | 'en', ar: string, en: string) => (locale === 'ar' ? ar : en);
-
 export function Listing({ store, locale, base, categories, products, meta, path, query, title }: ThemeListingProps) {
+  const { t } = useTheme();
   const opts = journalOptions(store);
   const sortOptions = [
-    { value: 'newest', label: t(locale, 'الأحدث', 'Latest') },
-    { value: 'price_asc', label: t(locale, 'السعر تصاعدي', 'Price ↑') },
-    { value: 'price_desc', label: t(locale, 'السعر تنازلي', 'Price ↓') },
+    { value: 'newest', label: t('theme.journal.listing.sortNewest') },
+    { value: 'price_asc', label: t('theme.journal.listing.sortPriceAsc') },
+    { value: 'price_desc', label: t('theme.journal.listing.sortPriceDesc') },
   ];
   const href = (page: number) => {
     const p = new URLSearchParams();
@@ -35,11 +35,11 @@ export function Listing({ store, locale, base, categories, products, meta, path,
     <div className="mx-auto max-w-6xl px-4 pb-20 pt-12" data-layout-style={opts.layoutStyle}>
       <div className="mx-auto max-w-3xl text-center">
         <p className="text-[10px] tracking-[0.32em] uppercase text-[var(--st-muted)]">
-          {t(locale, `${meta.total} قطعة في الأرشيف`, `${meta.total} pieces in the archive`)}
+          {t('theme.journal.listing.archiveCount', { count: meta.total })}
         </p>
         <h1 className="mt-4 font-[family-name:var(--st-font-display)] text-4xl leading-tight md:text-5xl">{title}</h1>
         <p className="mt-5 text-[15px] leading-8 text-[var(--st-muted)]">
-          {t(locale, 'كل قطعة هنا مختارة لسبب: مادة، وصفة، أو حكاية تستحق أن تُروى. خذ وقتك في هذا الفصل.', 'Everything here is chosen for a reason — a material, a recipe, or a story worth telling. Take your time with this chapter.')}
+          {t('theme.journal.listing.intro')}
         </p>
         <div className="mt-7 flex items-center justify-center gap-5 text-[10.5px] tracking-[0.22em] uppercase text-[var(--st-muted)]">
           {sortOptions.map((s) => (
@@ -51,7 +51,7 @@ export function Listing({ store, locale, base, categories, products, meta, path,
       </div>
 
       {products.length === 0 ? (
-        <p className="py-24 text-center text-[15px] text-[var(--st-muted)]">{t(locale, 'لا قطع في هذا الفصل بعد.', 'No pieces in this chapter yet.')}</p>
+        <p className="py-24 text-center text-[15px] text-[var(--st-muted)]">{t('theme.journal.listing.empty')}</p>
       ) : opts.layoutStyle === 'list' ? (
         /* FIX: layoutStyle=list - compact index rows instead of the editorial lead + staggered grid */
         <div className="mt-14 divide-y divide-[var(--st-border)] border-y border-[var(--st-border)]" data-testid="journal-list">
@@ -66,7 +66,7 @@ export function Listing({ store, locale, base, categories, products, meta, path,
                 </span>
                 {opts.showAuthorByline ? (
                   <span className="mt-1 block text-[10px] tracking-[0.24em] uppercase text-[var(--st-muted)]">
-                    {t(locale, 'بقلم فريق الدار — بغداد', 'By the house desk — Baghdad')}
+                    {t('theme.journal.common.byline')}
                   </span>
                 ) : null}
               </span>
@@ -85,7 +85,7 @@ export function Listing({ store, locale, base, categories, products, meta, path,
               </div>
               <div className="mt-6 grid gap-4 md:grid-cols-[1fr_auto] md:items-end">
                 <div>
-                  <p className="text-[10px] tracking-[0.28em] uppercase text-[var(--st-muted)]">{t(locale, 'القطعة الأولى', 'The opening piece')}</p>
+                  <p className="text-[10px] tracking-[0.28em] uppercase text-[var(--st-muted)]">{t('theme.journal.listing.openingPiece')}</p>
                   <h2 className="mt-2 font-[family-name:var(--st-font-display)] text-4xl leading-tight md:text-5xl">{pName(products[0], locale)}</h2>
                 </div>
                 <p className="text-[14px] tabular-nums text-[var(--st-muted)]">{money(effectivePrice(products[0]).current, store.currency, locale)}</p>
@@ -104,9 +104,9 @@ export function Listing({ store, locale, base, categories, products, meta, path,
 
       {meta.totalPages > 1 ? (
         <div className="mt-16 flex items-center justify-center gap-10 text-[10.5px] tracking-[0.24em] uppercase">
-          {meta.hasPrev ? <Link href={href(meta.page - 1)} className="st-underline">{t(locale, 'أعداد سابقة', 'Earlier issues')}</Link> : <span className="opacity-30">{t(locale, 'أعداد سابقة', 'Earlier issues')}</span>}
+          {meta.hasPrev ? <Link href={href(meta.page - 1)} className="st-underline">{t('theme.journal.listing.earlierIssues')}</Link> : <span className="opacity-30">{t('theme.journal.listing.earlierIssues')}</span>}
           <span className="text-[var(--st-muted)]">{meta.page} / {meta.totalPages}</span>
-          {meta.hasNext ? <Link href={href(meta.page + 1)} className="st-underline">{t(locale, 'أعداد لاحقة', 'Later issues')}</Link> : <span className="opacity-30">{t(locale, 'أعداد لاحقة', 'Later issues')}</span>}
+          {meta.hasNext ? <Link href={href(meta.page + 1)} className="st-underline">{t('theme.journal.listing.laterIssues')}</Link> : <span className="opacity-30">{t('theme.journal.listing.laterIssues')}</span>}
         </div>
       ) : null}
     </div>

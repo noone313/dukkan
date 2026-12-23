@@ -20,10 +20,9 @@ import {
   money,
   pName,
 } from '../shared';
+import { useTheme } from '../shared/theme-context';
 import { ThemeButton } from '../../primitives';
 import { galleryAppearanceSchema } from './schema';
-
-const t = (locale: 'ar' | 'en', ar: string, en: string) => (locale === 'ar' ? ar : en);
 
 const RATIO_CLASS: Record<string, string> = {
   '4:5': 'aspect-[4/5]',
@@ -38,6 +37,7 @@ export function galleryOptions(store: StoreView) {
 }
 
 export function Hero({ store, locale, base }: ThemeBaseProps) {
+  const { t } = useTheme();
   return (
     <section className="relative flex min-h-[86vh] items-end overflow-hidden bg-[var(--st-band)]" data-testid="hero">
       <ThemedImage
@@ -52,7 +52,7 @@ export function Hero({ store, locale, base }: ThemeBaseProps) {
       <div className="relative z-10 w-full px-6 pb-16 md:px-12 md:pb-20 lg:ps-28">
         <Reveal className="max-w-2xl text-[#f6f2ea]">
           <p className="mb-5 text-[11px] tracking-[0.36em] uppercase opacity-80">
-            {t(locale, 'مجموعة مختارة', 'The selected collection')}
+            {t('theme.gallery.hero.kicker')}
           </p>
           <h1 className="font-[family-name:var(--st-font-display)] text-5xl leading-[1.05] text-balance md:text-7xl">
             {locale === 'ar' ? store.heroTitleAr : store.heroTitleEn}
@@ -66,7 +66,7 @@ export function Hero({ store, locale, base }: ThemeBaseProps) {
             href={`${base}/products`}
             className="st-underline mt-9 inline-flex items-center gap-2 text-[12px] tracking-[0.22em] uppercase"
           >
-            {t(locale, 'اكتشف المجموعة', 'Explore the collection')}
+            {t('theme.gallery.hero.cta')}
             <ArrowRight className="size-4 rtl:rotate-180" strokeWidth={1.4} />
           </Link>
         </Reveal>
@@ -129,6 +129,7 @@ export function ProductCard({ store, locale, base, product }: ThemeProductCardPr
 }
 
 export function ProductGridSection({ store, locale, base, categories, products, title, viewAllHref }: ThemeGridSectionProps) {
+  const { t } = useTheme();
   if (!products.length) return null;
   const opts = galleryOptions(store);
   const masonry = opts.gridMode === 'masonry';
@@ -138,7 +139,7 @@ export function ProductGridSection({ store, locale, base, categories, products, 
         <h2 className="font-[family-name:var(--st-font-display)] text-3xl md:text-4xl">{title}</h2>
         {viewAllHref ? (
           <Link href={viewAllHref} className="st-underline text-[11px] tracking-[0.24em] uppercase text-[var(--st-muted)]">
-            {t(locale, 'عرض الكل', 'View all')}
+            {t('storefront.categories.viewAll')}
           </Link>
         ) : null}
       </div>
@@ -155,6 +156,7 @@ export function ProductGridSection({ store, locale, base, categories, products, 
 }
 
 export function Home({ store, locale, base, categories, sections, featured, latest, viewAllHref }: ThemeHomeProps) {
+  const { t } = useTheme();
   const railRef = useRef<HTMLDivElement>(null);
   const showcase = featured.length > 0 ? featured : latest;
   const lookbook = latest.length > 0 ? latest : featured;
@@ -174,17 +176,17 @@ export function Home({ store, locale, base, categories, sections, featured, late
           <div className="mb-10 flex items-end justify-between gap-6 px-6 md:px-12">
             <div>
               <p className="mb-3 text-[10px] tracking-[0.34em] uppercase text-[var(--st-muted)]">
-                {t(locale, 'مختارات هذا الموسم', 'Selected this season')}
+                {t('theme.gallery.home.seasonKicker')}
               </p>
               <h2 className="font-[family-name:var(--st-font-display)] text-4xl md:text-5xl">
-                {t(locale, 'قطع مميزة', 'Featured pieces')}
+                {t('theme.gallery.home.featuredTitle')}
               </h2>
             </div>
             <div className="flex gap-2">
-              <ThemeButton bare type="button" onClick={() => scrollRail(-1)} className="grid size-11 place-items-center rounded-full border border-[var(--st-border)] transition-colors hover:border-[var(--st-fg)]" aria-label={t(locale, 'السابق', 'Previous')}>
+              <ThemeButton bare type="button" onClick={() => scrollRail(-1)} className="grid size-11 place-items-center rounded-full border border-[var(--st-border)] transition-colors hover:border-[var(--st-fg)]" aria-label={t('storefront.nav.previous')}>
                 <ArrowLeft className="size-4 rtl:rotate-180" strokeWidth={1.4} />
               </ThemeButton>
-              <ThemeButton bare type="button" onClick={() => scrollRail(1)} className="grid size-11 place-items-center rounded-full border border-[var(--st-border)] transition-colors hover:border-[var(--st-fg)]" aria-label={t(locale, 'التالي', 'Next')}>
+              <ThemeButton bare type="button" onClick={() => scrollRail(1)} className="grid size-11 place-items-center rounded-full border border-[var(--st-border)] transition-colors hover:border-[var(--st-fg)]" aria-label={t('storefront.nav.next')}>
                 <ArrowRight className="size-4 rtl:rotate-180" strokeWidth={1.4} />
               </ThemeButton>
             </div>
@@ -237,18 +239,18 @@ export function Home({ store, locale, base, categories, sections, featured, late
               </Reveal>
               <Reveal delay={120} className={cx('max-w-md', i % 2 === 1 ? 'md:order-1 md:justify-self-end' : '')}>
                 <p className="mb-4 text-[10px] tracking-[0.34em] uppercase text-[var(--st-muted)]">
-                  {t(locale, `الفصل ${i + 1}`, `Chapter ${i + 1}`)}
+                  {t('theme.gallery.home.chapter', { n: i + 1 })}
                 </p>
                 <h2 className="font-[family-name:var(--st-font-display)] text-4xl leading-tight md:text-5xl">
                   {locale === 'ar' ? c.nameAr : c.nameEn}
                 </h2>
                 <p className="mt-5 text-[15px] leading-8 text-[var(--st-muted)]">
                   {i % 2 === 0
-                    ? t(locale, 'قطع مصنوعة لتعيش طويلًا، تختارها العين قبل اليد. تفاصيل هادئة ومواد أصيلة في كل قطعة.', 'Pieces made to outlive trends — chosen by the eye before the hand. Quiet details, honest materials.')
-                    : t(locale, 'مجموعة صغيرة تُصنع بكميات محدودة، تصلح للهدايا وللبيت معًا. تُشحن بعناية من الاستوديو.', 'A small collection released in limited runs — equally at home as a gift or in your own rooms. Shipped with care.')}
+                    ? t('theme.gallery.home.chapterEvenBody')
+                    : t('theme.gallery.home.chapterOddBody')}
                 </p>
                 <Link href={`${base}/c/${c.slug}`} className="st-underline mt-8 inline-flex items-center gap-2 text-[11px] tracking-[0.26em] uppercase">
-                  {t(locale, 'تصفح القسم', 'Browse the section')}
+                  {t('theme.gallery.home.browseSection')}
                   <ArrowRight className="size-4 rtl:rotate-180" strokeWidth={1.4} />
                 </Link>
               </Reveal>
@@ -262,14 +264,14 @@ export function Home({ store, locale, base, categories, sections, featured, late
           <div className="mb-10 flex items-end justify-between gap-6">
             <div>
               <p className="mb-3 text-[10px] tracking-[0.34em] uppercase text-[var(--st-muted)]">
-                {t(locale, 'دفتر الصور', 'Lookbook')}
+                {t('theme.gallery.home.lookbookKicker')}
               </p>
               <h2 className="font-[family-name:var(--st-font-display)] text-4xl md:text-5xl">
-                {t(locale, 'وصل حديثًا', 'New arrivals')}
+                {t('theme.gallery.home.newArrivalsTitle')}
               </h2>
             </div>
             <Link href={viewAllHref} className="st-underline text-[11px] tracking-[0.24em] uppercase text-[var(--st-muted)]">
-              {t(locale, 'كل القطع', 'All pieces')}
+              {t('storefront.header.allPieces')}
             </Link>
           </div>
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4 md:gap-5">

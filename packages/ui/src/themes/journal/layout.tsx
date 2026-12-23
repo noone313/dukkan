@@ -6,9 +6,8 @@ import { useState } from 'react';
 import { Menu, X } from 'lucide-react';
 import type { AnnouncementProps, ThemeFooterProps, ThemeHeaderProps } from '../types';
 import { CartTrigger, LanguageSwitch, SearchBox, TrackOrderLink } from '../shared';
+import { useTheme } from '../shared/theme-context';
 import { ThemeButton } from '../../primitives';
-
-const t = (locale: 'ar' | 'en', ar: string, en: string) => (locale === 'ar' ? ar : en);
 
 export function AnnouncementBar({ store, locale }: AnnouncementProps) {
   const text = locale === 'ar' ? store.announcementAr : store.announcementEn;
@@ -21,21 +20,22 @@ export function AnnouncementBar({ store, locale }: AnnouncementProps) {
 }
 
 export function Header({ store, locale, base, categories, pages }: ThemeHeaderProps) {
+  const { t } = useTheme();
   const [menu, setMenu] = useState(false);
   return (
     <>
       <header className="border-b border-[var(--st-border)] bg-[var(--st-bg)]">
         <div className="mx-auto grid max-w-6xl grid-cols-[1fr_auto_1fr] items-center gap-4 px-4 py-5">
-          <ThemeButton bare type="button" onClick={() => setMenu(true)} className="inline-flex w-fit items-center gap-2 text-[11px] tracking-[0.22em] uppercase text-[var(--st-fg)]" aria-label={t(locale, 'القائمة', 'Menu')}>
+          <ThemeButton bare type="button" onClick={() => setMenu(true)} className="inline-flex w-fit items-center gap-2 text-[11px] tracking-[0.22em] uppercase text-[var(--st-fg)]" aria-label={t('storefront.header.menu')}>
             <Menu className="size-4" strokeWidth={1.5} />
-            <span className="hidden sm:inline">{t(locale, 'القائمة', 'Menu')}</span>
+            <span className="hidden sm:inline">{t('storefront.header.menu')}</span>
           </ThemeButton>
           <Link href={base} className="text-center">
             <span className="block font-[family-name:var(--st-font-display)] text-2xl leading-none tracking-tight md:text-3xl">
               {store.name}
             </span>
             <span className="mt-1 block text-[8.5px] tracking-[0.42em] uppercase text-[var(--st-muted)]">
-              {t(locale, 'دفتر الدار', 'The house journal')}
+              {t('theme.journal.header.tagline')}
             </span>
           </Link>
           <div className="flex items-center justify-end gap-5">
@@ -50,14 +50,14 @@ export function Header({ store, locale, base, categories, pages }: ThemeHeaderPr
           <div className="mx-auto max-w-5xl px-6 py-8">
             <div className="flex items-center justify-between border-b border-[var(--st-border)] pb-5">
               <span className="font-[family-name:var(--st-font-display)] text-xl">{store.name}</span>
-              <ThemeButton bare type="button" onClick={() => setMenu(false)} className="grid size-10 place-items-center rounded-full border border-[var(--st-border)]" aria-label={t(locale, 'إغلاق', 'Close')}>
+              <ThemeButton bare type="button" onClick={() => setMenu(false)} className="grid size-10 place-items-center rounded-full border border-[var(--st-border)]" aria-label={t('storefront.general.close')}>
                 <X className="size-4" strokeWidth={1.5} />
               </ThemeButton>
             </div>
             <div className="grid gap-12 py-10 md:grid-cols-[1.4fr_1fr]">
               <nav className="flex flex-col">
                 <Link href={`${base}/products`} onClick={() => setMenu(false)} className="group border-b border-[var(--st-border)] py-4 font-[family-name:var(--st-font-display)] text-4xl leading-tight transition-colors hover:text-[var(--st-accent)] md:text-5xl">
-                  {t(locale, 'كل المختارات', 'All picks')}
+                  {t('theme.journal.header.allPicks')}
                 </Link>
                 {categories.map((c) => (
                   <Link key={c.id} href={`${base}/c/${c.slug}`} onClick={() => setMenu(false)} className="border-b border-[var(--st-border)] py-4 font-[family-name:var(--st-font-display)] text-4xl leading-tight transition-colors hover:text-[var(--st-accent)] md:text-5xl">
@@ -72,7 +72,7 @@ export function Header({ store, locale, base, categories, pages }: ThemeHeaderPr
                   locale={locale}
                   currency={store.currency}
                   inputClassName="text-lg"
-                  placeholder={t(locale, 'ابحث في الدفتر…', 'Search the journal…')}
+                  placeholder={t('theme.journal.header.searchPlaceholder')}
                 />
                 <div className="space-y-2 text-[13px] text-[var(--st-muted)]">
                   <TrackOrderLink base={base} locale={locale} onClick={() => setMenu(false)} className="justify-start gap-2 text-[13px] text-[var(--st-fg)]" />
@@ -91,18 +91,19 @@ export function Header({ store, locale, base, categories, pages }: ThemeHeaderPr
 }
 
 export function Footer({ store, locale, base, categories, pages }: ThemeFooterProps) {
+  const { t } = useTheme();
   return (
     <footer className="border-t border-[var(--st-border)] bg-[var(--st-bg)]">
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 md:grid-cols-[1.4fr_1fr_1fr]">
         <div>
           <p className="font-[family-name:var(--st-font-display)] text-4xl leading-tight">{store.name}</p>
           <p className="mt-4 max-w-sm text-[14px] leading-7 text-[var(--st-muted)]">
-            {t(locale, 'دفتر دار صغيرة: قصص، وصفات، وقطع تُصنع ببطء.', 'The journal of a small house: stories, recipes, and pieces made slowly.')}
+            {t('theme.journal.footer.blurb')}
           </p>
           <LanguageSwitch locale={locale} className="mt-6 inline-block text-[10px] tracking-[0.24em] uppercase text-[var(--st-muted)] hover:text-[var(--st-fg)]" />
         </div>
         <div>
-          <p className="mb-3 text-[10px] tracking-[0.28em] uppercase text-[var(--st-muted)]">{t(locale, 'الفصول', 'Chapters')}</p>
+          <p className="mb-3 text-[10px] tracking-[0.28em] uppercase text-[var(--st-muted)]">{t('theme.journal.footer.chapters')}</p>
           <ul className="space-y-2 text-[13px] text-[var(--st-muted)]">
             {categories.map((c) => (
               <li key={c.id}><Link href={`${base}/c/${c.slug}`} className="hover:text-[var(--st-fg)]">{locale === 'ar' ? c.nameAr : c.nameEn}</Link></li>
@@ -110,7 +111,7 @@ export function Footer({ store, locale, base, categories, pages }: ThemeFooterPr
           </ul>
         </div>
         <div>
-          <p className="mb-3 text-[10px] tracking-[0.28em] uppercase text-[var(--st-muted)]">{t(locale, 'الدار', 'The house')}</p>
+          <p className="mb-3 text-[10px] tracking-[0.28em] uppercase text-[var(--st-muted)]">{t('theme.journal.footer.house')}</p>
           <ul className="space-y-2 text-[13px] text-[var(--st-muted)]">
             {pages.map((p) => (
               <li key={p.slug}><Link href={`${base}/page/${p.slug}`} className="hover:text-[var(--st-fg)]">{p.title}</Link></li>
@@ -121,7 +122,7 @@ export function Footer({ store, locale, base, categories, pages }: ThemeFooterPr
         </div>
       </div>
       <div className="border-t border-[var(--st-border)] py-4 text-center text-[10px] tracking-[0.24em] uppercase text-[var(--st-muted)]">
-        © {new Date().getFullYear()} {store.name} — {t(locale, 'طُبع بعناية', 'Printed with care')}
+        © {new Date().getFullYear()} {store.name} — {t('theme.journal.footer.printedWithCare')}
       </div>
     </footer>
   );

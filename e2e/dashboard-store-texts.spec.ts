@@ -120,6 +120,46 @@ test.describe('store texts (merchant)', () => {
     }
   });
 
+  test('theme overrides apply in preview for journal, souq and gallery with no pageerror', async ({ page, context }) => {
+    const storeId = await auraStoreId(context.request);
+    const sharedKey = 'storefront.header.trackOrder';
+    const sharedValue = 'تتبع الطلب التجريبي';
+    const cases = [
+      { theme: 'journal', key: 'theme.journal.hero.kicker', value: 'كيكر journal التجريبي' },
+      { theme: 'souq', key: 'theme.souq.hero.picks', value: 'منتقي souq التجريبي' },
+      { theme: 'gallery', key: 'theme.gallery.hero.kicker', value: 'كيكر gallery التجريبي' },
+    ];
+    const pageErrors: string[] = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+    try {
+      for (const c of cases) {
+        const put = await context.request.put('/api/merchant/store-texts', {
+          headers: { 'x-store-id': storeId },
+          data: [
+            { key: c.key, value: c.value, locale: 'ar' },
+            { key: sharedKey, value: sharedValue, locale: 'ar' },
+          ],
+        });
+        expect(put.ok(), `save override failed: ${put.status()} ${await put.text()}`).toBeTruthy();
+        await page.goto(`/ar/s/aura?preview=1&theme=${c.theme}`, { waitUntil: 'domcontentloaded' });
+        const body = page.locator('body');
+        await expect(body).toContainText(c.value);
+        await expect(body).toContainText(sharedValue);
+      }
+      expect(pageErrors).toEqual([]);
+    } finally {
+      for (const c of cases) {
+        for (const key of [c.key, sharedKey]) {
+          await context.request
+            .delete(`/api/merchant/store-texts?key=${key}&locale=ar`, {
+              headers: { 'x-store-id': storeId },
+            })
+            .catch(() => undefined);
+        }
+      }
+    }
+  });
+
   test('mobile 390 renders without horizontal scroll', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`${BASE}/dashboard/store-texts?store=${STORE}`, { waitUntil: 'domcontentloaded' });

@@ -20,9 +20,8 @@ import {
   money,
   pName,
 } from '../shared';
+import { useTheme } from '../shared/theme-context';
 import { souqAppearanceSchema } from './schema';
-
-const t = (locale: 'ar' | 'en', ar: string, en: string) => (locale === 'ar' ? ar : en);
 
 export function souqOptions(store: StoreView) {
   const parsed = souqAppearanceSchema.safeParse(store.themeOptions?.souq ?? {});
@@ -38,6 +37,7 @@ export function souqGrid(cols: '2' | '3' | '4') {
 /* ------------------------------------------------------------------ hero */
 
 export function Hero({ store, locale, base }: ThemeBaseProps) {
+  const { t } = useTheme();
   const title = (locale === 'ar' ? store.heroTitleAr : store.heroTitleEn) ?? store.name;
   const subtitle = locale === 'ar' ? store.heroSubtitleAr : store.heroSubtitleEn;
   return (
@@ -52,7 +52,7 @@ export function Hero({ store, locale, base }: ThemeBaseProps) {
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--st-primary)] px-3 py-1 text-[10px] font-semibold text-[var(--st-primary-fg)]">
                 <Star className="size-3 fill-current" aria-hidden />
-                {t(locale, 'مختارات السوق', 'Market picks')}
+                {t('theme.souq.hero.picks')}
               </span>
               <h1 className="mt-4 font-[family-name:var(--st-font-display)] text-[26px] font-semibold leading-[1.15] tracking-tight text-balance md:text-[40px]">
                 {title}
@@ -67,14 +67,14 @@ export function Hero({ store, locale, base }: ThemeBaseProps) {
                   href={`${base}/products`}
                   className="inline-flex min-h-11 items-center gap-2 rounded-[var(--st-radius)] bg-[var(--st-primary)] px-5 text-[13px] font-medium text-[var(--st-primary-fg)] transition-opacity hover:opacity-90"
                 >
-                  {t(locale, 'تسوّق الآن', 'Shop now')}
+                  {t('theme.souq.hero.shopNow')}
                   {locale === 'ar' ? <ArrowLeft className="size-4" aria-hidden /> : <ArrowRight className="size-4" aria-hidden />}
                 </Link>
                 <Link
                   href={`${base}/products`}
                   className="inline-flex min-h-11 items-center rounded-[var(--st-radius)] border border-[var(--st-border)] bg-[var(--st-card)] px-5 text-[13px] font-medium"
                 >
-                  {t(locale, 'تصفح الأقسام', 'Browse categories')}
+                  {t('theme.souq.hero.browseCategories')}
                 </Link>
               </div>
             </div>
@@ -96,10 +96,10 @@ export function Hero({ store, locale, base }: ThemeBaseProps) {
             className="group relative flex min-h-[118px] flex-col justify-between overflow-hidden rounded-[calc(var(--st-radius)*1.2)] bg-[var(--st-primary)] p-4 text-[var(--st-primary-fg)] md:p-5"
           >
             <span className="text-[10px] font-medium uppercase tracking-[0.16em] opacity-80">
-              {t(locale, 'عروض اليوم', 'Today deals')}
+              {t('theme.souq.hero.todayDeals')}
             </span>
             <span className="font-[family-name:var(--st-font-display)] text-[15px] font-semibold leading-tight md:text-[20px]">
-              {t(locale, 'خصومات تصل إلى نصف السعر', 'Up to half price')}
+              {t('theme.souq.hero.upToHalf')}
             </span>
             {locale === 'ar' ? (
               <ArrowLeft
@@ -118,9 +118,9 @@ export function Hero({ store, locale, base }: ThemeBaseProps) {
               <Truck className="size-5" aria-hidden />
             </span>
             <div>
-              <p className="text-[13px] font-semibold md:text-[14px]">{t(locale, 'توصيل لكل العراق', 'Delivery across Iraq')}</p>
+              <p className="text-[13px] font-semibold md:text-[14px]">{t('storefront.hero.deliveryIraq')}</p>
               <p className="mt-1 hidden text-[11.5px] leading-5 text-[var(--st-muted)] sm:block">
-                {t(locale, 'اطلب اليوم ويصلك طلبك أينما كنت.', 'Order today, wherever you are.')}
+                {t('theme.souq.hero.deliveryNote')}
               </p>
             </div>
           </div>
@@ -133,15 +133,16 @@ export function Hero({ store, locale, base }: ThemeBaseProps) {
 /* ------------------------------------------------------------ categories */
 
 export function CategoryStrip({ locale, base, categories }: ThemeBaseProps) {
+  const { t } = useTheme();
   if (!categories.length) return null;
   return (
     <section className="mx-auto max-w-7xl px-4 py-7">
       <div className="mb-4 flex items-end justify-between gap-4">
         <h2 className="font-[family-name:var(--st-font-display)] text-[17px] font-semibold tracking-tight md:text-[20px]">
-          {t(locale, 'تسوّق حسب القسم', 'Shop by category')}
+          {t('theme.souq.home.shopByCategory')}
         </h2>
         <Link href={`${base}/products`} className="inline-flex min-h-8 items-center text-[12px] font-medium text-[var(--st-primary)] hover:underline">
-          {t(locale, 'كل الأقسام', 'All categories')}
+          {t('theme.souq.home.allCategories')}
         </Link>
       </div>
       <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6">
@@ -179,6 +180,7 @@ export function CategoryStrip({ locale, base, categories }: ThemeBaseProps) {
 /* ----------------------------------------------------------- product card */
 
 export function ProductCard({ store, locale, base, product }: ThemeProductCardProps) {
+  const { t } = useTheme();
   const opts = souqOptions(store);
   const { current, original } = effectivePrice(product);
   const pct = discountPct(product);
@@ -217,7 +219,7 @@ export function ProductCard({ store, locale, base, product }: ThemeProductCardPr
         ) : null}
         {soldOut ? (
           <span className="absolute inset-x-2 bottom-2 rounded-full bg-[color-mix(in_srgb,var(--st-fg)_78%,transparent)] py-1 text-center text-[10px] font-medium text-[var(--st-bg)]">
-            {t(locale, 'نفد المخزون', 'Sold out')}
+            {t('storefront.product.soldOut')}
           </span>
         ) : null}
       </Link>
@@ -236,16 +238,16 @@ export function ProductCard({ store, locale, base, product }: ThemeProductCardPr
         </div>
         <p className={`mt-1 min-h-[1.2em] text-[10.5px] ${lowStock ? 'font-medium text-[var(--st-primary)]' : 'text-[var(--st-muted)]'}`}>
           {lowStock
-            ? t(locale, `متبقي ${product.stock} فقط`, `Only ${product.stock} left`)
+            ? t('storefront.product.leftOnly', { count: product.stock })
             : soldOut
-              ? t(locale, 'غير متوفر حالياً', 'Currently unavailable')
+              ? t('storefront.product.unavailable')
               : ''}
         </p>
         <AddToCartButton
           slug={store.slug}
           productId={product.id}
           disabled={soldOut}
-          label={soldOut ? t(locale, 'نفد المخزون', 'Sold out') : t(locale, 'أضف إلى السلة', 'Add to cart')}
+          label={soldOut ? t('storefront.product.soldOut') : t('storefront.product.addToCart')}
           className="mt-2 inline-flex min-h-11 w-full items-center justify-center rounded-[calc(var(--st-radius)*0.8)] bg-[var(--st-primary)] px-3 text-[12px] font-medium text-[var(--st-primary-fg)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-9"
         />
       </div>
@@ -256,6 +258,7 @@ export function ProductCard({ store, locale, base, product }: ThemeProductCardPr
 /* ------------------------------------------------------------- sections */
 
 export function ProductGridSection({ store, locale, base, categories, products, title, viewAllHref }: ThemeGridSectionProps) {
+  const { t } = useTheme();
   const opts = souqOptions(store);
   if (!products.length) return null;
   return (
@@ -267,7 +270,7 @@ export function ProductGridSection({ store, locale, base, categories, products, 
         </h2>
         {viewAllHref ? (
           <Link href={viewAllHref} className="inline-flex min-h-8 items-center text-[12px] font-medium text-[var(--st-primary)] hover:underline">
-            {t(locale, 'عرض الكل', 'View all')}
+            {t('storefront.categories.viewAll')}
           </Link>
         ) : null}
       </div>
@@ -280,24 +283,25 @@ export function ProductGridSection({ store, locale, base, categories, products, 
   );
 }
 
-function TrustStrip({ locale }: { locale: 'ar' | 'en' }) {
+function TrustStrip({ locale: _locale }: { locale: 'ar' | 'en' }) {
+  const { t } = useTheme();
   const items = [
-    { icon: Truck, ar: 'توصيل سريع', en: 'Fast delivery', descAr: 'لكل المحافظات', descEn: 'All governorates' },
-    { icon: RotateCcw, ar: 'إرجاع سهل', en: 'Easy returns', descAr: 'خلال مدة الإرجاع', descEn: 'Within the return window' },
-    { icon: ShieldCheck, ar: 'شراء آمن', en: 'Secure checkout', descAr: 'بياناتك محمية', descEn: 'Your data stays safe' },
-    { icon: Wallet, ar: 'دفع عند الاستلام', en: 'Cash on delivery', descAr: 'ادفع عند وصول الطلب', descEn: 'Pay when it arrives' },
+    { icon: Truck, key: 'storefront.info.fastDelivery', descKey: 'theme.souq.trust.fastDeliveryDesc' },
+    { icon: RotateCcw, key: 'storefront.info.easyReturns', descKey: 'theme.souq.trust.easyReturnsDesc' },
+    { icon: ShieldCheck, key: 'storefront.info.secureCheckout', descKey: 'theme.souq.trust.secureCheckoutDesc' },
+    { icon: Wallet, key: 'storefront.hero.cod', descKey: 'theme.souq.trust.codDesc' },
   ];
   return (
     <section className="mx-auto max-w-7xl px-4 py-3">
       <div className="grid grid-cols-2 gap-2 rounded-[calc(var(--st-radius)*1.2)] border border-[var(--st-border)] bg-[var(--st-card)] p-3 md:grid-cols-4">
         {items.map((item) => (
-          <div key={item.ar} className="flex items-center gap-3 rounded-[var(--st-radius)] px-2 py-2">
+          <div key={item.key} className="flex items-center gap-3 rounded-[var(--st-radius)] px-2 py-2">
             <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[color-mix(in_srgb,var(--st-primary)_9%,transparent)] text-[var(--st-primary)]">
               <item.icon className="size-5" aria-hidden />
             </span>
             <span className="min-w-0">
-              <span className="block truncate text-[12px] font-semibold">{t(locale, item.ar, item.en)}</span>
-              <span className="block truncate text-[10.5px] text-[var(--st-muted)]">{t(locale, item.descAr, item.descEn)}</span>
+              <span className="block truncate text-[12px] font-semibold">{t(item.key)}</span>
+              <span className="block truncate text-[10.5px] text-[var(--st-muted)]">{t(item.descKey)}</span>
             </span>
           </div>
         ))}
@@ -307,6 +311,7 @@ function TrustStrip({ locale }: { locale: 'ar' | 'en' }) {
 }
 
 export function Home({ store, locale, base, categories, sections, featured, latest, viewAllHref }: ThemeHomeProps) {
+  const { t } = useTheme();
   const opts = souqOptions(store);
   // Never duplicate the same product in two sections: featured first, then the rest.
   const showcase = featured;
@@ -333,7 +338,7 @@ export function Home({ store, locale, base, categories, sections, featured, late
             base={base}
             categories={categories}
             products={showcase}
-            title={t(locale, 'أكثر ما يُطلب', 'Popular right now')}
+            title={t('theme.souq.home.popular')}
             viewAllHref={viewAllHref}
           />
         </Reveal>
@@ -346,7 +351,7 @@ export function Home({ store, locale, base, categories, sections, featured, late
             base={base}
             categories={categories}
             products={fresh}
-            title={t(locale, 'وصل حديثاً', 'New arrivals')}
+            title={t('storefront.home.newArrivals')}
             viewAllHref={viewAllHref}
           />
         </Reveal>
@@ -355,17 +360,17 @@ export function Home({ store, locale, base, categories, sections, featured, late
         <div className="flex flex-col items-start justify-between gap-4 rounded-[calc(var(--st-radius)*1.4)] bg-[var(--st-fg)] px-6 py-7 text-[var(--st-bg)] sm:flex-row sm:items-center">
           <div>
             <p className="font-[family-name:var(--st-font-display)] text-[18px] font-semibold">
-              {t(locale, 'جاهز تتسوق؟ كل الأقسام بانتظارك', 'Ready to shop? Every category is waiting')}
+              {t('theme.souq.home.ctaTitle')}
             </p>
             <p className="mt-1 text-[12px] opacity-75">
-              {t(locale, 'تصفح المنتجات، أضف للسلة، وادفع عند الاستلام.', 'Browse, add to cart, and pay on delivery.')}
+              {t('theme.souq.home.ctaBody')}
             </p>
           </div>
           <Link
             href={`${base}/products`}
             className="inline-flex min-h-11 items-center rounded-[var(--st-radius)] bg-[var(--st-primary)] px-5 text-[13px] font-medium text-[var(--st-primary-fg)]"
           >
-            {t(locale, 'ابدأ التسوق', 'Start shopping')}
+            {t('storefront.hero.startShopping')}
           </Link>
         </div>
       </section>
