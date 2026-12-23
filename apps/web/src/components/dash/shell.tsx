@@ -54,6 +54,7 @@ const NAV: NavItem[] = [
   { href: '/staff', labelKey: 'dash.nav.staff', icon: <UserCog className="size-4" /> },
   { href: '/settings', labelKey: 'dash.nav.settings', icon: <Settings className="size-4" /> },
   { href: '/appearance', labelKey: 'dash.nav.appearance', icon: <Palette className="size-4" /> },
+  { href: '/store-texts', labelKey: 'dash.nav.storeTexts', icon: <FileText className="size-4" /> },
 ];
 
 function statusDot(status: string) {
@@ -176,7 +177,7 @@ export function DashShell({
       )}
 
       <div className="md:ms-60">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-background/80 px-4 backdrop-blur">
+        <header className="sticky top-0 z-30 flex h-14 min-w-0 items-center gap-2 border-b border-border bg-background/80 px-3 backdrop-blur sm:gap-3 sm:px-4">
           <button type="button" className="text-muted-foreground md:hidden" onClick={() => setMobileOpen(true)} aria-label={t('dash.menu')}>
             <Menu className="size-5" />
           </button>
@@ -185,7 +186,7 @@ export function DashShell({
             aria-label={t('dash.nav.settings')}
             value={store.slug}
             onChange={(e) => switchStore(e.target.value)}
-            className="h-8 max-w-44 rounded-md border border-border bg-card px-2 text-sm"
+            className="h-8 min-w-0 max-w-28 rounded-md border border-border bg-card px-2 text-sm sm:max-w-44"
           >
             {user.stores.map((s) => (
               <option key={s.id} value={s.slug}>
@@ -197,7 +198,7 @@ export function DashShell({
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
-            className="flex h-8 flex-1 items-center gap-2 rounded-md border border-border bg-card px-3 text-xs text-muted-foreground hover:bg-secondary/50 sm:max-w-sm"
+            className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md border border-border bg-card px-2 text-xs text-muted-foreground hover:bg-secondary/50 sm:max-w-sm sm:px-3"
           >
             <Search className="size-3.5" />
             <span className="truncate">{t('dash.search')}</span>
@@ -215,7 +216,7 @@ export function DashShell({
             </Link>
             <Link
               href={pathname.replace(/^\/(ar|en)/, `/${otherLocale}`)}
-              className="flex h-8 items-center rounded-md px-2 text-xs font-medium text-muted-foreground hover:text-foreground"
+              className="hidden h-8 items-center rounded-md px-2 text-xs font-medium text-muted-foreground hover:text-foreground sm:flex"
               prefetch={false}
             >
               {otherLocale === 'ar' ? 'العربية' : 'EN'}

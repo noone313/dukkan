@@ -4,17 +4,17 @@
 import Link from 'next/link';
 import type { ThemeListingProps } from '../types';
 import { cx } from '../shared';
+import { useTheme } from '../shared/theme-context';
 import { ProductCard, bloomGrid, bloomOptions } from './home';
 
-const t = (locale: 'ar' | 'en', ar: string, en: string) => (locale === 'ar' ? ar : en);
-
 export function Listing({ store, locale, base, categories, products, meta, path, query, title, subtitle }: ThemeListingProps) {
+  const { t } = useTheme();
   const opts = bloomOptions(store);
   const activeCategory = query.category ? categories.find((category) => category.slug === query.category) : null;
   const sortOptions = [
-    { value: 'newest', label: t(locale, 'الأحدث', 'Newest') },
-    { value: 'price_asc', label: t(locale, 'السعر تصاعدي', 'Price ascending') },
-    { value: 'price_desc', label: t(locale, 'السعر تنازلي', 'Price descending') },
+    { value: 'newest', label: t('storefront.sort.newest') },
+    { value: 'price_asc', label: t('storefront.sort.priceAsc') },
+    { value: 'price_desc', label: t('storefront.sort.priceDesc') },
   ];
   const href = (next: { sort?: string; category?: string | null; page?: number }) => {
     const params = new URLSearchParams();
@@ -30,8 +30,8 @@ export function Listing({ store, locale, base, categories, products, meta, path,
   };
   return (
     <div className="mx-auto max-w-7xl px-4 pb-16 pt-5" data-testid="bloom-listing" data-grid-columns={opts.gridColumns} data-card-round={opts.cardRound}>
-      <nav className="mb-3 flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--st-muted)]" aria-label={t(locale, 'مسار التنقل', 'Breadcrumb')}>
-        <Link href={base} className="inline-flex min-h-7 items-center hover:text-[var(--st-fg)]">{t(locale, 'الرئيسية', 'Home')}</Link>
+      <nav className="mb-3 flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--st-muted)]" aria-label={t('storefront.nav.breadcrumb')}>
+        <Link href={base} className="inline-flex min-h-7 items-center hover:text-[var(--st-fg)]">{t('storefront.nav.home')}</Link>
         <span aria-hidden>·</span>
         <span className="text-[var(--st-fg)]">{title}</span>
       </nav>
@@ -41,19 +41,19 @@ export function Listing({ store, locale, base, categories, products, meta, path,
           <div>
             <h1 className="font-[family-name:var(--st-font-display)] text-[26px] font-semibold tracking-tight md:text-[34px]">{title}</h1>
             <p className="mt-1 text-[12px] text-[var(--st-muted)]">
-              {t(locale, `${meta.total} منتج`, `${meta.total} products`)}
+              {t('storefront.messages.countProducts', { count: meta.total })}
               {subtitle ? ` · ${subtitle}` : ''}
             </p>
           </div>
           <label className="flex items-center gap-2 text-[12px] text-[var(--st-muted)]">
-            <span className="hidden sm:inline">{t(locale, 'ترتيب', 'Sort')}</span>
+            <span className="hidden sm:inline">{t('storefront.sort.sort')}</span>
             <select
               value={query.sort ?? 'newest'}
               onChange={(event) => {
                 window.location.href = href({ sort: event.target.value, page: 1 });
               }}
               className="h-11 rounded-full border border-[var(--st-border)] bg-[var(--st-card)] px-3 text-[12px] text-[var(--st-fg)] sm:h-10"
-              aria-label={t(locale, 'ترتيب المنتجات', 'Sort products')}
+              aria-label={t('storefront.sort.sortProducts')}
             >
               {sortOptions.map((option) => (
                 <option key={option.value} value={option.value}>{option.label}</option>
@@ -64,7 +64,7 @@ export function Listing({ store, locale, base, categories, products, meta, path,
 
         <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
           <Link href={href({ category: null, page: 1 })} className={cx('inline-flex min-h-10 shrink-0 items-center rounded-full border px-4 text-[12px] transition-colors', !activeCategory ? 'border-[var(--st-primary)] bg-[var(--st-primary)] text-[var(--st-primary-fg)]' : 'border-[var(--st-border)] hover:border-[var(--st-primary)]')}>
-            {t(locale, 'الكل', 'All')}
+            {t('storefront.categories.all')}
           </Link>
           {categories.map((category) => (
             <Link
@@ -80,9 +80,9 @@ export function Listing({ store, locale, base, categories, products, meta, path,
 
       {products.length === 0 ? (
         <div className="mt-4 rounded-[24px] border border-dashed border-[var(--st-border)] px-6 py-20 text-center">
-          <p className="text-[14px] font-medium">{t(locale, 'لا نتائج مطابقة', 'No matching products')}</p>
+          <p className="text-[14px] font-medium">{t('storefront.messages.noMatchingProducts')}</p>
           <Link href={path} className="mt-4 inline-flex min-h-10 items-center rounded-full bg-[var(--st-primary)] px-5 text-[12px] font-medium text-[var(--st-primary-fg)]">
-            {t(locale, 'عرض كل المنتجات', 'View all products')}
+            {t('storefront.messages.viewAllProducts')}
           </Link>
         </div>
       ) : (
@@ -95,9 +95,9 @@ export function Listing({ store, locale, base, categories, products, meta, path,
 
       {meta.totalPages > 1 ? (
         <div className="mt-8 flex items-center justify-center gap-2 text-[12px]">
-          {meta.hasPrev ? <Link href={href({ page: meta.page - 1 })} className="inline-flex min-h-10 items-center rounded-full border border-[var(--st-border)] px-4 hover:border-[var(--st-primary)]">{t(locale, 'السابق', 'Previous')}</Link> : null}
+          {meta.hasPrev ? <Link href={href({ page: meta.page - 1 })} className="inline-flex min-h-10 items-center rounded-full border border-[var(--st-border)] px-4 hover:border-[var(--st-primary)]">{t('storefront.nav.previous')}</Link> : null}
           <span className="px-2 tabular-nums text-[var(--st-muted)]">{meta.page} / {meta.totalPages}</span>
-          {meta.hasNext ? <Link href={href({ page: meta.page + 1 })} className="inline-flex min-h-10 items-center rounded-full border border-[var(--st-border)] px-4 hover:border-[var(--st-primary)]">{t(locale, 'التالي', 'Next')}</Link> : null}
+          {meta.hasNext ? <Link href={href({ page: meta.page + 1 })} className="inline-flex min-h-10 items-center rounded-full border border-[var(--st-border)] px-4 hover:border-[var(--st-primary)]">{t('storefront.nav.next')}</Link> : null}
         </div>
       ) : null}
     </div>

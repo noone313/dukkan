@@ -8,6 +8,7 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArrowUpRight, Check, Loader2, Minus, PackageSearch, Plus, Search, User, X } from 'lucide-react';
 import { STOREFRONT_CUSTOMER_ACCOUNTS_ENABLED } from '@dukkan/shared';
+import { useTheme } from './shared/theme-context';
 import type { Locale, StoreProductSummary, StoreVariant } from './types';
 
 export function money(amount: string | number, currency: string, locale: Locale): string {
@@ -68,9 +69,6 @@ export function ThemedImage({
 }) {
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
-  // Callers may position the wrapper itself (e.g. absolute hero layers); only
-  // add `relative` when no explicit position is supplied, otherwise Tailwind's
-  // source order lets `relative` win and the fill image collapses to 0 height.
   const base = /(^|\s)(absolute|fixed|sticky)(\s|$)/.test(className ?? '')
     ? 'overflow-hidden'
     : 'relative overflow-hidden';
@@ -115,27 +113,19 @@ export function ThemedImage({
   );
 }
 
-/* --------------------------------------------------------------- reveal */
+/* ---------------------------------------------------------------- reveal */
 
-export function Reveal({
-  children,
-  className,
-  delay = 0,
-  as: Tag = 'div',
-}: {
-  children: ReactNode;
-  className?: string;
-  delay?: number;
-  as?: 'div' | 'section' | 'article' | 'li';
-}) {
-  const ref = useRef<HTMLElement | null>(null);
-  useEffect(() => {
-    const node = ref.current;
-    if (!node) return;
-    if (typeof IntersectionObserver === 'undefined') {
-      node.classList.add('is-in');
-      return;
-    }
+export function setupReveal(node: Element | null): () => void {
+  if (!node) return () => {};
+  const showNow = () => {
+    node.classList.add('is-in');
+    return () => {};
+  };
+  if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    return showNow();
+  }
+  if (typeof IntersectionObserver === 'undefined') return showNow();
+  try {
     const io = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -149,7 +139,25 @@ export function Reveal({
     );
     io.observe(node);
     return () => io.disconnect();
-  }, []);
+  } catch {
+    // Decorative motion must never break the page: show the content at once.
+    return showNow();
+  }
+}
+
+export function Reveal({
+  children,
+  className,
+  delay = 0,
+  as: Tag = 'div',
+}: {
+  children: ReactNode;
+  className?: string;
+  delay?: number;
+  as?: 'div' | 'section' | 'article' | 'li';
+}) {
+  const ref = useRef<HTMLElement | null>(null);
+  useEffect(() => setupReveal(ref.current), []);
   return (
     <Tag ref={ref as never} className={cx('st-reveal', className)} style={{ '--st-delay': `${delay}ms` } as React.CSSProperties}>
       {children}
@@ -159,11 +167,6 @@ export function Reveal({
 
 /* ------------------------------------------------------------ track order */
 
-/**
- * Shared navbar/footer link for the storefront. Shows "Track order" and opens the
- * public lookup page, keeping live-preview query params. When
- * STOREFRONT_CUSTOMER_ACCOUNTS_ENABLED is true it reverts to the account link.
- */
 export function TrackOrderLink({
   base,
   locale,
@@ -181,16 +184,15 @@ export function TrackOrderLink({
   showText?: boolean;
   onClick?: () => void;
 }) {
+  const { t } = useTheme();
   const searchParams = useSearchParams();
   const query = searchParams?.get('preview') === '1' ? `?${searchParams.toString()}` : '';
   const accounts = STOREFRONT_CUSTOMER_ACCOUNTS_ENABLED;
   const text = accounts
-    ? locale === 'ar'
-      ? 'حسابي'
-      : 'Account'
+    ? t(`storefront.language.${locale === 'ar' ? 'arabic' : 'english'}`, {})
     : locale === 'ar'
-      ? 'تتبّع طلبي'
-      : 'Track order';
+      ? t('storefront.header.trackOrder')
+      : t('storefront.header.trackOrder');
   const Icon = accounts ? User : PackageSearch;
   return (
     <Link
@@ -273,13 +275,14 @@ export function CartTrigger({
   iconClassName?: string;
   label?: string;
 }) {
+  const { t } = useTheme();
   return (
     <ThemeButton bare
       type="button"
       data-cart-target
       onClick={openCart}
       className={cx('relative inline-flex items-center', className)}
-      aria-label={label ?? 'Cart'}
+      aria-label={label ?? t('storefront.header.cart')}
     >
       <span className={iconClassName} aria-hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="size-full">
@@ -310,7 +313,7 @@ function flyToCart(from: HTMLElement) {
     .animate(
       [
         { transform: 'translate(0,0) scale(1)', opacity: 1 },
-        { transform: `translate(${dx * 0.5}px,${dy * 0.5 - 60}px) scale(.9)`, opacity: 0.9, offset: 0.5 },
+        { transform: `translate(${dx * 0.5}px) scale(.9)`, opacity: 0.9, offset: 0.5 },
         { transform: `translate(${dx}px,${dy}px) scale(.4)`, opacity: 0 },
       ],
       { duration: 650, easing: 'cubic-bezier(.22,.61,.36,1)' },
@@ -379,14 +382,16 @@ export function AddToCartButton({
 /* ------------------------------------------------------------ language */
 
 export function LanguageSwitch({ locale, className }: { locale: Locale; className?: string }) {
+  const { t } = useTheme();
   const pathname = usePathname() || '/';
   const other: Locale = locale === 'ar' ? 'en' : 'ar';
   const href = pathname.match(/^\/(ar|en)(\/|$)/)
     ? pathname.replace(/^\/(ar|en)/, `/${other}`)
     : `/${other}${pathname === '/' ? '' : pathname}`;
+  const label = other === 'ar' ? t('storefront.language.arabic') : t('storefront.language.english');
   return (
     <Link href={href} className={className} prefetch={false}>
-      {other === 'ar' ? 'العربية' : 'English'}
+      {label}
     </Link>
   );
 }
@@ -423,17 +428,21 @@ export function SearchBox({
   placeholder?: string;
   compact?: boolean;
 }) {
+  const { t } = useTheme();
   const [q, setQ] = useState('');
   const [hits, setHits] = useState<SearchHit[] | null>(null);
   const [open, setOpen] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
+
+  const placeHolder = placeholder ?? t('storefront.search.placeholder');
+  const ariaLabel = placeholder ?? t('storefront.search.ariaLabel');
 
   useEffect(() => {
     if (!q.trim()) {
       setHits(null);
       return;
     }
-    const t = setTimeout(async () => {
+    const tId = setTimeout(async () => {
       try {
         const res = await fetch(`/api/storefront/${slug}/products?q=${encodeURIComponent(q.trim())}&limit=5`);
         if (!res.ok) return;
@@ -443,7 +452,7 @@ export function SearchBox({
         setHits([]);
       }
     }, 220);
-    return () => clearTimeout(t);
+    return () => clearTimeout(tId);
   }, [q, slug]);
 
   useEffect(() => {
@@ -470,16 +479,16 @@ export function SearchBox({
             setOpen(true);
           }}
           onFocus={() => setOpen(true)}
-          placeholder={placeholder ?? (locale === 'ar' ? 'ابحث في المتجر…' : 'Search the store…')}
+          placeholder={placeHolder}
           className={cx('w-full bg-transparent outline-none placeholder:opacity-50', inputClassName)}
-          aria-label={placeholder ?? 'Search'}
+          aria-label={ariaLabel}
         />
       </form>
       {open && q.trim() && hits ? (
         <div className="st-pop absolute inset-x-0 top-full z-50 mt-3 overflow-hidden rounded-[var(--st-radius)] border border-[var(--st-border)] bg-[var(--st-card)] p-2 shadow-[var(--st-shadow)]">
           {hits.length === 0 ? (
             <p className="px-3 py-4 text-xs text-[var(--st-muted)]">
-              {locale === 'ar' ? 'لا نتائج مطابقة' : 'No matching products'}
+              {t('storefront.search.noResults')}
             </p>
           ) : (
             <ul>
@@ -511,7 +520,7 @@ export function SearchBox({
             type="button"
             onClick={() => setOpen(false)}
             className="absolute end-1 top-1 grid size-6 place-items-center rounded-full text-[var(--st-muted)]"
-            aria-label="Close"
+            aria-label={t('storefront.general.close')}
           >
             <X className="size-3.5" />
           </ThemeButton>
@@ -544,6 +553,7 @@ export function PurchasePanel({
   stickyBar?: boolean;
   className?: string;
 }) {
+  const { t } = useTheme();
   const [variantId, setVariantId] = useState<string | null>(null);
   const [qty, setQty] = useState(1);
   const variant = useMemo(() => variants.find((v) => v.id === variantId) ?? null, [variantId, variants]);
@@ -552,7 +562,6 @@ export function PurchasePanel({
     return effectivePrice(product).current;
   }, [variant, product]);
   const hasVariants = variants.length > 0;
-  // FIX: variant products derive availability from variants (selected variant, or best variant before selection), not parent stock
   const available = variant
     ? variant.stock
     : hasVariants
@@ -563,11 +572,11 @@ export function PurchasePanel({
   const unavailable = soldOut || needsVariant;
   const maxQty = Math.max(1, Math.min(99, available));
   const label = {
-    add: locale === 'ar' ? 'أضف إلى السلة' : 'Add to cart',
-    soldOut: locale === 'ar' ? 'نفد المخزون' : 'Sold out',
-    qty: locale === 'ar' ? 'الكمية' : 'Quantity',
-    options: locale === 'ar' ? 'الخيارات' : 'Options',
-    left: (n: number) => (locale === 'ar' ? `متبقي ${n} فقط` : `Only ${n} left`),
+    add: t('storefront.product.addToCart'),
+    soldOut: t('storefront.product.soldOut'),
+    qty: t('storefront.product.quantity'),
+    options: t('storefront.product.options'),
+    left: (n: number) => t('storefront.product.left', { n }),
   };
   const { original } = effectivePrice(product);
 
@@ -697,6 +706,7 @@ export function QuickViewButton({
   className?: string;
   label?: string;
 }) {
+  const { t } = useTheme();
   const [open, setOpen] = useState(false);
   const [detail, setDetail] = useState<{ product: StoreProductSummary & { descriptionAr?: string; descriptionEn?: string }; variants: StoreVariant[] } | null>(null);
   useEffect(() => {
@@ -718,10 +728,12 @@ export function QuickViewButton({
     };
   }, [open]);
 
+  const qvLabel = label ?? t('storefront.product.quickView');
+
   return (
     <>
       <ThemeButton bare type="button" onClick={() => setOpen(true)} className={className}>
-        {label ?? (locale === 'ar' ? 'نظرة سريعة' : 'Quick view')}
+        {qvLabel}
       </ThemeButton>
       {open ? (
         <div className="fixed inset-0 z-[70] flex items-center justify-center p-4" role="dialog" aria-modal="true">
@@ -743,7 +755,7 @@ export function QuickViewButton({
                 <X className="size-4" />
               </ThemeButton>
               <p className="text-[11px] tracking-[0.2em] uppercase text-[var(--st-muted)]">
-                {locale === 'ar' ? 'نظرة سريعة' : 'Quick view'}
+                {qvLabel}
               </p>
               <h3 className="text-xl font-medium">{pName(product, locale)}</h3>
               {detail?.product.descriptionAr || detail?.product.descriptionEn ? (
@@ -812,6 +824,7 @@ export function RecentlyViewed({
   className?: string;
   title?: string;
 }) {
+  const { t } = useTheme();
   const [items, setItems] = useState<RecentItem[]>([]);
   useEffect(() => {
     try {
@@ -823,7 +836,7 @@ export function RecentlyViewed({
   if (items.length === 0) return null;
   return (
     <section className={className}>
-      <h2 className="mb-4 text-lg font-medium">{title ?? (locale === 'ar' ? 'شوهد مؤخراً' : 'Recently viewed')}</h2>
+      <h2 className="mb-4 text-lg font-medium">{title ?? t('storefront.product.recentlyViewed')}</h2>
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
         {items.map((item) => (
           <Link key={item.slug} href={`${base}/p/${item.slug}`} className="group block">
@@ -845,18 +858,12 @@ export function RecentlyViewed({
 /* ---------------------------------------------------------- delivery info */
 
 export function DeliveryInfo({ locale, className }: { locale: Locale; className?: string }) {
-  const rows =
-    locale === 'ar'
-      ? [
-          ['التوصيل', 'شحن سريع خلال 2–5 أيام عمل لكل المحافظات.'],
-          ['الإرجاع', 'إرجاع مجاني خلال 14 يوماً من الاستلام.'],
-          ['الدفع', 'دفع آمن عند الاستلام أو بالبطاقة.'],
-        ]
-      : [
-          ['Delivery', 'Fast shipping in 2–5 business days nationwide.'],
-          ['Returns', 'Free returns within 14 days of delivery.'],
-          ['Payment', 'Secure card payment or cash on delivery.'],
-        ];
+  const { t } = useTheme();
+  const rows = [
+    [t('storefront.info.deliveryTitle'), t('storefront.info.deliveryBody')],
+    [t('storefront.info.returnsTitle'), t('storefront.info.returnsBody')],
+    [t('storefront.info.paymentTitle'), t('storefront.info.paymentBody')],
+  ];
   return (
     <dl className={cx('divide-y divide-[var(--st-border)] border-y border-[var(--st-border)]', className)}>
       {rows.map(([term, body]) => (

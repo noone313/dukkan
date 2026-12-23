@@ -146,7 +146,8 @@
       "payments": "طرق الدفع",
       "staff": "الفريق والصلاحيات",
       "settings": "إعدادات المتجر",
-      "appearance": "المظهر"
+      "appearance": "المظهر",
+      "storeTexts": "نصوص المتجر"
     },
     "menu": "القائمة",
     "search": "ابحث عن منتج، طلب، عميل…",
@@ -523,6 +524,39 @@
         "alreadySettled": "مُسوّى سابقاً"
       }
     }
+  },
+  "storeTexts": {
+    "title": "نصوص المتجر",
+    "subtitle": "تعديل نصوص واجهة المتجر حسب اللغة (عربي/إنجليزي) دون تعديل الكود",
+    "tabAr": "العربية",
+    "tabEn": "الإنجليزية",
+    "search": "بحث في النصوص…",
+    "group": "مجموعة",
+    "allGroups": "الكل",
+    "key": "المفتاح",
+    "description": "الوصف",
+    "defaultAr": "الافتراضي (عربي)",
+    "defaultEn": "الافتراضي (إنجليزي)",
+    "current": "الحالي",
+    "modified": "معدَّل",
+    "notModified": "غير معدل",
+    "reset": "إعادة تعيين",
+    "resetAll": "إعادة تعيين الكل",
+    "save": "حفظ التغييرات",
+    "saving": "جارٍ الحفظ…",
+    "saved": "تم الحفظ",
+    "error": "حدث خطأ",
+    "exportJson": "تصدير JSON",
+    "importJson": "استيراد JSON",
+    "ownerOnly": "متاح لمالك المتجر فقط",
+    "empty": "لا توجد نصوص",
+    "noResults": "لا نتائج مطابقة",
+    "confirmReset": "هل تريد إعادة تعيين هذا النص للقيمة الافتراضية؟",
+    "confirmResetAll": "هل تريد إعادة تعيين جميع النصوص للقيم الافتراضية؟ لا يمكن التراجع.",
+    "columnDescription": "الوصف",
+    "columnMaxLength": "الحد الأقصى",
+    "columnPlaceholders": "المتغيرات",
+    "notOverridden": "غير معدل (القيمة الافتراضية)"
   },
   "sf": {
     "announcementFallback": "أهلًا بك في متجرنا",

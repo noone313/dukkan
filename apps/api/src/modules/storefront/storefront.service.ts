@@ -41,6 +41,7 @@ import {
   shippingMethods,
   storeSettings,
   stores,
+  storeTextOverrides,
   categories,
 } from '@dukkan/db';
 import { parsePage, pageMeta, validateCoupon, type OrderStatus } from '@dukkan/config';
@@ -103,6 +104,18 @@ export class StorefrontService {
         .from(paymentMethods)
         .where(and(eq(paymentMethods.storeId, store.id), eq(paymentMethods.isActive, true)));
 
+      const textRows = await this.db
+        .select({ key: storeTextOverrides.key, locale: storeTextOverrides.locale, value: storeTextOverrides.value })
+        .from(storeTextOverrides)
+        .where(eq(storeTextOverrides.storeId, store.id));
+
+      const textOverrides: Record<string, Record<string, string>> = {};
+      for (const row of textRows) {
+        const loc = row.locale as 'ar' | 'en';
+        if (!textOverrides[loc]) textOverrides[loc] = {};
+        textOverrides[loc][row.key] = row.value;
+      }
+
       return {
         store: {
           id: store.id,
@@ -131,6 +144,7 @@ export class StorefrontService {
           sectionsOrder: settings.sectionsOrder,
           hiddenSections: settings.hiddenSections,
         },
+        textOverrides,
         categories: buildCategoryTree(catRows),
         pages: pageRows,
         shippingMethods: shipping,

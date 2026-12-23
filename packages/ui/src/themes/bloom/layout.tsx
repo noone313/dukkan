@@ -6,9 +6,8 @@ import { useState } from 'react';
 import { Menu, Search, ShoppingBag, X } from 'lucide-react';
 import type { AnnouncementProps, ThemeFooterProps, ThemeHeaderProps } from '../types';
 import { CartTrigger, LanguageSwitch, SearchBox, ThemedImage, TrackOrderLink } from '../shared';
+import { useTheme } from '../shared/theme-context';
 import { ThemeButton } from '../../primitives';
-
-const t = (locale: 'ar' | 'en', ar: string, en: string) => (locale === 'ar' ? ar : en);
 
 export function AnnouncementBar({ store, locale }: AnnouncementProps) {
   const text = locale === 'ar' ? store.announcementAr : store.announcementEn;
@@ -21,10 +20,11 @@ export function AnnouncementBar({ store, locale }: AnnouncementProps) {
 }
 
 export function Header({ store, locale, base, categories, pages }: ThemeHeaderProps) {
+  const { t } = useTheme();
   const [menu, setMenu] = useState(false);
   const [search, setSearch] = useState(false);
   const links = [
-    { href: `${base}/products`, label: t(locale, 'المنتجات', 'Shop') },
+    { href: `${base}/products`, label: t('storefront.header.shop') },
     ...categories.slice(0, 3).map((c) => ({ href: `${base}/c/${c.slug}`, label: locale === 'ar' ? c.nameAr : c.nameEn })),
     ...pages.slice(0, 2).map((p) => ({ href: `${base}/page/${p.slug}`, label: p.title })),
   ];
@@ -43,11 +43,11 @@ export function Header({ store, locale, base, categories, pages }: ThemeHeaderPr
     <>
       <header className="sticky top-0 z-40 px-3 pt-3 md:px-4" data-testid="bloom-header">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 rounded-full border border-[var(--st-border)] bg-[var(--st-card)] px-3 shadow-[var(--st-shadow)] md:px-5">
-          <ThemeButton bare type="button" onClick={() => setMenu(true)} className="grid size-11 place-items-center rounded-full hover:bg-[var(--st-band)] md:hidden" aria-label={t(locale, 'القائمة', 'Menu')}>
+          <ThemeButton bare type="button" onClick={() => setMenu(true)} className="grid size-11 place-items-center rounded-full hover:bg-[var(--st-band)] md:hidden" aria-label={t('storefront.header.menu')}>
             <Menu className="size-5" aria-hidden />
           </ThemeButton>
           <Link href={base} className="inline-flex min-h-10 items-center">{logo}</Link>
-          <nav className="hidden flex-1 items-center justify-center gap-1 md:flex" aria-label={t(locale, 'التنقل', 'Navigation')}>
+          <nav className="hidden flex-1 items-center justify-center gap-1 md:flex" aria-label={t('storefront.header.navigation')}>
             {links.map((link) => (
               <Link key={link.href} href={link.href} className="inline-flex min-h-10 items-center rounded-full px-3.5 text-[13px] text-[var(--st-muted)] transition-colors hover:bg-[var(--st-band)] hover:text-[var(--st-fg)]">
                 {link.label}
@@ -55,14 +55,14 @@ export function Header({ store, locale, base, categories, pages }: ThemeHeaderPr
             ))}
           </nav>
           <div className="ms-auto flex items-center gap-1">
-            <ThemeButton bare type="button" onClick={() => setSearch((value) => !value)} className="grid size-11 place-items-center rounded-full hover:bg-[var(--st-band)]" aria-label={t(locale, 'بحث', 'Search')} aria-expanded={search}>
+            <ThemeButton bare type="button" onClick={() => setSearch((value) => !value)} className="grid size-11 place-items-center rounded-full hover:bg-[var(--st-band)]" aria-label={t('storefront.search.search')} aria-expanded={search}>
               <Search className="size-5" aria-hidden />
             </ThemeButton>
             <TrackOrderLink base={base} locale={locale} showText={false} className="hidden rounded-full text-[var(--st-fg)] hover:bg-[var(--st-band)] md:inline-flex" iconClassName="size-5" />
-            <CartTrigger slug={store.slug} label={t(locale, 'السلة', 'Cart')} className="min-h-11 min-w-11 justify-center rounded-full hover:bg-[var(--st-band)]" iconClassName="block size-5" />
+            <CartTrigger slug={store.slug} label={t('storefront.header.cart')} className="min-h-11 min-w-11 justify-center rounded-full hover:bg-[var(--st-band)]" iconClassName="block size-5" />
             <Link href={`${base}/products`} className="hidden min-h-11 items-center gap-2 rounded-full bg-[var(--st-primary)] px-5 text-[13px] font-medium text-[var(--st-primary-fg)] transition-opacity hover:opacity-90 sm:inline-flex">
               <ShoppingBag className="size-4" aria-hidden />
-              {t(locale, 'تسوّق', 'Shop')}
+              {t('storefront.header.shop')}
             </Link>
           </div>
         </div>
@@ -78,13 +78,13 @@ export function Header({ store, locale, base, categories, pages }: ThemeHeaderPr
           <div className="px-4 py-4">
             <div className="flex items-center justify-between rounded-full border border-[var(--st-border)] bg-[var(--st-card)] px-4 py-2">
               <span className="font-[family-name:var(--st-font-display)] text-[15px] font-semibold">{store.name}</span>
-              <ThemeButton bare type="button" onClick={() => setMenu(false)} className="grid size-11 place-items-center rounded-full hover:bg-[var(--st-band)]" aria-label={t(locale, 'إغلاق', 'Close')}>
+              <ThemeButton bare type="button" onClick={() => setMenu(false)} className="grid size-11 place-items-center rounded-full hover:bg-[var(--st-band)]" aria-label={t('storefront.general.close')}>
                 <X className="size-5" aria-hidden />
               </ThemeButton>
             </div>
-            <nav className="mt-4 flex flex-col gap-2" aria-label={t(locale, 'الأقسام', 'Categories')}>
+            <nav className="mt-4 flex flex-col gap-2" aria-label={t('storefront.header.categories')}>
               <Link href={`${base}/products`} onClick={() => setMenu(false)} className="flex min-h-12 items-center rounded-[16px] bg-[var(--st-card)] px-4 text-[14px] shadow-[var(--st-shadow)]">
-                {t(locale, 'كل المنتجات', 'All products')}
+                {t('storefront.header.allProducts')}
               </Link>
               {categories.map((c) => (
                 <Link key={c.id} href={`${base}/c/${c.slug}`} onClick={() => setMenu(false)} className="flex min-h-12 items-center rounded-[16px] bg-[var(--st-card)] px-4 text-[14px] shadow-[var(--st-shadow)]">
@@ -109,6 +109,7 @@ export function Header({ store, locale, base, categories, pages }: ThemeHeaderPr
 }
 
 export function Footer({ store, locale, base, categories, pages }: ThemeFooterProps) {
+  const { t } = useTheme();
   return (
     <footer className="mt-12 px-3 pb-4 md:px-4">
       <div className="mx-auto max-w-7xl rounded-[28px] border border-[var(--st-border)] bg-[var(--st-card)] px-6 py-10 shadow-[var(--st-shadow)] md:px-10">
@@ -121,13 +122,13 @@ export function Footer({ store, locale, base, categories, pages }: ThemeFooterPr
               {store.name}
             </p>
             <p className="mt-3 max-w-xs text-[12px] leading-6 text-[var(--st-muted)]">
-              {t(locale, 'متجر ودود: منتجات مختارة، أسعار واضحة، وتوصيل لكل العراق.', 'A friendly store: selected products, clear prices, delivery across Iraq.')}
+              {t('storefront.footer.blurb')}
             </p>
           </div>
-          <nav className="flex flex-col" aria-label={t(locale, 'الأقسام', 'Categories')}>
-            <p className="mb-3 text-[12px] font-semibold">{t(locale, 'تسوّق', 'Shop')}</p>
+          <nav className="flex flex-col" aria-label={t('storefront.header.categories')}>
+            <p className="mb-3 text-[12px] font-semibold">{t('storefront.footer.shop')}</p>
             <Link href={`${base}/products`} className="inline-flex min-h-8 items-center text-[12px] text-[var(--st-muted)] hover:text-[var(--st-fg)]">
-              {t(locale, 'كل المنتجات', 'All products')}
+              {t('storefront.header.allProducts')}
             </Link>
             {categories.slice(0, 5).map((c) => (
               <Link key={c.id} href={`${base}/c/${c.slug}`} className="inline-flex min-h-8 items-center text-[12px] text-[var(--st-muted)] hover:text-[var(--st-fg)]">
@@ -135,8 +136,8 @@ export function Footer({ store, locale, base, categories, pages }: ThemeFooterPr
               </Link>
             ))}
           </nav>
-          <nav className="flex flex-col" aria-label={t(locale, 'المتجر', 'Store')}>
-            <p className="mb-3 text-[12px] font-semibold">{t(locale, 'المتجر', 'Store')}</p>
+          <nav className="flex flex-col" aria-label={t('storefront.footer.store')}>
+            <p className="mb-3 text-[12px] font-semibold">{t('storefront.footer.store')}</p>
             {pages.slice(0, 5).map((p) => (
               <Link key={p.slug} href={`${base}/page/${p.slug}`} className="inline-flex min-h-8 items-center text-[12px] text-[var(--st-muted)] hover:text-[var(--st-fg)]">
                 {p.title}
@@ -145,7 +146,7 @@ export function Footer({ store, locale, base, categories, pages }: ThemeFooterPr
             <TrackOrderLink base={base} locale={locale} className="justify-start text-[12px] text-[var(--st-fg)] hover:text-[var(--st-primary)]" />
           </nav>
           <div>
-            <p className="mb-3 text-[12px] font-semibold">{t(locale, 'تواصل', 'Contact')}</p>
+            <p className="mb-3 text-[12px] font-semibold">{t('storefront.footer.contact')}</p>
             {store.contactPhone ? <p dir="ltr" className="text-start text-[12px] text-[var(--st-muted)]">{store.contactPhone}</p> : null}
             {store.contactEmail ? <p dir="ltr" className="mt-1 text-start text-[12px] text-[var(--st-muted)]">{store.contactEmail}</p> : null}
             <LanguageSwitch locale={locale} className="mt-3 inline-flex min-h-8 items-center text-[12px] text-[var(--st-muted)]" />
@@ -153,7 +154,7 @@ export function Footer({ store, locale, base, categories, pages }: ThemeFooterPr
         </div>
         <div className="mt-9 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--st-border)] pt-4 text-[11px] text-[var(--st-muted)]">
           <span>© {new Date().getFullYear()} {store.name}</span>
-          <span>{t(locale, 'الأسعار بالدينار العراقي', 'Prices in Iraqi dinar')}</span>
+          <span>{t('storefront.info.pricesCurrency')}</span>
         </div>
       </div>
     </footer>

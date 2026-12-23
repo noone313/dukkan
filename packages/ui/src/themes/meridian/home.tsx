@@ -19,30 +19,32 @@ import {
   money,
   pName,
 } from '../shared';
+import { useTheme } from '../shared/theme-context';
 import { ThemeBadge } from '../../primitives';
 import { meridianAppearanceSchema } from './schema';
 
 export function Hero({ store, locale, base }: ThemeBaseProps) {
+  const { t } = useTheme();
   const title = locale === 'ar' ? store.heroTitleAr : store.heroTitleEn;
   const subtitle = locale === 'ar' ? store.heroSubtitleAr : store.heroSubtitleEn;
   const points =
     locale === 'ar'
       ? [
-          { icon: Truck, title: 'توصيل سريع', body: 'خلال 2–5 أيام عمل' },
-          { icon: ShieldCheck, title: 'دفع آمن', body: 'مشفّر بالكامل' },
-          { icon: Headphones, title: 'دعم مباشر', body: 'طوال أيام الأسبوع' },
+          { icon: Truck, title: t('storefront.hero.delivery.title'), body: t('storefront.hero.delivery.body') },
+          { icon: ShieldCheck, title: t('storefront.hero.payment.title'), body: t('storefront.hero.payment.body') },
+          { icon: Headphones, title: t('storefront.hero.support.title'), body: t('storefront.hero.support.body') },
         ]
       : [
-          { icon: Truck, title: 'Fast delivery', body: '2–5 business days' },
-          { icon: ShieldCheck, title: 'Secure payment', body: 'Fully encrypted' },
-          { icon: Headphones, title: 'Live support', body: 'All week long' },
+          { icon: Truck, title: t('storefront.hero.delivery.title'), body: t('storefront.hero.delivery.body') },
+          { icon: ShieldCheck, title: t('storefront.hero.payment.title'), body: t('storefront.hero.payment.body') },
+          { icon: Headphones, title: t('storefront.hero.support.title'), body: t('storefront.hero.support.body') },
         ];
   return (
     <section className="bg-[var(--st-card)]" data-testid="hero">
       <div className="mx-auto grid max-w-6xl items-stretch gap-0 px-0 md:grid-cols-2">
         <Reveal className="flex flex-col justify-center px-6 py-14 md:px-10 md:py-20">
           <p className="mb-4 inline-flex w-fit items-center gap-2 rounded-full bg-[color-mix(in_srgb,var(--st-accent)_12%,transparent)] px-3 py-1 text-[11px] font-medium text-[var(--st-accent)]">
-            {locale === 'ar' ? 'متجر موثوق منذ 2019' : 'Trusted retail since 2019'}
+            {t('storefront.hero.trusted')}
           </p>
           <h1 className="font-[family-name:var(--st-font-display)] text-3xl leading-tight font-semibold tracking-tight text-balance md:text-[2.9rem]">
             {title}
@@ -53,23 +55,22 @@ export function Hero({ store, locale, base }: ThemeBaseProps) {
               href={`${base}/products`}
               className="inline-flex h-11 items-center gap-2 rounded-[var(--st-radius)] bg-[var(--st-primary)] px-6 text-sm font-medium text-[var(--st-primary-fg)] transition-transform active:scale-[0.98]"
             >
-              {locale === 'ar' ? 'تسوق الآن' : 'Shop now'} <ChevronRight className="size-4 rtl:rotate-180" />
+              {t('storefront.hero.shopNow')} <ChevronRight className="size-4 rtl:rotate-180" />
             </Link>
             <Link
               href={`${base}/products?sort=price_asc`}
               className="inline-flex h-11 items-center rounded-[var(--st-radius)] border border-[var(--st-border)] px-6 text-sm font-medium hover:border-[var(--st-primary)] hover:text-[var(--st-primary)]"
             >
-              {locale === 'ar' ? 'أفضل الأسعار' : 'Best prices'}
+              {t('storefront.hero.bestPrices')}
             </Link>
           </div>
         </Reveal>
         <Reveal delay={100} className="relative min-h-72 md:min-h-[480px]">
           <ThemedImage src={store.heroImageUrl} alt={store.name} className="absolute inset-0" sizes="(max-width: 768px) 100vw, 50vw" priority />
-          {/* REVIEW-FIX: replaced inline hex color with CSS variable */}
           <div className="absolute inset-0 bg-gradient-to-t from-[color-mix(in_srgb,var(--st-fg)_45%,transparent)] via-transparent to-transparent" aria-hidden />
           <div className="absolute bottom-4 start-4 rounded-[var(--st-radius)] bg-[var(--st-card)]/92 px-4 py-3 text-xs shadow-[var(--st-shadow)] backdrop-blur">
             <p className="font-semibold">{store.name}</p>
-            <p className="mt-0.5 text-[var(--st-muted)]">{locale === 'ar' ? 'خدمة موثوقة • أسعار واضحة' : 'Trusted service · clear pricing'}</p>
+            <p className="mt-0.5 text-[var(--st-muted)]">{t('storefront.hero.serviceNote')}</p>
           </div>
         </Reveal>
       </div>
@@ -91,11 +92,12 @@ export function Hero({ store, locale, base }: ThemeBaseProps) {
 }
 
 export function CategoryStrip({ locale, base, categories }: ThemeBaseProps) {
+  const { t } = useTheme();
   if (!categories.length) return null;
   return (
     <section className="mx-auto max-w-6xl px-4 py-14">
       <SectionHeading
-        kicker={locale === 'ar' ? 'تسوق حسب الفئة' : 'Shop by category'}
+        kicker={t('storefront.product.categoryBrowse')}
         title={locale === 'ar' ? 'الفئات الرئيسية' : 'Main departments'}
       />
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
@@ -115,7 +117,7 @@ export function CategoryStrip({ locale, base, categories }: ThemeBaseProps) {
                 <p className="truncate text-sm font-medium group-hover:text-[var(--st-primary)]">
                   {locale === 'ar' ? c.nameAr : c.nameEn}
                 </p>
-                <p className="mt-0.5 text-[11px] text-[var(--st-muted)]">{locale === 'ar' ? 'تصفح القسم' : 'Browse section'}</p>
+                <p className="mt-0.5 text-[11px] text-[var(--st-muted)]">{t('storefront.product.categoryBrowse')}</p>
               </div>
             </Link>
           </Reveal>
@@ -126,6 +128,7 @@ export function CategoryStrip({ locale, base, categories }: ThemeBaseProps) {
 }
 
 export function ProductCard({ store, locale, base, product }: ThemeProductCardProps) {
+  const { t } = useTheme();
   const { current, original } = effectivePrice(product);
   const pct = discountPct(product);
   return (
@@ -143,14 +146,13 @@ export function ProductCard({ store, locale, base, product }: ThemeProductCardPr
         />
         <div className="absolute start-2 top-2 flex flex-col gap-1">
           {pct ? (
-            // FIX: use ThemeBadge primitive
             <ThemeBadge className="rounded-[3px] bg-[var(--st-accent)] text-[var(--st-accent-fg)]">
               −{pct}%
             </ThemeBadge>
           ) : null}
           {product.stock === 0 ? (
             <ThemeBadge className="rounded-[3px] bg-[var(--st-fg)] font-normal text-[var(--st-bg)]">
-              {locale === 'ar' ? 'نفد' : 'Out'}
+              {t('storefront.product.outOfStock')}
             </ThemeBadge>
           ) : null}
         </div>
@@ -160,8 +162,8 @@ export function ProductCard({ store, locale, base, product }: ThemeProductCardPr
           {pName(product, locale)}
         </Link>
         <p className="mt-1 text-[11px] text-[var(--st-muted)]">
-          {product.sku ? `SKU ${product.sku}` : locale === 'ar' ? 'متوفر بالمخزون' : 'In catalog'}
-          {product.stock > 0 && product.stock <= 5 ? ` · ${locale === 'ar' ? `آخر ${product.stock}` : `only ${product.stock} left`}` : ''}
+          {product.sku ? t('storefront.product.skuLabel', { sku: product.sku }) : t('storefront.product.stockAvailable')}
+          {product.stock > 0 && product.stock <= 5 ? ` · ${t('storefront.product.left', { n: product.stock })}` : ''}
         </p>
         <div className="mt-auto flex items-end justify-between gap-2 pt-3">
           <div>
@@ -172,7 +174,7 @@ export function ProductCard({ store, locale, base, product }: ThemeProductCardPr
             <AddToCartButton
               slug={store.slug}
               productId={product.id}
-              label={locale === 'ar' ? 'أضف' : 'Add'}
+              label={t('storefront.product.addShort')}
               className="h-8 rounded-[var(--st-radius)] bg-[var(--st-primary)] px-3 text-[12px] font-medium text-[var(--st-primary-fg)] transition-transform active:scale-95"
             />
           ) : null}
@@ -183,19 +185,19 @@ export function ProductCard({ store, locale, base, product }: ThemeProductCardPr
 }
 
 export function ProductGridSection({ store, locale, base, categories, products, title, subtitle, viewAllHref }: ThemeGridSectionProps) {
+  const { t } = useTheme();
   if (!products.length) return null;
-  // FIX: respect meridian showFilters option from store.themeOptions
   const parsedOpts = meridianAppearanceSchema.safeParse(store.themeOptions?.meridian ?? {});
   const opts = parsedOpts.success ? parsedOpts.data : meridianAppearanceSchema.parse({});
   return (
     <section className="mx-auto max-w-6xl px-4 py-14" data-show-filters={String(opts.showFilters)}>
       <SectionHeading
-        kicker={locale === 'ar' ? 'الأكثر مبيعاً' : 'Best sellers'}
+        kicker={t('storefront.product.relatedKicker')}
         title={title}
         action={
           viewAllHref ? (
             <Link href={viewAllHref} className="inline-flex items-center gap-1 text-[12px] font-medium text-[var(--st-primary)] hover:underline">
-              {locale === 'ar' ? 'عرض الكل' : 'View all'} <ChevronRight className="size-4 rtl:rotate-180" />
+              {t('storefront.product.viewAll')} <ChevronRight className="size-4 rtl:rotate-180" />
             </Link>
           ) : undefined
         }

@@ -1,6 +1,8 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import type { Locale, StoreView } from '../types';
 
+export type Translator = (key: string, vars?: Record<string, string | number>) => string;
+
 export interface ThemeContextValue {
   store: StoreView;
   locale: Locale;
@@ -11,6 +13,7 @@ export interface ThemeContextValue {
   motionLevel?: string | null;
   fontAr?: string | null;
   fontEn?: string | null;
+  t: Translator;
 }
 
 export const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -32,11 +35,25 @@ export interface ThemeProviderProps {
   motionLevel?: string | null;
   fontAr?: string | null;
   fontEn?: string | null;
+  t?: Translator;
 }
 
-export function ThemeProvider({ store, locale, base, children, primaryColor, accentColor, radiusStyle, motionLevel, fontAr, fontEn }: ThemeProviderProps) {
+export function ThemeProvider({
+  store,
+  locale,
+  base,
+  children,
+  primaryColor,
+  accentColor,
+  radiusStyle,
+  motionLevel,
+  fontAr,
+  fontEn,
+  t,
+}: ThemeProviderProps) {
+  const fallbackT: Translator = (key) => key;
   return (
-    <ThemeContext.Provider value={{ store, locale, base, primaryColor: primaryColor ?? store.primaryColor, accentColor, radiusStyle, motionLevel, fontAr, fontEn }}>
+    <ThemeContext.Provider value={{ store, locale, base, primaryColor: primaryColor ?? store.primaryColor, accentColor, radiusStyle, motionLevel, fontAr, fontEn, t: t ?? fallbackT }}>
       {children}
     </ThemeContext.Provider>
   );

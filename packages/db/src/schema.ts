@@ -133,6 +133,24 @@ export const storeSettings = pgTable('store_settings', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
+export const storeTextOverrides = pgTable('store_text_overrides', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  storeId: uuid('store_id')
+    .notNull()
+    .references(() => stores.id, { onDelete: 'cascade' }),
+  locale: text('locale').notNull().$type<'ar' | 'en'>(),
+  key: text('key').notNull(),
+  value: text('value').notNull(),
+  updatedBy: uuid('updated_by')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  index('store_text_overrides_store_idx').on(t.storeId),
+  // unique index is created in the migration SQL directly
+]);
+
+
 export const passwordResetTokens = pgTable('password_reset_tokens', {
   id: uuid('id').primaryKey().defaultRandom(),
   userId: uuid('user_id')

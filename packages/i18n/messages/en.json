@@ -146,7 +146,8 @@
       "payments": "Payments",
       "staff": "Staff & roles",
       "settings": "Settings",
-      "appearance": "Appearance"
+      "appearance": "Appearance",
+      "storeTexts": "Store texts"
     },
     "menu": "Menu",
     "search": "Search products, orders, customers…",
@@ -523,6 +524,39 @@
         "alreadySettled": "Already settled"
       }
     }
+  },
+  "storeTexts": {
+    "title": "Store texts",
+    "subtitle": "Edit storefront UI text by language (Arabic/English) without code changes",
+    "tabAr": "Arabic",
+    "tabEn": "English",
+    "search": "Search texts…",
+    "group": "Group",
+    "allGroups": "All groups",
+    "key": "Key",
+    "description": "Description",
+    "defaultAr": "Default (Arabic)",
+    "defaultEn": "Default (English)",
+    "current": "Current value",
+    "modified": "Modified",
+    "notModified": "Not modified",
+    "reset": "Reset",
+    "resetAll": "Reset all",
+    "save": "Save changes",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "error": "Error",
+    "exportJson": "Export JSON",
+    "importJson": "Import JSON",
+    "ownerOnly": "Store owner only",
+    "empty": "No texts",
+    "noResults": "No matching results",
+    "confirmReset": "Reset this text to default value?",
+    "confirmResetAll": "Reset all texts to default values? Cannot be undone.",
+    "columnDescription": "Description",
+    "columnMaxLength": "Max length",
+    "columnPlaceholders": "Placeholders",
+    "notOverridden": "Not overridden (default value)"
   },
   "sf": {
     "announcementFallback": "Welcome to our store",

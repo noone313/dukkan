@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, Store } from 'lucide-react';
 import type { ThemeProductPageProps } from '../types';
+import { useTheme } from '../shared/theme-context';
 import {
   DeliveryInfo,
   PurchasePanel,
@@ -15,8 +16,6 @@ import {
 } from '../shared';
 import { ThemeButton } from '../../primitives';
 import { ProductCard, bazaarGrid, bazaarOptions } from './home';
-
-const t = (locale: 'ar' | 'en', ar: string, en: string) => (locale === 'ar' ? ar : en);
 
 export function ProductPage({
   store,
@@ -29,6 +28,7 @@ export function ProductPage({
   categoryName,
   categorySlug,
 }: ThemeProductPageProps) {
+  const { t } = useTheme();
   const opts = bazaarOptions(store);
   const [active, setActive] = useState(0);
   useEffect(() => {
@@ -48,10 +48,10 @@ export function ProductPage({
   const current = images[Math.min(active, images.length - 1)]!;
   const pct = discountPct(product);
   const specs = [
-    { ar: 'رقم المنتج', en: 'SKU', value: product.sku ?? '—' },
-    { ar: 'القسم', en: 'Category', value: categoryName ?? t(locale, 'منتجات المتجر', 'Store products') },
-    { ar: 'المتوفر', en: 'Available', value: product.stock > 0 ? String(product.stock) : t(locale, 'نفد', 'Sold out') },
-    { ar: 'العملة', en: 'Currency', value: store.currency },
+    { labelKey: 'storefront.product.skuLabel', value: product.sku ?? '—' },
+    { labelKey: 'storefront.product.category', value: categoryName ?? t('storefront.product.storeProducts') },
+    { labelKey: 'storefront.product.available', value: product.stock > 0 ? String(product.stock) : t('storefront.product.soldOut') },
+    { labelKey: 'storefront.product.currency', value: store.currency },
   ];
 
   return (
@@ -62,9 +62,9 @@ export function ProductPage({
       data-card-style={opts.cardStyle}
       data-header-tone={opts.headerTone}
     >
-      <nav className="mb-3 flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--st-muted)]" aria-label={t(locale, 'مسار التنقل', 'Breadcrumb')}>
+      <nav className="mb-3 flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--st-muted)]" aria-label={t('storefront.nav.breadcrumb')}>
         <Link href={base} className="inline-flex min-h-7 items-center text-[var(--st-primary)] hover:underline">
-          {t(locale, 'الرئيسية', 'Home')}
+          {t('storefront.nav.home')}
         </Link>
         <ChevronLeft className="size-3 rtl:hidden" aria-hidden />
         <ChevronRight className="hidden size-3 rtl:block" aria-hidden />
@@ -116,10 +116,10 @@ export function ProductPage({
           <div className="overflow-hidden rounded-[calc(var(--st-radius)*1.2)] bg-[var(--st-card)] shadow-[var(--st-shadow)]">
             <div className="flex items-center justify-between gap-3 bg-[var(--st-primary)] px-4 py-2.5 text-[var(--st-primary-fg)]">
               <span className="text-[13px] font-bold">
-                {pct ? t(locale, `خصم ${pct}%`, `${pct}% OFF`) : t(locale, 'الدفع عند الاستلام متاح', 'Cash on delivery')}
+                {pct ? t('storefront.product.discountOff', { pct }) : t('storefront.product.codAvailable')}
               </span>
               <span className="rounded-[4px] bg-[var(--st-bg)]/20 px-2 py-0.5 text-[10.5px]">
-                {t(locale, 'اطلبه اليوم', 'Order today')}
+                {t('storefront.product.orderToday')}
               </span>
             </div>
             <div className="p-4">
@@ -141,8 +141,8 @@ export function ProductPage({
 
           <dl className="mt-4 grid grid-cols-2 overflow-hidden rounded-[calc(var(--st-radius)*1.2)] border border-[var(--st-border)] bg-[var(--st-card)] text-[12px] [&>*:nth-child(2n)]:border-e-0 [&>*:nth-child(n+3)]:border-b-0">
             {specs.map((spec) => (
-              <div key={spec.en} className="border-b border-e border-[var(--st-border)] p-3">
-                <dt className="text-[10.5px] uppercase tracking-[0.08em] text-[var(--st-muted)]">{t(locale, spec.ar, spec.en)}</dt>
+              <div key={spec.labelKey} className="border-b border-e border-[var(--st-border)] p-3">
+                <dt className="text-[10.5px] uppercase tracking-[0.08em] text-[var(--st-muted)]">{t(spec.labelKey)}</dt>
                 <dd className="mt-1 truncate font-medium">{spec.value}</dd>
               </div>
             ))}
@@ -160,25 +160,21 @@ export function ProductPage({
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-[13px] font-semibold">{store.name}</p>
-              <p className="text-[11px] text-[var(--st-muted)]">{t(locale, 'البائع', 'Seller')}</p>
+              <p className="text-[11px] text-[var(--st-muted)]">{t('storefront.product.seller')}</p>
             </div>
             <Link
               href={base}
               className="inline-flex min-h-9 items-center rounded-[calc(var(--st-radius)*0.7)] border border-[var(--st-primary)] px-3 text-[11.5px] font-medium text-[var(--st-primary)] hover:bg-[color-mix(in_srgb,var(--st-primary)_8%,transparent)]"
             >
-              {t(locale, 'زيارة المتجر', 'Visit store')}
+              {t('storefront.product.visitStore')}
             </Link>
           </div>
 
           <div className="mt-4 rounded-[calc(var(--st-radius)*1.2)] bg-[var(--st-card)] p-4 shadow-[var(--st-shadow)]">
-            <h2 className="text-[13px] font-semibold">{t(locale, 'تفاصيل المنتج', 'Product details')}</h2>
+            <h2 className="text-[13px] font-semibold">{t('storefront.product.detailsTitle')}</h2>
             <p className="mt-2 whitespace-pre-line text-[12.5px] leading-6 text-[var(--st-muted)]">
               {description ??
-                t(
-                  locale,
-                  'منتج مختار بعناية وجاهز للتوصيل. للاستفسار عن المقاسات أو الألوان تواصل معنا.',
-                  'A carefully picked product, ready to ship. Contact us for sizes or colours.',
-                )}
+                t('storefront.product.descriptionFallback')}
             </p>
           </div>
         </div>
@@ -188,10 +184,10 @@ export function ProductPage({
         <section className="mt-10">
           <div className="mb-4 flex items-end justify-between gap-4">
             <h2 className="font-[family-name:var(--st-font-display)] text-[18px] font-bold tracking-tight md:text-[22px]">
-              {t(locale, 'قد يعجبك أيضاً', 'You may also like')}
+              {t('storefront.product.youMayAlsoLike')}
             </h2>
             <span className="text-[11px] text-[var(--st-muted)]">
-              {t(locale, `${related.length} منتج`, `${related.length} products`)}
+              {t('storefront.messages.countProducts', { count: related.length })}
             </span>
           </div>
           <div className={`grid gap-3 ${bazaarGrid(opts.gridColumns)}`}>

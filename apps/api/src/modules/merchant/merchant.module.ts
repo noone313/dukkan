@@ -13,6 +13,7 @@ import { PaymentMethodsController, ShippingController } from './misc/shipping.co
 import { StaffController } from './misc/staff.controller';
 import { SettingsController } from './misc/settings.controller';
 import { ApiKeysController } from './misc/api-keys.controller';
+import { StoreTextsController } from './misc/store-texts.controller';
 import { StorageModule } from './uploads/storage.service';
 import { DashboardController } from './dashboard/dashboard.controller';
 import { DashboardService } from './dashboard/dashboard.service';
@@ -32,6 +33,7 @@ import { DashboardService } from './dashboard/dashboard.service';
     SettingsController,
     ApiKeysController,
     DashboardController,
+    StoreTextsController,
   ],
   imports: [StorageModule],
   providers: [ProductsService, OrdersService, DashboardService, CodSettlementsService],

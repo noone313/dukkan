@@ -1,4 +1,5 @@
 import { getMessages, type Locale } from '@dukkan/i18n';
+import { STOREFRONT_TEXTS } from '@dukkan/shared';
 
 export type Messages = Record<string, unknown>;
 
@@ -23,4 +24,21 @@ export type Translator = (key: string, vars?: Record<string, string | number>) =
 export function createTranslator(locale: Locale): Translator {
   const messages = getMessages(locale) as unknown as Messages;
   return (key, vars) => interpolate(lookup(messages, key) ?? key, vars);
+}
+
+export function createStorefrontTranslator(
+  locale: Locale,
+  overrides: Record<string, Record<string, string>> = {},
+): Translator {
+  const messages = getMessages(locale) as unknown as Messages;
+  const overridesForLocale = overrides[locale] ?? {};
+  const catalog: Record<string, string> = {};
+  for (const entry of STOREFRONT_TEXTS) {
+    catalog[entry.key] = locale === 'ar' ? entry.defaultAr : entry.defaultEn;
+  }
+  return (key, vars) => {
+    const override = overridesForLocale[key];
+    const value = override ?? catalog[key] ?? lookup(messages, key) ?? key;
+    return interpolate(value, vars);
+  };
 }

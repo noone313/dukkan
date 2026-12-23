@@ -6,12 +6,12 @@ import { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, Heart, RotateCcw, Truck } from 'lucide-react';
 import type { ThemeProductPageProps } from '../types';
 import { DeliveryInfo, PurchasePanel, ThemedImage, pName, trackRecentlyViewed } from '../shared';
+import { useTheme } from '../shared/theme-context';
 import { ThemeButton } from '../../primitives';
 import { ProductCard, bloomGrid, bloomOptions, bloomRound } from './home';
 
-const t = (locale: 'ar' | 'en', ar: string, en: string) => (locale === 'ar' ? ar : en);
-
 export function ProductPage({ store, locale, base, categories, product, variants, related, categoryName, categorySlug }: ThemeProductPageProps) {
+  const { t } = useTheme();
   const opts = bloomOptions(store);
   const [active, setActive] = useState(0);
   useEffect(() => {
@@ -28,15 +28,15 @@ export function ProductPage({ store, locale, base, categories, product, variants
   const description = ((locale === 'ar' ? product.descriptionAr : product.descriptionEn) ?? '').trim() || null;
   const images = product.images.length > 0 ? product.images : [''];
   const perks = [
-    { icon: Truck, ar: 'توصيل سريع', en: 'Fast delivery' },
-    { icon: RotateCcw, ar: 'إرجاع مريح', en: 'Easy returns' },
-    { icon: Heart, ar: 'جودة مختارة', en: 'Chosen quality' },
+    { icon: Truck, key: 'storefront.info.fastDelivery' },
+    { icon: RotateCcw, key: 'storefront.info.easyReturns' },
+    { icon: Heart, key: 'storefront.info.chosenQuality' },
   ];
 
   return (
     <div className="mx-auto max-w-7xl px-4 pb-24 pt-5 md:pb-16" data-testid="bloom-product" data-card-round={opts.cardRound}>
       <nav className="mb-4 flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--st-muted)]">
-        <Link href={base} className="inline-flex min-h-7 items-center hover:text-[var(--st-fg)]">{t(locale, 'الرئيسية', 'Home')}</Link>
+        <Link href={base} className="inline-flex min-h-7 items-center hover:text-[var(--st-fg)]">{t('storefront.nav.home')}</Link>
         <ChevronLeft className="size-3 rtl:hidden" aria-hidden />
         <ChevronRight className="hidden size-3 rtl:block" aria-hidden />
         {categoryName && categorySlug ? (
@@ -88,20 +88,20 @@ export function ProductPage({ store, locale, base, categories, product, variants
 
           <div className="mt-4 grid grid-cols-3 gap-2">
             {perks.map((perk) => (
-              <div key={perk.ar} className="flex flex-col items-center gap-2 rounded-[18px] border border-[var(--st-border)] bg-[var(--st-card)] px-2 py-3 text-center">
+              <div key={perk.key} className="flex flex-col items-center gap-2 rounded-[18px] border border-[var(--st-border)] bg-[var(--st-card)] px-2 py-3 text-center">
                 <span className="grid size-9 place-items-center rounded-full bg-[var(--st-band)] text-[var(--st-primary)]">
                   <perk.icon className="size-4" aria-hidden />
                 </span>
-                <span className="text-[10.5px] font-medium leading-tight">{t(locale, perk.ar, perk.en)}</span>
+                <span className="text-[10.5px] font-medium leading-tight">{t(perk.key)}</span>
               </div>
             ))}
           </div>
           <DeliveryInfo locale={locale} className="mt-4" />
 
           <div className={`mt-4 bg-[var(--st-card)] p-5 shadow-[var(--st-shadow)] ${bloomRound(opts.cardRound)}`}>
-            <h2 className="text-[13px] font-semibold">{t(locale, 'التفاصيل', 'Details')}</h2>
+            <h2 className="text-[13px] font-semibold">{t('storefront.product.details')}</h2>
             <p className="mt-2 whitespace-pre-line text-[12.5px] leading-6 text-[var(--st-muted)]">
-              {description ?? t(locale, 'منتج مختار بعناية وجاهز للتوصيل. للاستفسار عن المقاسات أو الألوان تواصل معنا.', 'A carefully picked product, ready to ship. Contact us for sizes or colours.')}
+              {description ?? t('storefront.product.descriptionFallback')}
             </p>
           </div>
         </div>
@@ -109,7 +109,7 @@ export function ProductPage({ store, locale, base, categories, product, variants
 
       {related.length > 0 ? (
         <section className="mt-12">
-          <h2 className="mb-4 font-[family-name:var(--st-font-display)] text-[18px] font-semibold tracking-tight md:text-[22px]">{t(locale, 'قد يعجبك أيضاً', 'You may also like')}</h2>
+          <h2 className="mb-4 font-[family-name:var(--st-font-display)] text-[18px] font-semibold tracking-tight md:text-[22px]">{t('storefront.product.youMayAlsoLike')}</h2>
           <div className={`grid gap-3 md:gap-4 ${bloomGrid(opts.gridColumns)}`}>
             {related.slice(0, 4).map((item) => (
               <ProductCard key={item.id} store={store} locale={locale} base={base} categories={categories} product={item} />

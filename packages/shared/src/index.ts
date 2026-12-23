@@ -18,3 +18,4 @@ export * from './themes/mono';
 export * from './themes/bloom';
 export * from './themes/mall';
 export * from './themes/registry';
+export * from './storefront-texts';

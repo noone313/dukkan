@@ -72,6 +72,7 @@ export default async function StoreLayout({
       radiusStyle={store.radiusStyle}
       motionLevel={store.motionLevel}
       fonts={{ ar: arVar, en: enVar }}
+      textOverrides={config.textOverrides}
     >
       {children}
     </StoreChrome>

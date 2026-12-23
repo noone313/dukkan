@@ -20,9 +20,8 @@ import {
   money,
   pName,
 } from '../shared';
+import { useTheme } from '../shared/theme-context';
 import { bloomAppearanceSchema } from './schema';
-
-const t = (locale: 'ar' | 'en', ar: string, en: string) => (locale === 'ar' ? ar : en);
 
 export function bloomOptions(store: StoreView) {
   const parsed = bloomAppearanceSchema.safeParse(store.themeOptions?.bloom ?? {});
@@ -40,6 +39,7 @@ export function bloomRound(round: 'soft' | 'round') {
 }
 
 export function Hero({ store, locale, base, categories }: ThemeBaseProps) {
+  const { t } = useTheme();
   const opts = bloomOptions(store);
   const title = (locale === 'ar' ? store.heroTitleAr : store.heroTitleEn) ?? store.name;
   const subtitle = locale === 'ar' ? store.heroSubtitleAr : store.heroSubtitleEn;
@@ -51,7 +51,7 @@ export function Hero({ store, locale, base, categories }: ThemeBaseProps) {
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--st-card)] px-3 py-1 text-[10.5px] font-semibold text-[var(--st-primary)] shadow-[var(--st-shadow)]">
               <Sparkles className="size-3.5" aria-hidden />
-              {t(locale, 'مجموعة جديدة', 'New collection')}
+              {t('storefront.home.newCollection')}
             </span>
             <h1 className="mt-4 min-h-[2.4em] font-[family-name:var(--st-font-display)] text-[30px] font-semibold leading-[1.12] tracking-tight text-balance md:text-[50px]">
               {title}
@@ -63,11 +63,11 @@ export function Hero({ store, locale, base, categories }: ThemeBaseProps) {
             )}
             <div className="mt-5 flex flex-wrap items-center gap-2.5">
               <Link href={`${base}/products`} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--st-primary)] px-6 text-[13px] font-medium text-[var(--st-primary-fg)] transition-opacity hover:opacity-90">
-                {t(locale, 'تسوّق الآن', 'Shop now')}
+                {t('storefront.hero.shopNow')}
                 {locale === 'ar' ? <ArrowLeft className="size-4" aria-hidden /> : <ArrowRight className="size-4" aria-hidden />}
               </Link>
               <Link href={`${base}/products`} className="inline-flex min-h-11 items-center rounded-full border border-[var(--st-border)] bg-[var(--st-card)] px-5 text-[13px] font-medium">
-                {t(locale, 'كل الأقسام', 'Browse all')}
+                {t('storefront.categories.browseAll')}
               </Link>
             </div>
           </div>
@@ -89,9 +89,9 @@ export function Hero({ store, locale, base, categories }: ThemeBaseProps) {
                     <p className="truncate text-[13px] font-semibold leading-5">
                       {category ? (locale === 'ar' ? category.nameAr : category.nameEn) : store.name}
                     </p>
-                    <p className="truncate text-[11px] leading-4 text-[var(--st-muted)]">{t(locale, 'تصفح القسم', 'Browse category')}</p>
+                    <p className="truncate text-[11px] leading-4 text-[var(--st-muted)]">{t('storefront.categories.browseCategory')}</p>
                   </div>
-                  <Link href={category ? `${base}/c/${category.slug}` : `${base}/products`} aria-label={t(locale, 'فتح القسم', 'Open category')} className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--st-primary)] text-[var(--st-primary-fg)]">
+                  <Link href={category ? `${base}/c/${category.slug}` : `${base}/products`} aria-label={t('storefront.categories.openCategory')} className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--st-primary)] text-[var(--st-primary-fg)]">
                     {locale === 'ar' ? <ArrowLeft className="size-4" aria-hidden /> : <ArrowRight className="size-4" aria-hidden />}
                   </Link>
                 </div>
@@ -100,7 +100,7 @@ export function Hero({ store, locale, base, categories }: ThemeBaseProps) {
                 <span className="grid size-7 place-items-center rounded-full bg-[var(--st-band)] text-[var(--st-primary)]">
                   <Truck className="size-4" aria-hidden />
                 </span>
-                {t(locale, 'توصيل لكل العراق', 'Delivery across Iraq')}
+                {t('storefront.hero.deliveryIraq')}
               </div>
             </div>
           ) : (
@@ -113,15 +113,16 @@ export function Hero({ store, locale, base, categories }: ThemeBaseProps) {
 }
 
 export function CategoryStrip({ locale, base, categories }: ThemeBaseProps) {
+  const { t } = useTheme();
   if (!categories.length) return null;
   return (
     <section className="mx-auto max-w-7xl px-4 py-7">
       <div className="mb-3 flex items-end justify-between gap-3">
         <h2 className="font-[family-name:var(--st-font-display)] text-[18px] font-semibold tracking-tight md:text-[22px]">
-          {t(locale, 'تصفح الأقسام', 'Browse categories')}
+          {t('storefront.categories.browse')}
         </h2>
         <Link href={`${base}/products`} className="inline-flex min-h-8 items-center text-[12px] font-medium text-[var(--st-primary)] hover:underline">
-          {t(locale, 'عرض الكل', 'View all')}
+            {t('storefront.product.viewAll')}
         </Link>
       </div>
       <div className="flex gap-2 overflow-x-auto pb-2">
@@ -149,6 +150,7 @@ export function CategoryStrip({ locale, base, categories }: ThemeBaseProps) {
 }
 
 export function ProductCard({ store, locale, base, product }: ThemeProductCardProps) {
+  const { t } = useTheme();
   const opts = bloomOptions(store);
   const { current, original } = effectivePrice(product);
   const pct = discountPct(product);
@@ -175,7 +177,7 @@ export function ProductCard({ store, locale, base, product }: ThemeProductCardPr
         ) : null}
         {soldOut ? (
           <span className="absolute inset-x-2 bottom-2 rounded-full bg-[color-mix(in_srgb,var(--st-fg)_78%,transparent)] py-1 text-center text-[10px] font-medium text-[var(--st-bg)]">
-            {t(locale, 'نفد المخزون', 'Sold out')}
+            {t('storefront.product.soldOut')}
           </span>
         ) : null}
       </Link>
@@ -188,13 +190,13 @@ export function ProductCard({ store, locale, base, product }: ThemeProductCardPr
           {original ? <span className="text-[11px] text-[var(--st-muted)] line-through">{money(original, store.currency, locale)}</span> : null}
         </div>
         <p className={`mt-1 min-h-[1.2em] text-[10.5px] ${lowStock ? 'font-medium text-[var(--st-accent)]' : 'text-[var(--st-muted)]'}`}>
-          {lowStock ? t(locale, `متبقي ${product.stock} فقط`, `Only ${product.stock} left`) : soldOut ? t(locale, 'غير متوفر حالياً', 'Currently unavailable') : ''}
+          {lowStock ? t('storefront.product.leftOnly', { count: product.stock }) : soldOut ? t('storefront.product.unavailable') : ''}
         </p>
         <AddToCartButton
           slug={store.slug}
           productId={product.id}
           disabled={soldOut}
-          label={soldOut ? t(locale, 'نفد المخزون', 'Sold out') : t(locale, 'أضف إلى السلة', 'Add to cart')}
+          label={soldOut ? t('storefront.product.soldOut') : t('storefront.product.addToCart')}
           className="mt-2 inline-flex min-h-11 w-full items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--st-primary)_10%,var(--st-card))] px-3 text-[12px] font-semibold text-[var(--st-primary)] transition-colors hover:bg-[var(--st-primary)] hover:text-[var(--st-primary-fg)] disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-10"
         />
       </div>
@@ -203,6 +205,7 @@ export function ProductCard({ store, locale, base, product }: ThemeProductCardPr
 }
 
 export function ProductGridSection({ store, locale, base, categories, products, title, viewAllHref }: ThemeGridSectionProps) {
+  const { t } = useTheme();
   const opts = bloomOptions(store);
   if (!products.length) return null;
   return (
@@ -211,7 +214,7 @@ export function ProductGridSection({ store, locale, base, categories, products, 
         <h2 className="font-[family-name:var(--st-font-display)] text-[18px] font-semibold tracking-tight md:text-[22px]">{title}</h2>
         {viewAllHref ? (
           <Link href={viewAllHref} className="inline-flex min-h-8 items-center gap-1 text-[12px] font-medium text-[var(--st-primary)] hover:underline">
-            {t(locale, 'عرض الكل', 'View all')}
+          {t('storefront.categories.viewAll')}
             {locale === 'ar' ? <ArrowLeft className="size-3.5" aria-hidden /> : <ArrowRight className="size-3.5" aria-hidden />}
           </Link>
         ) : null}
@@ -226,20 +229,21 @@ export function ProductGridSection({ store, locale, base, categories, products, 
 }
 
 function Perks({ locale }: { locale: 'ar' | 'en' }) {
+  const { t } = useTheme();
   const items = [
-    { icon: Truck, ar: 'توصيل سريع', en: 'Fast delivery' },
-    { icon: RotateCcw, ar: 'إرجاع مريح', en: 'Easy returns' },
-    { icon: Heart, ar: 'اختيار بعناية', en: 'Picked with care' },
+    { icon: Truck, key: 'storefront.info.fastDelivery' },
+    { icon: RotateCcw, key: 'storefront.info.easyReturns' },
+    { icon: Heart, key: 'storefront.info.pickedWithCare' },
   ];
   return (
     <section className="mx-auto max-w-7xl px-4 py-4">
       <div className="grid grid-cols-1 gap-3 rounded-[24px] border border-[var(--st-border)] bg-[var(--st-card)] p-4 shadow-[var(--st-shadow)] sm:grid-cols-3">
         {items.map((item) => (
-          <div key={item.ar} className="flex min-h-14 items-center gap-3 rounded-[18px] px-2">
+          <div key={item.key} className="flex min-h-14 items-center gap-3 rounded-[18px] px-2">
             <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[var(--st-band)] text-[var(--st-primary)]">
               <item.icon className="size-5" aria-hidden />
             </span>
-            <span className="text-[13px] font-medium">{t(locale, item.ar, item.en)}</span>
+            <span className="text-[13px] font-medium">{t(item.key)}</span>
           </div>
         ))}
       </div>
@@ -248,6 +252,7 @@ function Perks({ locale }: { locale: 'ar' | 'en' }) {
 }
 
 export function Home({ store, locale, base, categories, sections, featured, latest, viewAllHref }: ThemeHomeProps) {
+  const { t } = useTheme();
   const opts = bloomOptions(store);
   const showcase = featured;
   const fresh = latest.filter((product) => !featured.some((item) => item.id === product.id));
@@ -263,13 +268,13 @@ export function Home({ store, locale, base, categories, sections, featured, late
       {sections.includes('categories') ? <CategoryStrip store={store} locale={locale} base={base} categories={categories} /> : null}
       {sections.includes('featured') && showcase.length > 0 ? (
         <Reveal>
-          <ProductGridSection store={store} locale={locale} base={base} categories={categories} products={showcase} title={t(locale, 'مختارات لطيفة', 'Lovely picks')} viewAllHref={viewAllHref} />
+          <ProductGridSection store={store} locale={locale} base={base} categories={categories} products={showcase} title={t('storefront.home.lovelyPicks')} viewAllHref={viewAllHref} />
         </Reveal>
       ) : null}
       <Perks locale={locale} />
       {sections.includes('newArrivals') && fresh.length > 0 ? (
         <Reveal>
-          <ProductGridSection store={store} locale={locale} base={base} categories={categories} products={fresh} title={t(locale, 'وصل حديثاً', 'New arrivals')} viewAllHref={viewAllHref} />
+          <ProductGridSection store={store} locale={locale} base={base} categories={categories} products={fresh} title={t('storefront.home.newArrivals')} viewAllHref={viewAllHref} />
         </Reveal>
       ) : null}
     </div>

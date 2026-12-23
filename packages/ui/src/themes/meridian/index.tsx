@@ -13,6 +13,7 @@ import {
   pName,
   trackRecentlyViewed,
 } from '../shared';
+import { useTheme } from '../shared/theme-context';
 import { ThemeBadge } from '../../primitives';
 import { meridianMeta } from './meta';
 import { meridianAppearanceSchema } from './schema';
@@ -31,6 +32,7 @@ function ProductPage({
   categoryName,
   categorySlug,
 }: ThemeProductPageProps) {
+  const { t } = useTheme();
   useEffect(() => {
     trackRecentlyViewed(store.slug, {
       slug: product.slug,
@@ -50,7 +52,7 @@ function ProductPage({
   return (
     <div className="mx-auto max-w-6xl px-4 pb-16" data-product-view={opts.productView}>
       <nav className="flex flex-wrap items-center gap-1.5 py-4 text-[12px] text-[var(--st-muted)]">
-        <Link href={base} className="hover:text-[var(--st-primary)]">{locale === 'ar' ? 'الرئيسية' : 'Home'}</Link>
+        <Link href={base} className="hover:text-[var(--st-primary)]">{t('storefront.product.homeLink')}</Link>
         <ChevronRight className="size-3 rtl:rotate-180" />
         {categoryName && categorySlug ? (
           <>
@@ -78,18 +80,17 @@ function ProductPage({
         </div>
         <div>
           <div className="flex items-center gap-2 text-[11px] font-medium">
-            {/* FIX: use ThemeBadge primitive */}
             <ThemeBadge className="bg-[color-mix(in_srgb,var(--st-primary)_9%,transparent)] text-[11px] font-medium text-[var(--st-primary)]">
-              {locale === 'ar' ? 'أصلي 100%' : '100% authentic'}
+              {t('storefront.product.authentic')}
             </ThemeBadge>
             {product.stock > 0 ? (
               <ThemeBadge className="bg-[color-mix(in_srgb,var(--st-accent)_14%,transparent)] text-[11px] font-medium text-[var(--st-accent)]">
-                {locale === 'ar' ? 'متوفر' : 'In stock'}
+                {t('storefront.product.inStock')}
               </ThemeBadge>
             ) : null}
           </div>
           <h1 className="mt-3 text-2xl font-semibold tracking-tight md:text-3xl" data-testid="product-title">{name}</h1>
-          {product.sku ? <p className="mt-1 text-[11px] text-[var(--st-muted)]">SKU {product.sku}</p> : null}
+          {product.sku ? <p className="mt-1 text-[11px] text-[var(--st-muted)]">{t('storefront.product.skuLabel', { sku: product.sku })}</p> : null}
           <div className="my-5 h-px bg-[var(--st-border)]" />
           <PurchasePanel slug={store.slug} base={base} locale={locale} currency={store.currency} product={product} variants={variants} />
           <DeliveryInfo locale={locale} className="mt-7" />
@@ -98,7 +99,7 @@ function ProductPage({
 
       {description ? (
         <section className="mt-8 rounded-[var(--st-radius)] border border-[var(--st-border)] bg-[var(--st-card)] p-5 md:p-7">
-          <h2 className="text-sm font-semibold">{locale === 'ar' ? 'تفاصيل المنتج' : 'Product details'}</h2>
+          <h2 className="text-sm font-semibold">{t('storefront.product.detailsTitle')}</h2>
           <p className="mt-3 whitespace-pre-line text-sm leading-7 text-[var(--st-muted)]">{description}</p>
         </section>
       ) : null}
@@ -109,9 +110,9 @@ function ProductPage({
           data-testid="product-reviews"
           className="mt-8 rounded-[var(--st-radius)] border border-[var(--st-border)] bg-[var(--st-card)] p-5 md:p-7"
         >
-          <h2 className="text-sm font-semibold">{locale === 'ar' ? 'تقييمات العملاء' : 'Customer reviews'}</h2>
+          <h2 className="text-sm font-semibold">{t('storefront.product.reviewsTitle')}</h2>
           <p className="mt-2 text-sm text-[var(--st-muted)]">
-            {locale === 'ar' ? 'لا توجد تقييمات بعد لهذا المنتج.' : 'No customer reviews for this product yet.'}
+            {t('storefront.product.noReviews')}
           </p>
         </section>
       ) : null}
@@ -119,8 +120,8 @@ function ProductPage({
       {related.length > 0 ? (
         <section className="mt-12">
           <SectionHeading
-            kicker={locale === 'ar' ? 'مقترحات' : 'Suggestions'}
-            title={locale === 'ar' ? 'منتجات ذات صلة' : 'Related products'}
+            kicker={t('storefront.product.relatedKicker')}
+            title={t('storefront.product.relatedTitle')}
           />
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
             {related.map((p) => (

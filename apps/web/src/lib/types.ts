@@ -275,6 +275,7 @@ export interface ShopConfig {
   pages: { slug: string; titleAr: string; titleEn: string }[];
   shippingMethods: { id: string; nameAr: string; nameEn: string; fee: string }[];
   paymentMethods: { type: 'card' | 'cod'; nameAr: string; nameEn: string }[];
+  textOverrides?: Record<string, Record<string, string>>;
 }
 
 export interface AbandonedCartItem {
@@ -374,4 +375,25 @@ export interface CodDraft {
   settlement: CodSettlement;
   lines: CodSettlementLine[];
   totals: CodSettlementTotals;
+}
+
+export interface StoreTextItem {
+  key: string;
+  group: string;
+  descriptionAr: string;
+  defaultAr: string;
+  defaultEn: string;
+  maxLength?: number;
+  placeholders?: string[];
+  multiline?: boolean;
+  current: string | null;
+  isOverridden: boolean;
+  defaultValue: string;
+}
+
+export interface StoreTextsData {
+  locale: string;
+  storeId: string;
+  count: number;
+  items: StoreTextItem[];
 }
