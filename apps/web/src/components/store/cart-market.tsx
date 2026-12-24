@@ -5,10 +5,12 @@ import { ChevronRight, Loader2, Minus, Plus, Trash2 } from 'lucide-react';
 import type { Locale } from '@dukkan/i18n';
 import { fmtMoney } from '@/lib/format';
 import { cartLabels, useCart } from './cart-shared';
+import { useTheme } from '@dukkan/ui/themes';
 
 export function CartMarket({ slug, base, locale, currency }: { slug: string; base: string; locale: Locale; currency: string }) {
   const { cart, busyId, error, load, mutate } = useCart(slug, locale);
-  const l = cartLabels(locale);
+  const { t: st } = useTheme();
+  const l = cartLabels(st);
 
   if (!cart) {
     return (
@@ -21,7 +23,7 @@ export function CartMarket({ slug, base, locale, currency }: { slug: string; bas
   return (
     <div className="mx-auto max-w-7xl px-4 py-6">
       <nav className="mb-3 flex items-center gap-2 text-[11.5px] text-[var(--st-muted)]">
-        <Link href={base} className="hover:text-[var(--st-primary)]">{locale === 'ar' ? 'الرئيسية' : 'Home'}</Link>
+        <Link href={base} className="hover:text-[var(--st-primary)]">{st('storefront.nav.home')}</Link>
         <ChevronRight className="size-3 rtl:rotate-180" />
         <span className="text-[var(--st-fg)]">{l.title}</span>
       </nav>
@@ -145,8 +147,8 @@ export function CartMarket({ slug, base, locale, currency }: { slug: string; bas
                 <dd className="tabular-nums">{fmtMoney(cart.subtotal, currency, locale)}</dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-[var(--st-muted)]">{locale === 'ar' ? 'التوصيل' : 'Shipping'}</dt>
-                <dd className="text-[var(--st-muted)]">{locale === 'ar' ? 'يُحسب لاحقًا' : 'Calculated later'}</dd>
+                <dt className="text-[var(--st-muted)]">{st('storefront.cart.shipping')}</dt>
+                <dd className="text-[var(--st-muted)]">{st('storefront.cart.calculatedLater')}</dd>
               </div>
             </dl>
             <Link href={`${base}/checkout`} className="mt-4 flex h-11 items-center justify-center rounded-[var(--st-radius)] bg-[var(--st-primary)] text-[12.5px] font-medium text-[var(--st-primary-fg)]">

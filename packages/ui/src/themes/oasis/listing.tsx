@@ -6,21 +6,21 @@ import { useState } from 'react';
 import { ChevronLeft, ChevronRight, Filter, PackageSearch, Search, X } from 'lucide-react';
 import type { ThemeListingProps } from '../types';
 import { cx } from '../shared';
+import { useTheme } from '../shared/theme-context';
 import { ThemeButton, ThemeInput } from '../../primitives';
 import { ProductCard, oasisGrid, oasisGridFrame, oasisOptions } from './home';
 
-const t = (locale: 'ar' | 'en', ar: string, en: string) => (locale === 'ar' ? ar : en);
-
 export function Listing({ store, locale, base, categories, products, meta, facets, path, query, title, subtitle }: ThemeListingProps) {
+  const { t } = useTheme();
   const [filters, setFilters] = useState(false);
   const opts = oasisOptions(store);
   const activeCategory = query.category ? categories.find((category) => category.slug === query.category) : null;
   const countFor = (id: string | null) =>
     id === null ? meta.total : (facets?.find((facet) => facet.categoryId === id)?.count ?? 0);
   const sortOptions = [
-    { value: 'newest', label: t(locale, 'الأحدث', 'Newest') },
-    { value: 'price_asc', label: t(locale, 'السعر: من الأقل', 'Price: low to high') },
-    { value: 'price_desc', label: t(locale, 'السعر: من الأعلى', 'Price: high to low') },
+    { value: 'newest', label: t('storefront.sort.newest') },
+    { value: 'price_asc', label: t('storefront.sort.priceAsc') },
+    { value: 'price_desc', label: t('storefront.sort.priceDesc') },
   ];
   const href = (next: { sort?: string; category?: string | null; page?: number }) => {
     const params = new URLSearchParams();
@@ -44,16 +44,16 @@ export function Listing({ store, locale, base, categories, products, meta, facet
             bare
             name="q"
             defaultValue={query.q ?? ''}
-            placeholder={t(locale, 'ابحث…', 'Search…')}
+            placeholder={t('theme.oasis.search.shortPlaceholder')}
             className="h-10 w-full bg-transparent text-[13px] outline-none"
-            aria-label={t(locale, 'بحث', 'Search')}
+            aria-label={t('storefront.search.search')}
           />
         </label>
       </form>
       <div className="flex items-center justify-between border-b border-[var(--st-border)] py-3">
-        <p className="text-[13px] font-medium">{t(locale, 'الأقسام', 'Categories')}</p>
+        <p className="text-[13px] font-medium">{t('storefront.header.categories')}</p>
         <Link href={href({ category: null, page: 1 })} className="text-[11px] font-medium text-[var(--st-primary)] hover:underline">
-          {t(locale, 'الكل', 'All')}
+          {t('storefront.categories.all')}
         </Link>
       </div>
       <nav className="flex flex-col py-1">
@@ -81,7 +81,7 @@ export function Listing({ store, locale, base, categories, products, meta, facet
         })}
       </nav>
       <div className="border-t border-[var(--st-border)] pt-3">
-        <p className="mb-2 text-[13px] font-medium">{t(locale, 'الترتيب', 'Sort')}</p>
+        <p className="mb-2 text-[13px] font-medium">{t('storefront.sort.sort')}</p>
         <div className="flex flex-col gap-0.5">
           {sortOptions.map((option) => (
             <Link
@@ -111,7 +111,7 @@ export function Listing({ store, locale, base, categories, products, meta, facet
           href={path}
           className="mt-3 inline-flex min-h-9 w-full items-center justify-center rounded-[4px] border border-[var(--st-border)] text-[12px] text-[var(--st-muted)] hover:text-[var(--st-fg)]"
         >
-          {t(locale, 'مسح كل الفلاتر', 'Clear all filters')}
+          {t('storefront.filters.clearAll')}
         </Link>
       ) : null}
     </>
@@ -128,7 +128,7 @@ export function Listing({ store, locale, base, categories, products, meta, facet
       <header className="pb-6 text-center">
         <h1 className="font-[family-name:var(--st-font-display)] text-[30px] font-light tracking-tight md:text-[44px]">{title}</h1>
         <p className="mt-2 text-[12px] text-[var(--st-muted)]">
-          {t(locale, `${meta.total} منتج`, `${meta.total} products`)}
+          {t('storefront.messages.countProducts', { count: meta.total })}
           {subtitle ? ` · ${subtitle}` : ''}
         </p>
       </header>
@@ -149,17 +149,17 @@ export function Listing({ store, locale, base, categories, products, meta, facet
               className={`inline-flex min-h-11 items-center gap-2 border border-[var(--st-border)] px-4 text-[12px] lg:hidden`}
             >
               <Filter className="size-4" aria-hidden />
-              {t(locale, 'تصفية', 'Filter')}
+              {t('storefront.filters.filter')}
             </ThemeButton>
             <label className="ms-auto flex items-center gap-2 text-[12px] text-[var(--st-muted)]">
-              <span className="hidden sm:inline">{t(locale, 'ترتيب', 'Sort')}</span>
+              <span className="hidden sm:inline">{t('theme.oasis.listing.sortLabel')}</span>
               <select
                 value={query.sort ?? 'newest'}
                 onChange={(event) => {
                   window.location.href = href({ sort: event.target.value, page: 1 });
                 }}
                 className={`h-11 border border-[var(--st-border)] bg-[var(--st-card)] px-2 text-[12px] text-[var(--st-fg)]`}
-                aria-label={t(locale, 'ترتيب المنتجات', 'Sort products')}
+                aria-label={t('storefront.sort.sortProducts')}
               >
                 {sortOptions.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -174,7 +174,7 @@ export function Listing({ store, locale, base, categories, products, meta, facet
             <div className="mb-4 flex flex-wrap items-center gap-2">
               {query.q ? (
                 <span className="inline-flex items-center gap-1 rounded-full border border-[var(--st-border)] px-3 py-1 text-[11.5px]">
-                  {t(locale, 'بحث:', 'Search:')} {query.q}
+                  {t('storefront.search.searchPrefix')} {query.q}
                 </span>
               ) : null}
               {activeCategory ? (
@@ -192,15 +192,15 @@ export function Listing({ store, locale, base, categories, products, meta, facet
           {products.length === 0 ? (
             <div className="flex flex-col items-center rounded-[12px] border border-dashed border-[var(--st-border)] px-6 py-20 text-center">
               <PackageSearch className="size-10 text-[var(--st-muted)]" aria-hidden />
-              <p className="mt-4 text-[15px] font-medium">{t(locale, 'لا نتائج مطابقة', 'No matching products')}</p>
+              <p className="mt-4 text-[15px] font-medium">{t('storefront.messages.noMatchingProducts')}</p>
               <p className="mt-1 max-w-sm text-[12.5px] leading-6 text-[var(--st-muted)]">
-                {t(locale, 'جرّب بحثاً آخر أو تصفح كل الأقسام.', 'Try another search or browse all categories.')}
+                {t('storefront.messages.tryAnotherSearch')}
               </p>
               <Link
                 href={path}
                 className={`mt-5 inline-flex min-h-11 items-center bg-[var(--st-primary)] px-5 text-[12.5px] font-medium text-[var(--st-primary-fg)]`}
               >
-                {t(locale, 'عرض كل المنتجات', 'View all products')}
+                {t('storefront.messages.viewAllProducts')}
               </Link>
             </div>
           ) : (
@@ -221,7 +221,7 @@ export function Listing({ store, locale, base, categories, products, meta, facet
           {meta.totalPages > 1 ? (
             <div className="mt-8 flex items-center justify-center gap-1.5 text-[12px]">
               {meta.hasPrev ? (
-                <Link href={href({ page: meta.page - 1 })} className="grid h-10 min-w-10 place-items-center rounded-[4px] border border-[var(--st-border)] px-2 hover:border-[var(--st-primary)]" aria-label={t(locale, 'السابق', 'Previous')}>
+                <Link href={href({ page: meta.page - 1 })} className="grid h-10 min-w-10 place-items-center rounded-[4px] border border-[var(--st-border)] px-2 hover:border-[var(--st-primary)]" aria-label={t('storefront.nav.previous')}>
                   <ChevronRight className="size-4 rtl:hidden" aria-hidden />
                   <ChevronLeft className="hidden size-4 rtl:block" aria-hidden />
                 </Link>
@@ -245,7 +245,7 @@ export function Listing({ store, locale, base, categories, products, meta, facet
                 );
               })}
               {meta.hasNext ? (
-                <Link href={href({ page: meta.page + 1 })} className="grid h-10 min-w-10 place-items-center rounded-[4px] border border-[var(--st-border)] px-2 hover:border-[var(--st-primary)]" aria-label={t(locale, 'التالي', 'Next')}>
+                <Link href={href({ page: meta.page + 1 })} className="grid h-10 min-w-10 place-items-center rounded-[4px] border border-[var(--st-border)] px-2 hover:border-[var(--st-primary)]" aria-label={t('storefront.nav.next')}>
                   <ChevronLeft className="size-4 rtl:hidden" aria-hidden />
                   <ChevronRight className="hidden size-4 rtl:block" aria-hidden />
                 </Link>
@@ -260,19 +260,19 @@ export function Listing({ store, locale, base, categories, products, meta, facet
           <ThemeButton
             bare
             type="button"
-            aria-label={t(locale, 'إغلاق', 'Close')}
+            aria-label={t('storefront.general.close')}
             onClick={() => setFilters(false)}
             className="absolute inset-0 bg-black/35"
           />
           <div className="st-pop relative max-h-[82vh] w-full overflow-y-auto rounded-t-[14px] border border-[var(--st-border)] bg-[var(--st-card)] p-5">
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-[15px] font-medium">{t(locale, 'تصفية النتائج', 'Filter results')}</h2>
+              <h2 className="text-[15px] font-medium">{t('storefront.filters.filterResults')}</h2>
               <ThemeButton
                 bare
                 type="button"
                 onClick={() => setFilters(false)}
                 className="grid size-11 place-items-center rounded-full border border-[var(--st-border)]"
-                aria-label={t(locale, 'إغلاق', 'Close')}
+                aria-label={t('storefront.general.close')}
               >
                 <X className="size-4" aria-hidden />
               </ThemeButton>

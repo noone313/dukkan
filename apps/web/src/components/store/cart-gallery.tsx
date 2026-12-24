@@ -3,13 +3,14 @@
 import Link from 'next/link';
 import { Loader2, Minus, Plus, Trash2 } from 'lucide-react';
 import type { Locale } from '@dukkan/i18n';
-import { TrackOrderLink } from '@dukkan/ui/themes';
+import { TrackOrderLink, useTheme } from '@dukkan/ui/themes';
 import { fmtMoney } from '@/lib/format';
 import { cartLabels, useCart } from './cart-shared';
 
 export function CartGallery({ slug, base, locale, currency }: { slug: string; base: string; locale: Locale; currency: string }) {
   const { cart, busyId, error, load, mutate } = useCart(slug, locale);
-  const l = cartLabels(locale);
+  const { t: st } = useTheme();
+  const l = cartLabels(st);
 
   if (!cart) {
     return (

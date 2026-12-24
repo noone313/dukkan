@@ -1,8 +1,31 @@
 import { test, expect } from '@playwright/test';
+import { THEME_IDS } from '../packages/shared/src/themes/registry';
 import { authenticate, auraStoreId, OWNER_EMAIL, OWNER_PASSWORD } from './appearance';
+
+// One primary catalog key per theme id (shared storefront keys for themes that only use them).
+const THEME_TEXT_KEY: Record<(typeof THEME_IDS)[number], string> = {
+  meridian: 'storefront.footer.shop',
+  gallery: 'theme.gallery.hero.kicker',
+  market: 'theme.market.header.deliveryNote',
+  journal: 'theme.journal.hero.kicker',
+  boutique: 'theme.boutique.hero.kicker',
+  street: 'theme.street.footer.blurb',
+  minimal: 'theme.minimal.footer.blurb',
+  food: 'theme.food.footer.blurb',
+  souq: 'theme.souq.hero.picks',
+  oasis: 'theme.oasis.hero.kicker',
+  // `storefront.footer.links` يُrender كـ aria-label في تخطيط bazaar (ليس نصاً مرئياً)، لذا يستعير مفتاحاً مرئياً من التذييل.
+  bazaar: 'storefront.footer.shop',
+  mono: 'theme.mono.footer.blurb',
+  bloom: 'storefront.footer.blurb',
+  mall: 'theme.mall.footer.blurb',
+};
 
 const STORE = 'aura';
 const BASE = '/ar';
+
+// قيمة فريدة لكل اختبار/حالة حتى لا تصطدم الـ overrides (مفتاح+قيمة) بين الاختبارات المتوازية أو بين جولتَيْ التشغيل المتتاليتين.
+const uniq = () => 'test-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
 
 // Each test uses its own override keys so parallel workers never delete each other's overrides.
 
@@ -14,7 +37,7 @@ test.describe('store texts (merchant)', () => {
   test('edit a text in Arabic tab, save, and see it on the storefront', async ({ page, context }) => {
     const storeId = await auraStoreId(context.request);
     const key = 'theme.journal.footer.chapters';
-    const value = 'أبواب الدار';
+    const value = uniq();
     // console errors
     const consoleErrs: string[] = [];
     page.on('console', (m) => { if (m.type() === 'error') consoleErrs.push(m.text()); });
@@ -132,18 +155,12 @@ test.describe('store texts (merchant)', () => {
   test('theme overrides apply in preview for converted themes with no pageerror', async ({ page, context }) => {
     const storeId = await auraStoreId(context.request);
     const sharedKey = 'storefront.header.trackOrder';
-    const sharedValue = 'تتبع الطلب التجريبي';
-    const cases = [
-      { theme: 'journal', key: 'theme.journal.hero.kicker', value: 'كيكر journal التجريبي' },
-      { theme: 'souq', key: 'theme.souq.hero.picks', value: 'منتقي souq التجريبي' },
-      { theme: 'gallery', key: 'theme.gallery.hero.kicker', value: 'كيكر gallery التجريبي' },
-      { theme: 'market', key: 'theme.market.header.deliveryNote', value: 'توصيل market التجريبي' },
-      { theme: 'minimal', key: 'theme.minimal.footer.blurb', value: 'وصف minimal التجريبي' },
-      { theme: 'street', key: 'theme.street.footer.blurb', value: 'وصف street التجريبي' },
-      { theme: 'food', key: 'theme.food.footer.blurb', value: 'وصف food التجريبي' },
-      { theme: 'mono', key: 'theme.mono.footer.blurb', value: 'وصف mono التجريبي' },
-      { theme: 'mall', key: 'theme.mall.footer.blurb', value: 'وصف mall التجريبي' },
-    ];
+    const sharedValue = uniq();
+    const cases = THEME_IDS.map((theme) => ({
+      theme,
+      key: THEME_TEXT_KEY[theme],
+      value: uniq(),
+    }));
     const pageErrors: string[] = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
     try {

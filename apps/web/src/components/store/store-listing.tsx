@@ -4,6 +4,7 @@ import { serverFetch } from '@/lib/api';
 import type { Paged, ShopConfig } from '@/lib/types';
 import { StoreToolbar } from './store-toolbar';
 import { ListingSwitch, ProductCardGrid } from './theme-blocks';
+import { createStorefrontTranslator } from '@/lib/i18n';
 
 interface Summary {
   id: string;
@@ -41,6 +42,7 @@ export async function StoreListing({ config, locale, base, path, title, subtitle
   const items = data?.items ?? [];
   const meta = data?.meta ?? { page: 1, limit: 24, total: 0, totalPages: 1, hasNext: false, hasPrev: false };
   const facets = data?.facets?.categories;
+  const st = createStorefrontTranslator(locale);
 
   const pageHref = (page: number) => {
     const p = new URLSearchParams();
@@ -52,22 +54,22 @@ export async function StoreListing({ config, locale, base, path, title, subtitle
   };
 
   const props = { store: config.store, locale, base, categories: config.categories };
-  const labels = {    empty: locale === 'ar' ? 'لا توجد منتجات مطابقة' : 'No products match your search',
-    emptyHint: locale === 'ar' ? 'جرّب كلمة بحث أخرى أو تصفّح جميع المنتجات.' : 'Try another search term or browse all products.',
-    results: locale === 'ar' ? `${meta.total} منتج` : `${meta.total} products`,
-    prev: locale === 'ar' ? 'السابق' : 'Previous',
-    next: locale === 'ar' ? 'التالي' : 'Next',
-    page: locale === 'ar' ? 'صفحة' : 'Page',
-    of: locale === 'ar' ? 'من' : 'of',
-    all: locale === 'ar' ? 'كل المنتجات' : 'All products',
-    sort: locale === 'ar' ? 'ترتيب' : 'Sort',
-    search: locale === 'ar' ? 'بحث…' : 'Search…',
+  const labels = {    empty: st('storefront.messages.noResultsAlt'),
+    emptyHint: st('storefront.messages.tryAnotherSearchAlt'),
+    results: st('storefront.messages.countProducts', { count: meta.total }),
+    prev: st('storefront.nav.previous'),
+    next: st('storefront.nav.next'),
+    page: st('storefront.nav.page'),
+    of: st('storefront.nav.of'),
+    all: st('storefront.header.allProducts'),
+    sort: st('storefront.sort.label'),
+    search: st('storefront.search.shortPlaceholder'),
   };
 
   const sortOptions = [
-    { value: 'newest', label: locale === 'ar' ? 'الأحدث' : 'Newest' },
-    { value: 'price_asc', label: locale === 'ar' ? 'السعر: الأقل أولاً' : 'Price: low to high' },
-    { value: 'price_desc', label: locale === 'ar' ? 'السعر: الأعلى أولاً' : 'Price: high to low' },
+    { value: 'newest', label: st('storefront.sort.newest') },
+    { value: 'price_asc', label: st('storefront.sort.priceAscShort') },
+    { value: 'price_desc', label: st('storefront.sort.priceDescShort') },
   ];
 
   return (

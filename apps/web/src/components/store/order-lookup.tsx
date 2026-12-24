@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Locale } from '@dukkan/i18n';
+import { useTheme } from '@dukkan/ui/themes';
 
 export function OrderLookup({
   base,
@@ -16,6 +17,7 @@ export function OrderLookup({
   const router = useRouter();
   const [number, setNumber] = useState(initialNumber ?? '');
   const [email, setEmail] = useState('');
+  const { t: st } = useTheme();
 
   const inputClass = 'h-10 w-full rounded-[var(--st-radius)] border px-3 text-sm outline-none';
 
@@ -31,7 +33,7 @@ export function OrderLookup({
     >
       <label className="block space-y-1.5">
         <span className="text-xs" style={{ color: 'var(--st-muted)' }}>
-          {locale === 'ar' ? 'رقم الطلب' : 'Order number'}
+          {st('storefront.checkout.orderNumber')}
         </span>
         <input
           value={number}
@@ -44,7 +46,7 @@ export function OrderLookup({
       </label>
       <label className="block space-y-1.5">
         <span className="text-xs" style={{ color: 'var(--st-muted)' }}>
-          {locale === 'ar' ? 'البريد الإلكتروني' : 'Email'}
+          {st('storefront.checkout.email')}
         </span>
         <input
           type="email"
@@ -61,7 +63,7 @@ export function OrderLookup({
         className="h-10 w-full rounded-[var(--st-radius)] text-sm font-medium"
         style={{ backgroundColor: 'var(--st-primary)', color: 'var(--st-primary-fg)' }}
       >
-        {locale === 'ar' ? 'تتبّع الطلب' : 'Track order'}
+        {st('storefront.tracking.cta')}
       </button>
     </form>
   );

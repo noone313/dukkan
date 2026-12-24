@@ -27,6 +27,7 @@ No edit needed in: `packages/config/src/constants.ts`, `apps/api/.../settings.co
 
 ## Rules
 
+- **Storefront texts**: every visible string must come from the catalog (`packages/shared/src/storefront-texts.ts`) via `useTheme().t('key')`. Reuse an exact-match `storefront.*` key first; otherwise add `theme.<id>.*` keys with a short Arabic description, default ar/en equal to the current copy, and `maxLength`. Shared pieces (`shared.tsx`, `CartDrawer`, `apps/web/src/components/store/*`) use `storefront.*` keys. No hardcoded UI strings — the guard `audit.test.ts` checks every `THEME_IDS` folder automatically.
 - Use CSS logical properties (`start-*`, `end-*`, `ms-*`, `me-*`, `text-start`) and `var(--st-*)` tokens only.
 - Use primitives `bare` (`ThemeButton`, `ThemeInput`, `ThemeBadge`); no raw buttons/inputs where a primitive exists.
 - Parse theme options in the theme with `<id>AppearanceSchema.safeParse(store.themeOptions?.<id> ?? {})`.

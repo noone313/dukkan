@@ -7,6 +7,7 @@ import { Loader2, Plus, Trash2 } from 'lucide-react';
 import type { Locale } from '@dukkan/i18n';
 import { createTranslator } from '@/lib/i18n';
 import { fmtDate, fmtMoney } from '@/lib/format';
+import { useTheme } from '@dukkan/ui/themes';
 
 interface Customer {
   id: string;
@@ -202,6 +203,7 @@ function AccountDashboard({
   t: ReturnType<typeof createTranslator>;
   onLogout: () => void;
 }) {
+  const { t: st } = useTheme();
   const [tab, setTab] = useState<'orders' | 'addresses' | 'profile'>('orders');
   const [orders, setOrders] = useState<OrderRow[] | null>(null);
   const [addresses, setAddresses] = useState<AddressRow[] | null>(null);
@@ -294,7 +296,7 @@ function AccountDashboard({
                     #{order.number}
                   </p>
                   <p className="text-xs" style={{ color: 'var(--st-muted)' }}>
-                    {fmtDate(order.createdAt, locale, true)} · {order.itemCount} {locale === 'ar' ? 'منتج' : 'items'}
+                    {fmtDate(order.createdAt, locale, true)} · {order.itemCount} {st('storefront.account.item')}
                   </p>
                 </div>
                 <div className="text-end">
@@ -340,6 +342,7 @@ function AddressesPanel({
   reload: () => Promise<void>;
   setAddresses: (rows: AddressRow[]) => void;
 }) {
+  const { t: st } = useTheme();
   const [open, setOpen] = useState(false);
   const [label, setLabel] = useState('');
   const [city, setCity] = useState('');
@@ -375,7 +378,7 @@ function AddressesPanel({
   }
 
   async function remove(id: string) {
-    if (!window.confirm(locale === 'ar' ? 'حذف هذا العنوان؟' : 'Delete this address?')) return;
+    if (!window.confirm(st('storefront.account.deleteAddressConfirm'))) return;
     const res = await fetch(`/api/storefront/${slug}/account/addresses/${id}`, { method: 'DELETE' });
     if (res.ok && addresses) setAddresses(addresses.filter((a) => a.id !== id));
   }
@@ -399,7 +402,7 @@ function AddressesPanel({
           style={{ borderColor: 'var(--st-border)', backgroundColor: 'var(--st-card)' }}
         >
           <input
-            placeholder={locale === 'ar' ? 'التسمية (المنزل…)' : 'Label (Home…)'}
+            placeholder={st('storefront.account.labelPlaceholder')}
             value={label}
             onChange={(e) => setLabel(e.target.value)}
             className={input}
@@ -448,7 +451,7 @@ function AddressesPanel({
               style={{ backgroundColor: 'var(--st-primary)', color: 'var(--st-primary-fg)' }}
             >
               {busy ? <Loader2 className="size-3.5 animate-spin" /> : null}
-              {locale === 'ar' ? 'حفظ' : 'Save'}
+              {st('storefront.general.save')}
             </button>
             <button
               type="button"
@@ -456,7 +459,7 @@ function AddressesPanel({
               className="h-9 rounded-[var(--st-radius)] border px-4 text-sm"
               style={{ borderColor: 'var(--st-border)' }}
             >
-              {locale === 'ar' ? 'إلغاء' : 'Cancel'}
+              {st('storefront.general.cancel')}
             </button>
           </div>
         </form>
@@ -522,6 +525,7 @@ function ProfilePanel({
   customer: Customer;
   onSaved: () => void;
 }) {
+  const { t: st } = useTheme();
   const [name, setName] = useState(customer.name);
   const [phone, setPhone] = useState(customer.phone ?? '');
   const [password, setPassword] = useState('');
@@ -542,7 +546,7 @@ function ProfilePanel({
       });
       if (!res.ok) throw new Error('failed');
       setPassword('');
-      setMessage(locale === 'ar' ? 'تم الحفظ' : 'Saved');
+      setMessage(st('storefront.account.saved'));
       onSaved();
     } catch {
       setError(t('errors.generic'));

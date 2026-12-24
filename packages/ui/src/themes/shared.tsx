@@ -777,7 +777,7 @@ export function QuickViewButton({
                 href={bestProductHref(base, product)}
                 className="inline-flex items-center gap-1 text-xs tracking-wide uppercase text-[var(--st-muted)] hover:text-[var(--st-primary)]"
               >
-                {locale === 'ar' ? 'التفاصيل الكاملة' : 'Full details'} <ArrowUpRight className="size-3.5" />
+                {t('storefront.product.fullDetails')} <ArrowUpRight className="size-3.5" />
               </Link>
             </div>
           </div>

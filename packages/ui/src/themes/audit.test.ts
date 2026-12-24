@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync, readdirSync, type Dirent } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync, readdirSync, type Dirent } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { THEME_IDS } from '@dukkan/shared';
+
+// Resolve from this file so the guard works from any package cwd.
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
 
 const ARABIC_RE = /[\u0600-\u06FF]/;
 
@@ -37,25 +42,10 @@ const EXCLUDE_PREFIXES = [
 
 const EXCLUDE_SUFFIXES = ['px', 'rem', 'em', '%', 'ms', 's', 'vw', 'vh'];
 
-// Themes still using t(locale, 'ar', 'en') ternary — exempt until converted.
-const EXCEPTION_DIRS = [
-  'packages/ui/src/themes/boutique',
-  'packages/ui/src/themes/oasis',
-];
-// Already converted to catalog keys — must stay clean.
-const REQUIRED_CLEAN_FILES = [
-  'packages/ui/src/themes/shared.tsx',
-];
-
-function isExceptionFile(filePath: string): boolean {
-  const normalized = filePath.replace(/\\/g, '/');
-  return EXCEPTION_DIRS.some((d) => normalized.includes(d.replace(/\\/g, '/')));
-}
-
-function isRequiredClean(filePath: string): boolean {
-  const normalized = filePath.replace(/\\/g, '/');
-  return REQUIRED_CLEAN_FILES.some((f) => normalized.endsWith(f.replace(/\\/g, '/')));
-}
+// No theme is exempt: every THEME_IDS folder and the shared store components must be clean.
+const EXCEPTION_DIRS: string[] = [];
+// Theme picker metadata (meta.ts) is dashboard chrome, not storefront copy.
+const EXCLUDED_FILES = ['meta.ts', 'audit.test.ts'];
 
 function isExcluded(str: string): boolean {
   if (EXCLUDE_EXACT.has(str)) return true;
@@ -71,26 +61,26 @@ function isExcluded(str: string): boolean {
   return false;
 }
 
-function looksLikeUIText(str: string): boolean {
-  const trimmed = str.trim();
-  if (trimmed.length < 2) return false;
-  if (isExcluded(trimmed)) return false;
-  if (ARABIC_RE.test(trimmed)) return true;
-  if (/^[A-Za-z][A-Za-z\s\-'.,!?/:]{2,}$/.test(trimmed)) return true;
+// Strings that are clearly identifiers, keys, class tokens or asset paths — never UI copy.
+function isCodeLike(str: string): boolean {
+  const t = str.trim();
+  if (!t.includes(' ') && !ARABIC_RE.test(t)) return true;
+  if (/^[a-z][a-zA-Z0-9]*(\.[a-zA-Z0-9]+)+$/.test(t)) return true;
+  if (/^[a-z0-9-]+(\s+[a-z0-9:_[\]()/.,%-]+)+$/.test(t) && !ARABIC_RE.test(t)) return true;
+  if (/^(https?:|\/|\.\/|@)/.test(t)) return true;
+  if (/^[a-z_]+(\.[a-z0-9_]+)+$/.test(t)) return true;
   return false;
 }
 
-function extractStringLiterals(line: string): { value: string; start: number }[] {
-  const results: { value: string; start: number }[] = [];
-  const re = /(['"])((?:\\.|(?!\1).)*?)\1/g;
-  let match: RegExpExecArray | null;
-  while ((match = re.exec(line)) !== null) {
-    results.push({ value: match[2] ?? '', start: match.index });
-  }
-  return results;
+function looksLikeUIText(str: string): boolean {
+  const trimmed = str.trim();
+  if (trimmed.length < 2) return false;
+  if (ARABIC_RE.test(trimmed)) return true;
+  if (/^[A-Z][A-Za-z\s\-'.,!?/:]{2,}$/.test(trimmed)) return true;
+  return false;
 }
 
-function listTsxFiles(dir: string): string[] {
+function listFiles(dir: string): string[] {
   let entries: Dirent[];
   try {
     entries = readdirSync(dir, { withFileTypes: true });
@@ -101,13 +91,16 @@ function listTsxFiles(dir: string): string[] {
   for (const entry of entries) {
     const fullPath = join(dir, entry.name);
     if (entry.isDirectory()) {
-      files.push(...listTsxFiles(fullPath));
+      files.push(...listFiles(fullPath));
     } else if (entry.isFile() && (fullPath.endsWith('.tsx') || fullPath.endsWith('.ts'))) {
+      if (EXCLUDED_FILES.some((name) => entry.name === name || entry.name.endsWith(`.${name}`))) continue;
       files.push(fullPath);
     }
   }
   return files;
 }
+
+const ROOTS = ['packages/ui/src/themes', 'apps/web/src/components/store'];
 
 interface Finding {
   file: string;
@@ -117,16 +110,12 @@ interface Finding {
   context: string;
 }
 
-function scanFiles(): Finding[] {
-  const roots = [
-    'packages/ui/src/themes',
-    'apps/web/src/components/store',
-  ];
-
+function scanFiles(): { findings: Finding[]; oldPattern: string[] } {
   const findings: Finding[] = [];
+  const oldPattern: string[] = [];
 
-  for (const root of roots) {
-    const files = listTsxFiles(root).sort();
+  for (const root of ROOTS) {
+    const files = listFiles(join(REPO_ROOT, root)).sort();
     for (const file of files) {
       let content: string;
       try {
@@ -134,43 +123,57 @@ function scanFiles(): Finding[] {
       } catch {
         continue;
       }
-
-      const exception = isExceptionFile(file);
-      const requiredClean = isRequiredClean(file);
-
-      // Exception files are allowed to have hardcoded strings until converted.
-      if (exception) continue;
-
       const lines = content.split('\n');
       for (let i = 0; i < lines.length; i++) {
         const line = lines[i] ?? '';
+        if (/^\s*(import|\/\/|\*|\/\*)/.test(line)) continue;
 
-        if (/^\s*import\s/.test(line)) continue;
-
-        const literals = extractStringLiterals(line);
-        for (const lit of literals) {
-          if (isExcluded(lit.value)) continue;
-          if (!looksLikeUIText(lit.value)) continue;
+        const re = /(['"`])((?:\\.|(?!\1).)*?)\1/g;
+        let match: RegExpExecArray | null;
+        while ((match = re.exec(line)) !== null) {
+          const value = match[2] ?? '';
+          const before = line.slice(0, match.index);
+          // Catalog keys passed to t(...) or object keys are never UI copy.
+          if (/\bt\(\s*$/.test(before)) continue;
+          if (/key\s*[:=]\s*$/.test(before)) continue;
+          // Class/attribute string contexts on this line.
+          if (/\b(className|class|clsx|cx|cn)\s*[=(]/.test(before) && !/>/.test(before)) continue;
+          if (/=\s*$/.test(before) && /\b(className|class|data-testid|data-theme|aria-hidden|role|id|for|htmlFor)\s*=\s*$/.test(before)) continue;
+          if (isExcluded(value)) continue;
+          if (isCodeLike(value)) continue;
+          if (!looksLikeUIText(value)) continue;
+          if (/^[A-Za-z0-9_-]+$/.test(value)) continue;
 
           findings.push({
-            file,
+            file: file.slice(REPO_ROOT.length + 1),
             line: i + 1,
-            column: lit.start + 1,
-            value: lit.value,
+            column: (match.index ?? 0) + 1,
+            value,
             context: line.trim().slice(0, 120),
           });
+        }
+
+        // Old inline translation patterns.
+        if (/\bt\(\s*locale\s*,/.test(line) || /^const t\s*=\s*\([^)]*locale/.test(line)) {
+          oldPattern.push(`${file.slice(REPO_ROOT.length + 1)}:${i + 1}`);
         }
       }
     }
   }
 
-  return findings;
+  return { findings, oldPattern };
 }
 
 describe('storefront hardcoded strings guard', () => {
-  it('لا توجد نصوص صلبة في الملفات المحوّلة إلى كتالوج (shared, meridian, store components)', () => {
-    const findings = scanFiles();
+  it('لا توجد نصوص صلبة في الملفات المحوّلة إلى كتالوج (كل THEME_IDS والمكوّنات المشتركة)', () => {
+    expect(EXCEPTION_DIRS).toEqual([]);
+    for (const id of THEME_IDS) {
+      const dir = join(REPO_ROOT, 'packages/ui/src/themes', id);
+      expect(existsSync(dir), `missing theme folder for ${id}`).toBe(true);
+      expect(listFiles(dir).length, `no files to scan for ${id}`).toBeGreaterThan(0);
+    }
 
+    const { findings } = scanFiles();
     const seen = new Set<string>();
     const unique = findings.filter((f) => {
       const id = `${f.file}:${f.line}:${f.value}`;
@@ -189,36 +192,13 @@ describe('storefront hardcoded strings guard', () => {
     expect(unique).toHaveLength(0);
   });
 
-  it('لا تبقى أزرار t(locale, ...) في ملفات غير معفاة', () => {
-    const roots = [
-      'packages/ui/src/themes',
-      'apps/web/src/components/store',
-    ];
-
-    const violations: string[] = [];
-
-    for (const root of roots) {
-      const files = listTsxFiles(root).sort();
-      for (const file of files) {
-        if (isExceptionFile(file)) continue;
-        let content: string;
-        try {
-          content = readFileSync(file, 'utf-8');
-        } catch {
-          continue;
-        }
-        if (/const t\s*=\s*\([^)]*locale[^)]*\)[\s\S]*?locale === 'ar'/m.test(content) || /\bt\s*\(\s*locale\s*,/.test(content)) {
-          violations.push(file);
-        }
-      }
-    }
-
-    if (violations.length > 0) {
+  it('لا تبقى أنماط الترجمة القديمة t(locale, ...) في أي ملف', () => {
+    const { oldPattern } = scanFiles();
+    if (oldPattern.length > 0) {
       throw new Error(
-        `\n🚨 يُوجد ${violations.length} ملف ما زال يستخدم النمط القديم t(locale, 'ar', 'en'):\n${violations.map((f) => `  ${f}`).join('\n')}\n`,
+        `\n🚨 يُوجد ${oldPattern.length} موضع يستخدم النمط القديم t(locale, 'ar', 'en'):\n${oldPattern.map((f) => `  ${f}`).join('\n')}\n`,
       );
     }
-
-    expect(violations).toHaveLength(0);
+    expect(oldPattern).toHaveLength(0);
   });
 });

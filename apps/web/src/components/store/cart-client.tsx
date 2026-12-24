@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Loader2, Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import type { Locale } from '@dukkan/i18n';
 import { fmtMoney } from '@/lib/format';
+import { useTheme } from '@dukkan/ui/themes';
 
 interface CartItem {
   id: string;
@@ -40,31 +41,32 @@ export function CartClient({
   const [cart, setCart] = useState<CartView | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState('');
+  const { t: st } = useTheme();
 
   const load = useCallback(async () => {
     const res = await fetch(`/api/storefront/${slug}/cart`, { cache: 'no-store' });
     if (res.ok) setCart((await res.json()) as CartView);
-    else setError(locale === 'ar' ? 'تعذّر تحميل السلة' : 'Could not load your cart');
-  }, [slug, locale]);
+    else setError(st('storefront.cart.errLoad'));
+  }, [slug, st]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
   const labels = {
-    title: locale === 'ar' ? 'سلة التسوق' : 'Your cart',
-    empty: locale === 'ar' ? 'سلتك فارغة' : 'Your cart is empty',
-    emptyHint: locale === 'ar' ? 'أضف بعض المنتجات لتبدأ التسوق.' : 'Add some products to start shopping.',
-    browse: locale === 'ar' ? 'تصفّح المنتجات' : 'Browse products',
-    qty: locale === 'ar' ? 'الكمية' : 'Qty',
-    remove: locale === 'ar' ? 'إزالة' : 'Remove',
-    summary: locale === 'ar' ? 'ملخص الطلب' : 'Order summary',
-    subtotal: locale === 'ar' ? 'المجموع الفرعي' : 'Subtotal',
-    shippingNote: locale === 'ar' ? 'تُحسب أجرة التوصيل عند إتمام الطلب' : 'Shipping is calculated at checkout',
-    checkout: locale === 'ar' ? 'إتمام الشراء' : 'Checkout',
-    continue: locale === 'ar' ? 'متابعة التسوق' : 'Continue shopping',
-    retry: locale === 'ar' ? 'إعادة المحاولة' : 'Try again',
-    items: (n: number) => (locale === 'ar' ? `${n} قطعة` : `${n} item${n === 1 ? '' : 's'}`),
+    title: st('storefront.cart.yourCart'),
+    empty: st('storefront.cart.empty'),
+    emptyHint: st('storefront.cart.startShopping'),
+    browse: st('storefront.cart.browse'),
+    qty: st('storefront.cart.qty'),
+    remove: st('storefront.cart.remove'),
+    summary: st('storefront.cart.orderSummary'),
+    subtotal: st('storefront.cart.subtotal'),
+    shippingNote: st('storefront.cart.shippingNote'),
+    checkout: st('storefront.cart.checkout'),
+    continue: st('storefront.cart.continueShopping'),
+    retry: st('storefront.cart.retry'),
+    items: (n: number) => st('storefront.cart.itemsCount', { count: n }),
   };
 
   async function mutate(id: string, action: 'qty' | 'remove', qty?: number) {
@@ -80,7 +82,7 @@ export function CartClient({
       setCart((await res.json()) as CartView);
       window.dispatchEvent(new Event('dukkan:cart'));
     } catch {
-      setError(locale === 'ar' ? 'تعذّر تحديث السلة' : 'Could not update your cart');
+      setError(st('storefront.cart.errUpdate'));
     } finally {
       setBusyId(null);
     }
@@ -91,7 +93,7 @@ export function CartClient({
       <div className="mx-auto grid max-w-6xl place-items-center px-4 py-24">
         <div className="flex items-center gap-2 text-sm" style={{ color: 'var(--st-muted)' }}>
           <Loader2 className="size-4 animate-spin" />
-          {locale === 'ar' ? 'جارٍ التحميل…' : 'Loading…'}
+          {st('storefront.general.loading')}
         </div>
       </div>
     );

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import type { Locale } from '@dukkan/i18n';
+import { useTheme } from '@dukkan/ui/themes';
 
 export interface CartItem {
   id: string;
@@ -24,6 +25,7 @@ export interface CartView {
 }
 
 export function useCart(slug: string, locale: Locale) {
+  const { t: st } = useTheme();
   const [cart, setCart] = useState<CartView | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -32,8 +34,8 @@ export function useCart(slug: string, locale: Locale) {
     setError('');
     const res = await fetch(`/api/storefront/${slug}/cart`, { cache: 'no-store' });
     if (res.ok) setCart((await res.json()) as CartView);
-    else setError(locale === 'ar' ? 'تعذّر تحميل السلة' : 'Could not load your cart');
-  }, [slug, locale]);
+    else setError(st('storefront.cart.errLoad'));
+  }, [slug, st]);
 
   useEffect(() => {
     void load();
@@ -53,36 +55,36 @@ export function useCart(slug: string, locale: Locale) {
         setCart((await res.json()) as CartView);
         window.dispatchEvent(new Event('dukkan:cart'));
       } catch {
-        setError(locale === 'ar' ? 'تعذّر تحديث السلة' : 'Could not update your cart');
+        setError(st('storefront.cart.errUpdate'));
       } finally {
         setBusyId(null);
       }
     },
-    [slug, locale],
+    [slug, st],
   );
 
   return { cart, busyId, error, load, mutate };
 }
 
-export function cartLabels(locale: Locale) {
+export function cartLabels(st: (key: string, vars?: Record<string, string | number>) => string) {
   return {
-    title: locale === 'ar' ? 'سلة التسوق' : 'Your cart',
-    empty: locale === 'ar' ? 'سلتك فارغة' : 'Your cart is empty',
-    emptyHint: locale === 'ar' ? 'أضف بعض المنتجات لتبدأ التسوق.' : 'Add some products to start shopping.',
-    browse: locale === 'ar' ? 'تصفّح المنتجات' : 'Browse products',
-    qty: locale === 'ar' ? 'الكمية' : 'Qty',
-    remove: locale === 'ar' ? 'إزالة' : 'Remove',
-    summary: locale === 'ar' ? 'ملخص الطلب' : 'Order summary',
-    subtotal: locale === 'ar' ? 'المجموع الفرعي' : 'Subtotal',
-    shippingNote: locale === 'ar' ? 'تُحسب أجرة التوصيل عند إتمام الطلب' : 'Shipping is calculated at checkout',
-    checkout: locale === 'ar' ? 'إتمام الشراء' : 'Checkout',
-    continue: locale === 'ar' ? 'متابعة التسوق' : 'Continue shopping',
-    retry: locale === 'ar' ? 'إعادة المحاولة' : 'Try again',
-    items: (n: number) => (locale === 'ar' ? `${n} قطعة` : `${n} item${n === 1 ? '' : 's'}`),
-    unit: locale === 'ar' ? 'السعر' : 'Price',
-    line: locale === 'ar' ? 'الإجمالي' : 'Line total',
-    product: locale === 'ar' ? 'المنتج' : 'Product',
-    back: locale === 'ar' ? 'متابعة التسوق' : 'Keep shopping',
-    loading: locale === 'ar' ? 'جارٍ التحميل…' : 'Loading…',
+    title: st('storefront.cart.yourCart'),
+    empty: st('storefront.cart.empty'),
+    emptyHint: st('storefront.cart.startShopping'),
+    browse: st('storefront.cart.browse'),
+    qty: st('storefront.cart.qty'),
+    remove: st('storefront.cart.remove'),
+    summary: st('storefront.cart.orderSummary'),
+    subtotal: st('storefront.cart.subtotal'),
+    shippingNote: st('storefront.cart.shippingNote'),
+    checkout: st('storefront.cart.checkout'),
+    continue: st('storefront.cart.continueShopping'),
+    retry: st('storefront.cart.retry'),
+    items: (n: number) => st('storefront.cart.itemsCount', { count: n }),
+    unit: st('storefront.cart.price'),
+    line: st('storefront.cart.lineTotal'),
+    product: st('storefront.cart.product'),
+    back: st('storefront.cart.keepShopping'),
+    loading: st('storefront.general.loading'),
   };
 }

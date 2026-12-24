@@ -13,12 +13,12 @@ import {
   pName,
   trackRecentlyViewed,
 } from '../shared';
+import { useTheme } from '../shared/theme-context';
 import { ThemeButton } from '../../primitives';
 import { ProductCard, boutiqueOptions } from './home';
 
-const t = (locale: 'ar' | 'en', ar: string, en: string) => (locale === 'ar' ? ar : en);
-
 export function ProductPage({ store, locale, base, categories, product, variants, related, categoryName, categorySlug }: ThemeProductPageProps) {
+  const { t } = useTheme();
   const [zoom, setZoom] = useState<number | null>(null);
   const [details, setDetails] = useState(true);
   const opts = boutiqueOptions(store);
@@ -38,7 +38,7 @@ export function ProductPage({ store, locale, base, categories, product, variants
   return (
     <div className="mx-auto max-w-7xl px-6 pb-24 pt-10 md:px-10" data-testid="boutique-product">
       <nav className="flex flex-wrap items-center justify-center gap-2 py-4 text-[10px] tracking-[0.22em] uppercase text-[var(--st-muted)]">
-        <Link href={base} className="hover:text-[var(--st-fg)]">{t(locale, 'الرئيسية', 'Home')}</Link>
+        <Link href={base} className="hover:text-[var(--st-fg)]">{t('storefront.nav.home')}</Link>
         <span className="opacity-40">/</span>
         {categoryName && categorySlug ? (
           <>
@@ -58,7 +58,7 @@ export function ProductPage({ store, locale, base, categories, product, variants
               type="button"
               onClick={() => src && setZoom(i)}
               className="group relative block w-full overflow-hidden bg-[var(--st-band)]"
-              aria-label={t(locale, 'تكبير الصورة', 'Zoom image')}
+              aria-label={t('theme.boutique.product.zoom')}
             >
               <ThemedImage
                 src={src}
@@ -77,12 +77,12 @@ export function ProductPage({ store, locale, base, categories, product, variants
 
         <div className="md:sticky md:top-10 md:self-start">
           <p className="text-[10px] tracking-[0.36em] uppercase text-[var(--st-muted)]">
-            {product.sku ? `N° ${product.sku}` : t(locale, 'قطعة مختارة', 'Selected piece')}
+            {product.sku ? `N° ${product.sku}` : t('theme.boutique.product.selectedPiece')}
           </p>
           <h1 className="mt-4 font-[family-name:var(--st-font-display)] text-4xl leading-[1.08] tracking-tight md:text-5xl">{name}</h1>
           {discountPct(product) ? (
             <p className="mt-3 text-[11px] tracking-[0.24em] uppercase text-[var(--st-accent)]">
-              {t(locale, 'إصدار محدود', 'Limited release')} · −{discountPct(product)}%
+              {t('theme.boutique.product.limitedRelease')} · −{discountPct(product)}%
             </p>
           ) : null}
           <div className="my-8 h-px bg-[var(--st-border)]" />
@@ -90,16 +90,16 @@ export function ProductPage({ store, locale, base, categories, product, variants
           <DeliveryInfo locale={locale} className="mt-9" />
           <div className="my-10 h-px bg-[var(--st-border)]" />
           <ThemeButton bare type="button" onClick={() => setDetails((v) => !v)} className="flex w-full items-center justify-between py-2 text-[10.5px] tracking-[0.3em] uppercase" aria-expanded={details}>
-            {t(locale, 'التفاصيل', 'The details')}
+            {t('theme.boutique.product.detailsTitle')}
             <span className="text-lg leading-none">{details ? '−' : '+'}</span>
           </ThemeButton>
           {details ? (
             <p className="whitespace-pre-line pb-4 text-[14.5px] leading-8 text-[var(--st-muted)]">
-              {description ?? t(locale, 'قطعة مصنوعة بعناية من مواد مختارة، تُغلَّف بيدين وتُرسل إليك في علبة هدايا.', 'Made with care from considered materials, wrapped by hand and sent in a gift box.')}
+              {description ?? t('theme.boutique.product.fallback')}
             </p>
           ) : null}
           <div className="mt-6 space-y-2 border-t border-[var(--st-border)] pt-4 text-[10.5px] tracking-[0.22em] uppercase text-[var(--st-muted)]">
-            <p>{t(locale, 'تغليف هدايا مجاني', 'Complimentary gift wrapping')} · {t(locale, 'إرجاع خلال 14 يومًا', '14-day returns')}</p>
+            <p>{t('theme.boutique.product.giftWrap')} · {t('theme.boutique.product.returns14')}</p>
             {store.contactEmail ? <p dir="ltr" className="text-start">{store.contactEmail}</p> : null}
           </div>
         </div>
@@ -109,10 +109,10 @@ export function ProductPage({ store, locale, base, categories, product, variants
         <section className="mt-28">
           <div className="mb-12 text-center">
             <p className="mb-4 text-[10px] tracking-[0.4em] uppercase text-[var(--st-muted)]">
-              {t(locale, 'أكمل الإطلالة', 'Complete the look')}
+              {t('theme.boutique.product.completeLook')}
             </p>
             <h2 className="font-[family-name:var(--st-font-display)] text-3xl tracking-tight md:text-4xl">
-              {t(locale, 'قد يعجبك أيضًا', 'You may also like')}
+              {t('theme.boutique.product.relatedTitle')}
             </h2>
           </div>
           <div className="grid grid-cols-2 gap-x-5 gap-y-14 md:grid-cols-3 md:gap-x-8">
@@ -125,7 +125,7 @@ export function ProductPage({ store, locale, base, categories, product, variants
 
       {zoom !== null && images[zoom] ? (
         <div className="fixed inset-0 z-[60] grid place-items-center bg-[#14120f]/93 p-6 backdrop-blur-sm" onClick={() => setZoom(null)}>
-          <ThemeButton bare type="button" onClick={() => setZoom(null)} className="absolute end-6 top-6 grid size-11 place-items-center rounded-full border border-white/30 text-white" aria-label={t(locale, 'إغلاق', 'Close')}>
+          <ThemeButton bare type="button" onClick={() => setZoom(null)} className="absolute end-6 top-6 grid size-11 place-items-center rounded-full border border-white/30 text-white" aria-label={t('storefront.general.close')}>
             <X className="size-5" strokeWidth={1.4} />
           </ThemeButton>
           {/* eslint-disable-next-line @next/next/no-img-element */}

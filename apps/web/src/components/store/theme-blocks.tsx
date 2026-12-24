@@ -1,6 +1,7 @@
 'use client';
 
 import { getTheme } from '@dukkan/ui/themes';
+import { useTheme } from '@dukkan/ui/themes';
 import type {
   ListingMeta,
   Locale,
@@ -51,6 +52,7 @@ export function StoreHome({
   viewAllHref: string;
 }) {
   const theme = getTheme(themeId);
+  const { t: st } = useTheme();
   if (theme.Home) {
     return (
       <theme.Home
@@ -83,8 +85,8 @@ export function StoreHome({
               {...props}
               products={products}
               title={key === 'featured'
-                ? locale === 'ar' ? 'منتجات مميزة' : 'Featured products'
-                : locale === 'ar' ? 'وصل حديثاً' : 'New arrivals'}
+                ? st('storefront.home.featured')
+                : st('storefront.home.newArrivals')}
               viewAllHref={viewAllHref}
             />
           );

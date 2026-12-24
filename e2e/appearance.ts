@@ -179,8 +179,10 @@ async function snapshotAppearance(request: APIRequestContext, storeId: string) {
 }
 
 export async function acquireAppearanceLock(): Promise<() => Promise<void>> {
-  // Eight theme specs now serialize on this lock; allow enough queue time for the last one.
-  const deadline = Date.now() + 110_000;
+  // Theme specs serialize on this lock; scale the queue deadline with the number of themes
+  // instead of a fixed number so a full THEME_IDS run never times out waiting for the lock.
+  const themeCount = Object.keys(THEME_OPTION_SCHEMAS).length;
+  const deadline = Date.now() + 8_000 + themeCount * 20_000;
   for (;;) {
     try {
       const fd = fs.openSync(LOCK_PATH, 'wx');
@@ -222,9 +224,9 @@ export function appearanceIsolation() {
   let snapshot: Record<string, unknown> | null = null;
 
   test.beforeAll(async ({ browser }) => {
-    // Every theme spec queues on this lock, so the hook must outlast the whole queue,
-    // not just the default 60s test timeout.
-    test.setTimeout(180_000);
+    // Every theme spec queues on this lock, so the hook must outlast the whole queue.
+    const themeCount = Object.keys(THEME_OPTION_SCHEMAS).length;
+    test.setTimeout(Math.max(180_000, themeCount * 25_000));
     release = await acquireAppearanceLock();
     context = await browser.newContext({ baseURL: BASE_URL });
     await authenticate(context);

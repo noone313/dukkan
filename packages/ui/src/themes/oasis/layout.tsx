@@ -6,9 +6,8 @@ import { useState } from 'react';
 import { Box, ChevronDown, Menu, Search, X } from 'lucide-react';
 import type { AnnouncementProps, ThemeFooterProps, ThemeHeaderProps } from '../types';
 import { CartTrigger, LanguageSwitch, SearchBox, ThemedImage, TrackOrderLink } from '../shared';
+import { useTheme } from '../shared/theme-context';
 import { ThemeButton } from '../../primitives';
-
-const t = (locale: 'ar' | 'en', ar: string, en: string) => (locale === 'ar' ? ar : en);
 
 export function AnnouncementBar({ store, locale }: AnnouncementProps) {
   const text = locale === 'ar' ? store.announcementAr : store.announcementEn;
@@ -21,10 +20,11 @@ export function AnnouncementBar({ store, locale }: AnnouncementProps) {
 }
 
 export function Header({ store, locale, base, categories, pages }: ThemeHeaderProps) {
+  const { t } = useTheme();
   const [menu, setMenu] = useState(false);
   const [search, setSearch] = useState(false);
   const links = [
-    { href: `${base}/products`, label: t(locale, 'المنتجات', 'Shop') },
+    { href: `${base}/products`, label: t('storefront.header.shop') },
     ...categories.slice(0, 4).map((c) => ({
       href: `${base}/c/${c.slug}`,
       label: locale === 'ar' ? c.nameAr : c.nameEn,
@@ -60,7 +60,7 @@ export function Header({ store, locale, base, categories, pages }: ThemeHeaderPr
             type="button"
             onClick={() => setMenu(true)}
             className="grid size-11 place-items-center md:hidden"
-            aria-label={t(locale, 'القائمة', 'Menu')}
+            aria-label={t('storefront.header.menu')}
           >
             <Menu className="size-5" aria-hidden />
           </ThemeButton>
@@ -69,7 +69,7 @@ export function Header({ store, locale, base, categories, pages }: ThemeHeaderPr
           </Link>
           <nav
             className="hidden flex-1 items-center justify-center gap-6 text-[13px] text-[var(--st-fg)] lg:flex"
-            aria-label={t(locale, 'التنقل', 'Navigation')}
+            aria-label={t('storefront.header.navigation')}
           >
             {links.map((link) => (
               <Link
@@ -87,7 +87,7 @@ export function Header({ store, locale, base, categories, pages }: ThemeHeaderPr
               type="button"
               onClick={() => setSearch((value) => !value)}
               className="grid size-11 place-items-center"
-              aria-label={t(locale, 'بحث', 'Search')}
+              aria-label={t('storefront.search.search')}
               aria-expanded={search}
             >
               <Search className="size-5" aria-hidden />
@@ -100,7 +100,7 @@ export function Header({ store, locale, base, categories, pages }: ThemeHeaderPr
             />
             <CartTrigger
               slug={store.slug}
-              label={t(locale, 'السلة', 'Cart')}
+              label={t('storefront.header.cart')}
               className="min-h-11 min-w-11 justify-center px-2"
               iconClassName="block size-5"
             />
@@ -108,7 +108,7 @@ export function Header({ store, locale, base, categories, pages }: ThemeHeaderPr
               href={`${base}/products`}
               className="hidden min-h-11 items-center rounded-[4px] bg-[var(--st-primary)] px-5 text-[13px] font-medium text-[var(--st-primary-fg)] transition-opacity hover:opacity-90 sm:inline-flex"
             >
-              {t(locale, 'تسوّق الآن', 'Shop now')}
+              {t('theme.oasis.hero.cta')}
             </Link>
           </div>
         </div>
@@ -122,14 +122,14 @@ export function Header({ store, locale, base, categories, pages }: ThemeHeaderPr
                 currency={store.currency}
                 className="w-full"
                 inputClassName="h-11 rounded-[4px] border border-[var(--st-border)] px-3 text-[14px]"
-                placeholder={t(locale, 'ابحث عن منتج…', 'Search products…')}
+                placeholder={t('theme.oasis.search.placeholder')}
               />
               <ThemeButton
                 bare
                 type="button"
                 onClick={() => setSearch(false)}
                 className="grid size-11 shrink-0 place-items-center"
-                aria-label={t(locale, 'إغلاق', 'Close')}
+                aria-label={t('storefront.general.close')}
               >
                 <X className="size-4" aria-hidden />
               </ThemeButton>
@@ -148,12 +148,12 @@ export function Header({ store, locale, base, categories, pages }: ThemeHeaderPr
                 type="button"
                 onClick={() => setMenu(false)}
                 className="grid size-11 place-items-center rounded-full border border-[var(--st-border)]"
-                aria-label={t(locale, 'إغلاق', 'Close')}
+                aria-label={t('storefront.general.close')}
               >
                 <X className="size-5" aria-hidden />
               </ThemeButton>
             </div>
-            <nav className="mt-2 flex flex-col" aria-label={t(locale, 'الأقسام', 'Categories')}>
+            <nav className="mt-2 flex flex-col" aria-label={t('storefront.header.categories')}>
               {categories.map((category) => (
                 <Link
                   key={category.id}
@@ -166,9 +166,9 @@ export function Header({ store, locale, base, categories, pages }: ThemeHeaderPr
                 </Link>
               ))}
             </nav>
-            <nav className="mt-4 flex flex-col" aria-label={t(locale, 'روابط', 'Links')}>
+            <nav className="mt-4 flex flex-col" aria-label={t('storefront.footer.links')}>
               <Link href={`${base}/products`} onClick={() => setMenu(false)} className="flex min-h-12 items-center border-b border-[var(--st-border)] text-[14px]">
-                {t(locale, 'كل المنتجات', 'All products')}
+                {t('storefront.header.allProducts')}
               </Link>
               {pages.map((page) => (
                 <Link
@@ -193,6 +193,7 @@ export function Header({ store, locale, base, categories, pages }: ThemeHeaderPr
 }
 
 export function Footer({ store, locale, base, categories, pages }: ThemeFooterProps) {
+  const { t } = useTheme();
   return (
     <footer className="mt-12 bg-[var(--st-fg)] text-[var(--st-bg)]">
       <div className="mx-auto max-w-7xl px-4 py-12">
@@ -205,21 +206,17 @@ export function Footer({ store, locale, base, categories, pages }: ThemeFooterPr
               {store.name}
             </p>
             <p className="mt-3 max-w-xs text-[12px] leading-6 opacity-70">
-              {t(
-                locale,
-                'مساحة هادئة للتسوق: منتجات مختارة، أسعار واضحة، وتوصيل لكل العراق.',
-                'A quiet place to shop: selected products, clear prices, delivery across Iraq.',
-              )}
+              {t('theme.oasis.footer.intro')}
             </p>
             <div className="mt-4 space-y-1.5 text-[12px] opacity-70">
               {store.contactPhone ? <p dir="ltr" className="text-start">{store.contactPhone}</p> : null}
               {store.contactEmail ? <p dir="ltr" className="text-start">{store.contactEmail}</p> : null}
             </div>
           </div>
-          <nav className="flex flex-col" aria-label={t(locale, 'الأقسام', 'Categories')}>
-            <p className="mb-3 text-[12px] font-medium">{t(locale, 'تسوّق', 'Shop')}</p>
+          <nav className="flex flex-col" aria-label={t('storefront.header.categories')}>
+            <p className="mb-3 text-[12px] font-medium">{t('theme.oasis.footer.shop')}</p>
             <Link href={`${base}/products`} className="inline-flex min-h-8 items-center text-[12px] opacity-70 hover:opacity-100">
-              {t(locale, 'كل المنتجات', 'All products')}
+              {t('storefront.header.allProducts')}
             </Link>
             {categories.slice(0, 5).map((category) => (
               <Link key={category.id} href={`${base}/c/${category.slug}`} className="inline-flex min-h-8 items-center text-[12px] opacity-70 hover:opacity-100">
@@ -227,8 +224,8 @@ export function Footer({ store, locale, base, categories, pages }: ThemeFooterPr
               </Link>
             ))}
           </nav>
-          <nav className="flex flex-col" aria-label={t(locale, 'المتجر', 'Store')}>
-            <p className="mb-3 text-[12px] font-medium">{t(locale, 'المتجر', 'Store')}</p>
+          <nav className="flex flex-col" aria-label={t('storefront.footer.store')}>
+            <p className="mb-3 text-[12px] font-medium">{t('storefront.footer.store')}</p>
             {pages.slice(0, 5).map((page) => (
               <Link key={page.slug} href={`${base}/page/${page.slug}`} className="inline-flex min-h-8 items-center text-[12px] opacity-70 hover:opacity-100">
                 {page.title}
@@ -239,21 +236,17 @@ export function Footer({ store, locale, base, categories, pages }: ThemeFooterPr
           <div>
             <p className="mb-3 flex items-center gap-2 text-[12px] font-medium">
               <Box className="size-4 text-[var(--st-primary)]" aria-hidden />
-              {t(locale, 'وضوح من الطلب للتسليم', 'Clear from order to delivery')}
+              {t('theme.oasis.home.promiseTitle')}
             </p>
             <p className="text-[12px] leading-6 opacity-70">
-              {t(
-                locale,
-                'أسعار بعملتك، دفع عند الاستلام، وإرجاع ضمن المدة المعلنة.',
-                'Prices in your currency, cash on delivery and returns within the stated window.',
-              )}
+              {t('theme.oasis.footer.assurances')}
             </p>
             <LanguageSwitch locale={locale} className="mt-3 inline-flex min-h-8 items-center text-[12px] opacity-70 hover:opacity-100" />
           </div>
         </div>
         <div className="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-[color-mix(in_srgb,var(--st-bg)_18%,transparent)] pt-4 text-[11px] opacity-60">
-          <span>© {new Date().getFullYear()} {store.name} — {t(locale, 'جميع الحقوق محفوظة', 'All rights reserved')}</span>
-          <span>{t(locale, 'الأسعار بالدينار العراقي', 'Prices in Iraqi dinar')}</span>
+          <span>© {new Date().getFullYear()} {store.name} — {t('storefront.footer.allRights')}</span>
+          <span>{t('storefront.info.pricesCurrency')}</span>
         </div>
       </div>
     </footer>

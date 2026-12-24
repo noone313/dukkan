@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AlertTriangle, Loader2, ShoppingBag } from 'lucide-react';
 import type { Locale } from '@dukkan/i18n';
+import { useTheme } from '@dukkan/ui/themes';
 
 interface SkippedItem {
   productId?: string;
@@ -16,55 +17,34 @@ type Result =
   | { ok: true; skipped: SkippedItem[] }
   | { ok: false; code: string };
 
-const COPY = {
-  ar: {
-    restoring: 'جارٍ استعادة سلتك…',
-    invalidTitle: 'رابط الاستعادة غير موجود',
-    invalidBody: 'هذا الرابط غير صالح أو انتهى صلاحيته. يمكنك متابعة التصفح وإنشاء سلة جديدة.',
-    orderedTitle: 'هذه السلة استُخدمت من قبل',
-    orderedBody: 'تم إتمام طلب بهذه السلة. يمكنك متابعة التصفح في المتجر.',
-    dismissedTitle: 'هذه السلة تجاهلها التاجر',
-    dismissedBody: 'أزال التاجر هذه السلة. يمكنك متابعة التصفح في المتجر.',
-    unavailableTitle: 'لا توجد عناصر متوفرة حالياً',
-    unavailableBody: 'كل عناصر هذه السلة نفدت مخزونها أو لم تعد متاحة. يمكنك متابعة التصفح في المتجر.',
-    restoredTitle: 'تمت استعادة سلتك',
-    restoredBody: 'أُعيدت إضافة العناصر المتوفرة إلى سلتك. يمكنك إتمام طلبك متى شئت.',
-    skippedTitle: 'بعض العناصر غير متوفرة',
-    soldOut: 'نفد المخزون',
-    unavailable: 'غير متوفر',
-    limit: 'حد',
-    viewCart: 'الذهاب إلى السلة',
-    continue: 'متابعة التصفح',
-  },
-  en: {
-    restoring: 'Restoring your cart…',
-    invalidTitle: 'Recovery link not found',
-    invalidBody: 'This link is invalid or has expired. You can still browse the store and start a new cart.',
-    orderedTitle: 'This cart was already used',
-    orderedBody: 'An order was placed with this cart. You can continue browsing the store.',
-    dismissedTitle: 'This cart was dismissed',
-    dismissedBody: 'The store owner removed this cart. You can continue browsing the store.',
-    unavailableTitle: 'Nothing is available right now',
-    unavailableBody: 'Every item in this cart is sold out or no longer available. Please browse the store.',
-    restoredTitle: 'Your cart is restored',
-    restoredBody: 'The available items from your cart were added. You can checkout whenever you are ready.',
-    skippedTitle: 'Some items are no longer available',
-    soldOut: 'sold out',
-    unavailable: 'unavailable',
-    limit: 'limit',
-    viewCart: 'Go to cart',
-    continue: 'Continue browsing',
-  },
+const COPY_KEYS = {
+  restoring: 'storefront.recovery.restoring',
+  invalidTitle: 'storefront.recovery.invalidTitle',
+  invalidBody: 'storefront.recovery.invalidBody',
+  orderedTitle: 'storefront.recovery.orderedTitle',
+  orderedBody: 'storefront.recovery.orderedBody',
+  dismissedTitle: 'storefront.recovery.dismissedTitle',
+  dismissedBody: 'storefront.recovery.dismissedBody',
+  unavailableTitle: 'storefront.recovery.unavailableTitle',
+  unavailableBody: 'storefront.recovery.unavailableBody',
+  restoredTitle: 'storefront.recovery.restoredTitle',
+  restoredBody: 'storefront.recovery.restoredBody',
+  skippedTitle: 'storefront.recovery.skippedTitle',
+  soldOut: 'storefront.recovery.soldOut',
+  unavailable: 'storefront.recovery.unavailable',
+  limit: 'storefront.recovery.limit',
+  viewCart: 'storefront.recovery.viewCart',
+  continue: 'storefront.recovery.continue',
 } as const;
 
-const MESSAGES: Record<string, keyof typeof COPY.ar> = {
+const MESSAGES: Record<string, keyof typeof COPY_KEYS> = {
   RECOVERY_ORDERED: 'orderedTitle',
   RECOVERY_DISMISSED: 'dismissedTitle',
   RECOVERY_UNAVAILABLE: 'unavailableTitle',
   RECOVERY_INVALID: 'invalidTitle',
 } as const;
 
-const BODIES: Record<string, keyof typeof COPY.ar> = {
+const BODIES: Record<string, keyof typeof COPY_KEYS> = {
   RECOVERY_ORDERED: 'orderedBody',
   RECOVERY_DISMISSED: 'dismissedBody',
   RECOVERY_UNAVAILABLE: 'unavailableBody',
@@ -83,10 +63,13 @@ export function RecoveryClient({
   storeUrl: string;
 }) {
   const router = useRouter();
+  const { t: st } = useTheme();
   const [state, setState] = useState<'loading' | 'done' | 'error'>('loading');
   const [result, setResult] = useState<Result | null>(null);
   const started = useRef(false);
-  const copy = (locale === 'ar' ? COPY.ar : COPY.en) as typeof COPY.ar;
+  const copy = Object.fromEntries(
+    Object.entries(COPY_KEYS).map(([k, key]) => [k, st(key)]),
+  ) as Record<string, string>;
 
   useEffect(() => {
     if (started.current) return;

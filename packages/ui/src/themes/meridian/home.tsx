@@ -98,7 +98,7 @@ export function CategoryStrip({ locale, base, categories }: ThemeBaseProps) {
     <section className="mx-auto max-w-6xl px-4 py-14">
       <SectionHeading
         kicker={t('storefront.product.categoryBrowse')}
-        title={locale === 'ar' ? 'الفئات الرئيسية' : 'Main departments'}
+        title={t('storefront.home.mainDepartments')}
       />
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
         {categories.slice(0, 4).map((c, i) => (

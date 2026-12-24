@@ -21,9 +21,8 @@ import {
   money,
   pName,
 } from '../shared';
+import { useTheme } from '../shared/theme-context';
 import { oasisAppearanceSchema } from './schema';
-
-const t = (locale: 'ar' | 'en', ar: string, en: string) => (locale === 'ar' ? ar : en);
 
 export function oasisOptions(store: StoreView) {
   const parsed = oasisAppearanceSchema.safeParse(store.themeOptions?.oasis ?? {});
@@ -45,6 +44,7 @@ export function oasisGridFrame(style: 'table' | 'gallery') {
 /* ------------------------------------------------------------------ hero */
 
 export function Hero({ store, locale, base }: ThemeBaseProps) {
+  const { t } = useTheme();
   const opts = oasisOptions(store);
   const title = (locale === 'ar' ? store.heroTitleAr : store.heroTitleEn) ?? store.name;
   const subtitle = locale === 'ar' ? store.heroSubtitleAr : store.heroSubtitleEn;
@@ -54,14 +54,14 @@ export function Hero({ store, locale, base }: ThemeBaseProps) {
         href={`${base}/products`}
         className={`inline-flex min-h-11 items-center gap-2 bg-[var(--st-primary)] px-6 text-[13px] font-medium text-[var(--st-primary-fg)] transition-opacity hover:opacity-90`}
       >
-        {t(locale, 'تسوّق الآن', 'Shop now')}
+        {t('theme.oasis.hero.cta')}
         {locale === 'ar' ? <ArrowLeft className="size-4" aria-hidden /> : <ArrowRight className="size-4" aria-hidden />}
       </Link>
       <Link
         href={`${base}/products`}
         className={`inline-flex min-h-11 items-center border border-current px-5 text-[13px]`}
       >
-        {t(locale, 'كل الأقسام', 'All categories')}
+        {t('theme.oasis.header.allCategories')}
       </Link>
     </div>
   );
@@ -72,7 +72,7 @@ export function Hero({ store, locale, base }: ThemeBaseProps) {
         <div className="grid overflow-hidden rounded-[16px] border border-[var(--st-border)] md:grid-cols-2">
           <div className="flex flex-col justify-center gap-4 bg-[var(--st-bg)] p-6 md:p-10">
             <p className="text-[11px] uppercase tracking-[0.2em] text-[var(--st-muted)]">
-              {t(locale, 'مساحة هادئة للتسوق', 'A quiet place to shop')}
+              {t('theme.oasis.hero.kicker')}
             </p>
             <h1 className="font-[family-name:var(--st-font-display)] text-[30px] font-light leading-[1.12] tracking-tight text-balance md:text-[46px]">
               {title}
@@ -111,7 +111,7 @@ export function Hero({ store, locale, base }: ThemeBaseProps) {
         />
         <div className="relative max-w-2xl text-[var(--st-bg)]">
           <p className="text-[11px] uppercase tracking-[0.2em] opacity-70">
-            {t(locale, 'مساحة هادئة للتسوق', 'A quiet place to shop')}
+            {t('theme.oasis.hero.kicker')}
           </p>
           <h1 className="mt-3 font-[family-name:var(--st-font-display)] text-[30px] font-light leading-[1.1] tracking-tight text-balance md:text-[52px]">
             {title}
@@ -128,23 +128,24 @@ export function Hero({ store, locale, base }: ThemeBaseProps) {
 
 /* -------------------------------------------------------------- promises */
 
-function PromiseList({ locale }: { locale: 'ar' | 'en' }) {
+function PromiseList() {
+  const { t } = useTheme();
   const items = [
-    { icon: Truck, ar: 'توصيل لكل المحافظات', en: 'Delivery to every governorate' },
-    { icon: RotateCcw, ar: 'إرجاع ضمن المدة المعلنة', en: 'Returns within the stated window' },
-    { icon: Wallet, ar: 'دفع عند الاستلام متاح', en: 'Cash on delivery available' },
+    { icon: Truck, label: t('theme.oasis.home.promiseDelivery') },
+    { icon: RotateCcw, label: t('theme.oasis.home.promiseReturns') },
+    { icon: Wallet, label: t('theme.oasis.home.promiseCod') },
   ];
   return (
     <section className="mx-auto max-w-7xl px-4 py-10 md:py-14">
       <div className="grid gap-8 md:grid-cols-[0.9fr_1.1fr] md:gap-16">
         <h2 className="font-[family-name:var(--st-font-display)] text-[26px] font-light leading-[1.15] tracking-tight text-balance md:text-[38px]">
-          {t(locale, 'ثلاثة وعود مع كل طلب', 'Three promises with every order')}
+          {t('theme.oasis.home.promisesTitle')}
         </h2>
         <ul className="divide-y divide-[var(--st-border)] border-y border-[var(--st-border)]">
           {items.map((item) => (
-            <li key={item.ar} className="flex items-center gap-4 py-4">
+            <li key={item.label} className="flex items-center gap-4 py-4">
               <item.icon className="size-5 shrink-0 text-[var(--st-primary)]" aria-hidden />
-              <span className="flex-1 text-[14px]">{t(locale, item.ar, item.en)}</span>
+              <span className="flex-1 text-[14px]">{item.label}</span>
               <span aria-hidden className="grid size-8 place-items-center rounded-full border border-[var(--st-border)]">
                 <Plus className="size-4" aria-hidden />
               </span>
@@ -159,15 +160,16 @@ function PromiseList({ locale }: { locale: 'ar' | 'en' }) {
 /* ------------------------------------------------------------ categories */
 
 export function CategoryStrip({ locale, base, categories }: ThemeBaseProps) {
+  const { t } = useTheme();
   if (!categories.length) return null;
   return (
     <section className="mx-auto max-w-7xl px-4 py-4">
       <div className="mb-4 flex items-end justify-between gap-4">
         <h2 className="font-[family-name:var(--st-font-display)] text-[24px] font-light tracking-tight md:text-[32px]">
-          {t(locale, 'تسوّق حسب القسم', 'Shop by category')}
+          {t('theme.oasis.home.shopByCategory')}
         </h2>
         <Link href={`${base}/products`} className="inline-flex min-h-8 items-center text-[12px] font-medium text-[var(--st-primary)] hover:underline">
-          {t(locale, 'عرض الكل', 'View all')}
+          {t('storefront.product.viewAll')}
         </Link>
       </div>
       <div className={`grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 ${oasisGridFrame('table')}`}>
@@ -206,6 +208,7 @@ export function CategoryStrip({ locale, base, categories }: ThemeBaseProps) {
 /* ----------------------------------------------------------- product card */
 
 export function ProductCard({ store, locale, base, product }: ThemeProductCardProps) {
+  const { t } = useTheme();
   const opts = oasisOptions(store);
   const { current, original } = effectivePrice(product);
   const pct = discountPct(product);
@@ -236,7 +239,7 @@ export function ProductCard({ store, locale, base, product }: ThemeProductCardPr
         />
         {soldOut ? (
           <span className="absolute inset-x-2 bottom-2 rounded-[4px] bg-[color-mix(in_srgb,var(--st-fg)_78%,transparent)] py-1 text-center text-[10px] font-medium text-[var(--st-bg)]">
-            {t(locale, 'نفد المخزون', 'Sold out')}
+            {t('storefront.product.soldOut')}
           </span>
         ) : null}
       </Link>
@@ -260,16 +263,16 @@ export function ProductCard({ store, locale, base, product }: ThemeProductCardPr
         </div>
         <p className={`mt-1 min-h-[1.2em] text-[10.5px] ${lowStock ? 'font-medium text-[var(--st-primary)]' : 'text-[var(--st-muted)]'}`}>
           {lowStock
-            ? t(locale, `متبقي ${product.stock} فقط`, `Only ${product.stock} left`)
+            ? t('theme.oasis.product.lowStock', { count: product.stock })
             : soldOut
-              ? t(locale, 'غير متوفر حالياً', 'Currently unavailable')
+              ? t('storefront.product.unavailable')
               : ''}
         </p>
         <AddToCartButton
           slug={store.slug}
           productId={product.id}
           disabled={soldOut}
-          label={soldOut ? t(locale, 'نفد المخزون', 'Sold out') : t(locale, 'أضف إلى السلة', 'Add to cart')}
+          label={soldOut ? t('storefront.product.soldOut') : t('storefront.product.addToCart')}
           className={`mt-2 inline-flex min-h-11 w-full items-center justify-center border border-[var(--st-border)] px-3 text-[12px] font-medium transition-colors hover:border-[var(--st-primary)] hover:text-[var(--st-primary)] disabled:cursor-not-allowed disabled:opacity-40`}
         />
       </div>
@@ -280,6 +283,7 @@ export function ProductCard({ store, locale, base, product }: ThemeProductCardPr
 /* -------------------------------------------------------------- sections */
 
 export function ProductGridSection({ store, locale, base, categories, products, title, viewAllHref }: ThemeGridSectionProps) {
+  const { t } = useTheme();
   const opts = oasisOptions(store);
   if (!products.length) return null;
   return (
@@ -290,7 +294,7 @@ export function ProductGridSection({ store, locale, base, categories, products, 
         </h2>
         {viewAllHref ? (
           <Link href={viewAllHref} className="inline-flex min-h-8 items-center gap-1.5 text-[12px] font-medium text-[var(--st-primary)] hover:underline">
-            {t(locale, 'عرض الكل', 'View all')}
+            {t('storefront.product.viewAll')}
             {locale === 'ar' ? <ArrowLeft className="size-3.5" aria-hidden /> : <ArrowRight className="size-3.5" aria-hidden />}
           </Link>
         ) : null}
@@ -305,15 +309,16 @@ export function ProductGridSection({ store, locale, base, categories, products, 
 }
 
 function TrustBand({ locale, base }: ThemeBaseProps) {
+  const { t } = useTheme();
   return (
     <section className="mx-auto max-w-7xl px-4 py-8">
       <div className="grid items-center gap-6 rounded-[16px] bg-[var(--st-accent)] px-6 py-10 text-[var(--st-accent-fg)] md:grid-cols-[1.3fr_0.7fr] md:px-12">
         <div>
           <p className="text-[11px] uppercase tracking-[0.2em] opacity-70">
-            {t(locale, 'وضوح من الطلب للتسليم', 'Clear from order to delivery')}
+            {t('theme.oasis.home.promiseTitle')}
           </p>
           <h2 className="mt-3 font-[family-name:var(--st-font-display)] text-[26px] font-light leading-tight tracking-tight md:text-[36px]">
-            {t(locale, 'كل منتج بصورة وسعر ومخزون واضح', 'Every product with a clear photo, price and stock')}
+            {t('theme.oasis.home.promiseBody')}
           </h2>
         </div>
         <div className="flex md:justify-end">
@@ -321,7 +326,7 @@ function TrustBand({ locale, base }: ThemeBaseProps) {
             href={`${base}/products`}
             className="inline-flex min-h-11 items-center gap-2 rounded-[4px] bg-[var(--st-bg)] px-6 text-[13px] font-medium text-[var(--st-fg)] transition-opacity hover:opacity-90"
           >
-            {t(locale, 'ابدأ التسوق', 'Start shopping')}
+            {t('storefront.hero.startShopping')}
             {locale === 'ar' ? <ArrowLeft className="size-4" aria-hidden /> : <ArrowRight className="size-4" aria-hidden />}
           </Link>
         </div>
@@ -331,6 +336,7 @@ function TrustBand({ locale, base }: ThemeBaseProps) {
 }
 
 export function Home({ store, locale, base, categories, sections, featured, latest, viewAllHref }: ThemeHomeProps) {
+  const { t } = useTheme();
   const opts = oasisOptions(store);
   const showcase = featured;
   const fresh = latest.filter((product) => !featured.some((item) => item.id === product.id));
@@ -344,7 +350,7 @@ export function Home({ store, locale, base, categories, sections, featured, late
       data-show-filters={String(opts.showFilters)}
     >
       {sections.includes('hero') ? <Hero store={store} locale={locale} base={base} categories={categories} /> : null}
-      <PromiseList locale={locale} />
+      <PromiseList />
       {sections.includes('categories') ? (
         <CategoryStrip store={store} locale={locale} base={base} categories={categories} />
       ) : null}
@@ -356,7 +362,7 @@ export function Home({ store, locale, base, categories, sections, featured, late
             base={base}
             categories={categories}
             products={showcase}
-            title={t(locale, 'مختارات المتجر', 'Store picks')}
+            title={t('theme.oasis.home.storePicks')}
             viewAllHref={viewAllHref}
           />
         </Reveal>
@@ -370,7 +376,7 @@ export function Home({ store, locale, base, categories, sections, featured, late
             base={base}
             categories={categories}
             products={fresh}
-            title={t(locale, 'وصل حديثاً', 'New arrivals')}
+            title={t('storefront.home.newArrivals')}
             viewAllHref={viewAllHref}
           />
         </Reveal>

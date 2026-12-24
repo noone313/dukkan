@@ -5,10 +5,12 @@ import { Loader2, Minus, Plus, X } from 'lucide-react';
 import type { Locale } from '@dukkan/i18n';
 import { fmtMoney } from '@/lib/format';
 import { cartLabels, useCart } from './cart-shared';
+import { useTheme } from '@dukkan/ui/themes';
 
 export function CartJournal({ slug, base, locale, currency }: { slug: string; base: string; locale: Locale; currency: string }) {
   const { cart, busyId, error, load, mutate } = useCart(slug, locale);
-  const l = cartLabels(locale);
+  const { t: st } = useTheme();
+  const l = cartLabels(st);
 
   if (!cart) {
     return (
@@ -26,7 +28,7 @@ export function CartJournal({ slug, base, locale, currency }: { slug: string; ba
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-[10px] tracking-[0.3em] uppercase text-[var(--st-muted)]">
-                  {locale === 'ar' ? 'صفحة الطلب' : 'The order page'}
+                  {st('storefront.cart.orderPage')}
                 </p>
                 <h1 className="mt-2 font-[family-name:var(--st-font-display)] text-3xl">{l.title}</h1>
               </div>

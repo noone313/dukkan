@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { Check, Loader2, Minus, Plus, ShoppingBag } from 'lucide-react';
 import type { Locale } from '@dukkan/i18n';
 import { fmtMoney } from '@/lib/format';
+import { useTheme } from '@dukkan/ui/themes';
 
 interface VariantOption {
   id: string;
@@ -41,6 +42,7 @@ export function ProductPurchase({
   const [qty, setQty] = useState(1);
   const [state, setState] = useState<'idle' | 'adding' | 'added' | 'error'>('idle');
   const [error, setError] = useState('');
+  const { t: st } = useTheme();
 
   const variant = useMemo(() => variants.find((v) => v.id === variantId) ?? null, [variantId, variants]);
 
@@ -56,15 +58,15 @@ export function ProductPurchase({
   const maxQty = Math.max(1, Math.min(99, availableStock));
 
   const labels = {
-    variant: locale === 'ar' ? 'الخيارات' : 'Options',
-    qty: locale === 'ar' ? 'الكمية' : 'Quantity',
-    add: locale === 'ar' ? 'أضف إلى السلة' : 'Add to cart',
-    adding: locale === 'ar' ? 'جارٍ الإضافة…' : 'Adding…',
-    added: locale === 'ar' ? 'أُضيف إلى السلة' : 'Added to cart',
-    viewCart: locale === 'ar' ? 'عرض السلة' : 'View cart',
-    soldOut: locale === 'ar' ? 'غير متوفر' : 'Sold out',
-    stockLeft: (n: number) => (locale === 'ar' ? `متبقي ${n} فقط` : `Only ${n} left`),
-    error: locale === 'ar' ? 'تعذّرت الإضافة، حاول مجدداً' : 'Could not add to cart, please try again',
+    variant: st('storefront.product.options'),
+    qty: st('storefront.product.quantity'),
+    add: st('storefront.product.addToCart'),
+    adding: st('storefront.product.adding'),
+    added: st('storefront.cart.addedToCart'),
+    viewCart: st('storefront.product.viewCart'),
+    soldOut: st('storefront.product.notAvailable'),
+    stockLeft: (n: number) => st('storefront.product.stockLeft', { count: n }),
+    error: st('storefront.product.addError'),
   };
 
   async function addToCart() {

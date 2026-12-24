@@ -9,6 +9,7 @@ import type { Locale } from '@dukkan/i18n';
 import { createTranslator } from '@/lib/i18n';
 import { fmtMoney } from '@/lib/format';
 import { cx } from '@dukkan/ui/themes';
+import { useTheme } from '@dukkan/ui/themes';
 
 interface CartItem {
   id: string;
@@ -56,6 +57,7 @@ export function CheckoutClient({
   variant = 'default',
 }: CheckoutClientProps) {
   const t = useMemo(() => createTranslator(locale), [locale]);
+  const { t: st } = useTheme();
   const router = useRouter();
 
   const [cart, setCart] = useState<CartView | null>(null);
@@ -231,9 +233,7 @@ export function CheckoutClient({
           message === 'OUT_OF_STOCK'
             ? t('errors.outOfStock')
             : message === 'CARD_DECLINED'
-              ? locale === 'ar'
-                ? 'رُفضت البطاقة — جرّب بطاقة أخرى'
-                : 'Card declined — try a different card'
+              ? st('storefront.checkout.cardDeclined')
               : message === 'CART_EMPTY'
                 ? t('sf.emptyCart')
                 : t('errors.generic'),
@@ -254,7 +254,7 @@ export function CheckoutClient({
       <div className="mx-auto grid max-w-6xl place-items-center px-4 py-24">
         <div className="flex items-center gap-2 text-sm" style={{ color: 'var(--st-muted)' }}>
           <Loader2 className="size-4 animate-spin" />
-          {locale === 'ar' ? 'جارٍ التحميل…' : 'Loading…'}
+          {st('storefront.general.loading')}
         </div>
       </div>
     );
@@ -327,7 +327,7 @@ export function CheckoutClient({
             <input type="radio" name="shipping" checked={shippingId === m.id} onChange={() => setShippingId(m.id)} className="accent-[var(--st-primary)]" />
             {locale === 'ar' ? m.nameAr : m.nameEn}
           </span>
-          <span style={{ color: 'var(--st-muted)' }}>{Number(m.fee) === 0 ? (locale === 'ar' ? 'مجاني' : 'Free') : fmtMoney(m.fee, currency, locale)}</span>
+          <span style={{ color: 'var(--st-muted)' }}>{Number(m.fee) === 0 ? (st('storefront.checkout.free')) : fmtMoney(m.fee, currency, locale)}</span>
         </label>
       ))}
     </div>
@@ -437,7 +437,7 @@ export function CheckoutClient({
       ) : null}
       <div className="flex justify-between">
         <dt style={{ color: 'var(--st-muted)' }}>{t('common.shipping')}</dt>
-        <dd>{shippingFee === 0 ? (locale === 'ar' ? 'مجاني' : 'Free') : fmtMoney(shippingFee, currency, locale)}</dd>
+        <dd>{shippingFee === 0 ? (st('storefront.checkout.free')) : fmtMoney(shippingFee, currency, locale)}</dd>
       </div>
       <div className="flex justify-between border-t pt-2 text-base font-semibold" style={{ borderColor: 'var(--st-border)' }}>
         <dt>{t('common.total')}</dt>
@@ -491,17 +491,17 @@ export function CheckoutClient({
         <ol className="mt-3 flex items-center gap-2 text-[11px]" style={{ color: 'var(--st-muted)' }}>
           <li className="inline-flex items-center gap-1.5">
             <span className="grid size-5 place-items-center rounded-full" style={{ backgroundColor: 'var(--st-primary)', color: 'var(--st-primary-fg)' }}>✓</span>
-            {locale === 'ar' ? 'السلة' : 'Cart'}
+            {st('storefront.header.cart')}
           </li>
           <li aria-hidden>—</li>
           <li className="inline-flex items-center gap-1.5 font-medium" style={{ color: 'var(--st-fg)' }}>
             <span className="grid size-5 place-items-center rounded-full border" style={{ borderColor: 'var(--st-primary)', color: 'var(--st-primary)' }}>2</span>
-            {locale === 'ar' ? 'الدفع' : 'Payment'}
+            {st('storefront.info.paymentTitle')}
           </li>
           <li aria-hidden>—</li>
           <li className="inline-flex items-center gap-1.5">
             <span className="grid size-5 place-items-center rounded-full border" style={{ borderColor: 'var(--st-border)' }}>3</span>
-            {locale === 'ar' ? 'التأكيد' : 'Confirmation'}
+            {st('storefront.checkout.confirmation')}
           </li>
         </ol>
 
@@ -512,7 +512,7 @@ export function CheckoutClient({
               {contactFields}
             </section>
             <section className="rounded-[var(--st-radius)] border p-5" style={{ borderColor: 'var(--st-border)', backgroundColor: 'var(--st-card)' }}>
-              <h2 className="mb-4 text-sm font-semibold">{locale === 'ar' ? 'عنوان التوصيل' : 'Shipping address'}</h2>
+              <h2 className="mb-4 text-sm font-semibold">{st('storefront.checkout.addressTitle')}</h2>
               {addressFields}
             </section>
             {shippingOptions ? (
@@ -537,7 +537,7 @@ export function CheckoutClient({
   if (variant === 'single') {
     const numbered = [
       { n: '01', title: t('sf.contact'), body: contactFields },
-      { n: '02', title: locale === 'ar' ? 'التوصيل' : 'Delivery', body: (<div className="space-y-5">{addressFields}{shippingOptions}</div>) },
+      { n: '02', title: st('storefront.info.deliveryTitle'), body: (<div className="space-y-5">{addressFields}{shippingOptions}</div>) },
       { n: '03', title: t('sf.paymentMethod'), body: paymentOptions },
     ];
     return (
@@ -546,7 +546,7 @@ export function CheckoutClient({
           <p className="text-[10px] tracking-[0.32em] uppercase text-[var(--st-muted)]">{base.replace(/^\/[a-z]{2}\/s\//, '')}</p>
           <h1 className="mt-3 font-[family-name:var(--st-font-display)] text-4xl md:text-5xl">{t('sf.checkout')}</h1>
           <p className="mt-3 max-w-md text-sm leading-7 text-[var(--st-muted)]">
-            {locale === 'ar' ? 'ثلاث خطوات هادئة، ثم نجهّز طلبك بعناية.' : 'Three quiet steps, then we prepare your order with care.'}
+            {st('storefront.checkout.intro')}
           </p>
           <div className="mt-10 space-y-10">
             {numbered.map((section, i) => (
@@ -572,10 +572,10 @@ export function CheckoutClient({
 
   if (variant === 'stepper') {
     const steps = [
-      { key: 'contact', label: locale === 'ar' ? 'التواصل' : 'Contact', body: contactFields, check: validateIdentity },
-      { key: 'shipping', label: locale === 'ar' ? 'الشحن' : 'Shipping', body: (<div className="space-y-5">{addressFields}{shippingOptions}</div>), check: validateAddress },
+      { key: 'contact', label: st('storefront.checkout.contactStep'), body: contactFields, check: validateIdentity },
+      { key: 'shipping', label: st('storefront.checkout.shippingLabel'), body: (<div className="space-y-5">{addressFields}{shippingOptions}</div>), check: validateAddress },
       { key: 'payment', label: t('sf.paymentMethod'), body: paymentOptions, check: validatePayment },
-      { key: 'review', label: locale === 'ar' ? 'المراجعة' : 'Review', body: null, check: () => '' },
+      { key: 'review', label: st('storefront.checkout.review'), body: null, check: () => '' },
     ];
     const active = steps[step]!;
     const goNext = () => {
@@ -621,9 +621,9 @@ export function CheckoutClient({
                   <p dir="ltr" className="text-start">{email}</p>
                 </div>
                 <div>
-                  <p className="mb-1 text-xs text-[var(--st-muted)]">{locale === 'ar' ? 'التوصيل' : 'Delivery'}</p>
+                  <p className="mb-1 text-xs text-[var(--st-muted)]">{st('storefront.info.deliveryTitle')}</p>
                   <p>{city} — {street}</p>
-                  <p>{method ? (locale === 'ar' ? method.nameAr : method.nameEn) : '—'} · {shippingFee === 0 ? (locale === 'ar' ? 'مجاني' : 'Free') : fmtMoney(shippingFee, currency, locale)}</p>
+                  <p>{method ? (locale === 'ar' ? method.nameAr : method.nameEn) : '—'} · {shippingFee === 0 ? (st('storefront.checkout.free')) : fmtMoney(shippingFee, currency, locale)}</p>
                 </div>
                 <div>
                   <p className="mb-1 text-xs text-[var(--st-muted)]">{t('sf.paymentMethod')}</p>
@@ -639,11 +639,11 @@ export function CheckoutClient({
             {error ? <p className="mt-4 text-xs text-red-600">{error}</p> : null}
             <div className="mt-6 flex items-center justify-between gap-3 border-t pt-4" style={{ borderColor: 'var(--st-border)' }}>
               <button type="button" onClick={goBack} disabled={step === 0} className="h-10 rounded-[var(--st-radius)] border px-4 text-sm disabled:opacity-40" style={{ borderColor: 'var(--st-border)' }}>
-                {locale === 'ar' ? 'السابق' : 'Back'}
+                {st('storefront.checkout.back')}
               </button>
               {step < 3 ? (
                 <button type="button" onClick={goNext} className="h-10 rounded-[var(--st-radius)] bg-[var(--st-primary)] px-6 text-sm font-medium text-[var(--st-primary-fg)]">
-                  {locale === 'ar' ? 'متابعة' : 'Continue'}
+                  {st('storefront.checkout.continue')}
                 </button>
               ) : (
                 <button type="submit" disabled={submitting} className="inline-flex h-10 items-center gap-2 rounded-[var(--st-radius)] bg-[var(--st-primary)] px-6 text-sm font-medium text-[var(--st-primary-fg)] disabled:opacity-60">
@@ -663,14 +663,14 @@ export function CheckoutClient({
 
   const accordionSections = [
     { key: 'contact' as const, label: t('sf.contact'), body: contactFields },
-    { key: 'delivery' as const, label: locale === 'ar' ? 'التوصيل' : 'Delivery', body: (<div className="space-y-5">{addressFields}{shippingOptions}</div>) },
+    { key: 'delivery' as const, label: st('storefront.info.deliveryTitle'), body: (<div className="space-y-5">{addressFields}{shippingOptions}</div>) },
     { key: 'payment' as const, label: t('sf.paymentMethod'), body: paymentOptions },
   ];
   return (
     <form onSubmit={placeOrder} className="mx-auto max-w-2xl px-4 pb-28 pt-12">
       <h1 className="text-center font-[family-name:var(--st-font-display)] text-4xl">{t('sf.checkout')}</h1>
       <p className="mt-3 text-center text-[13px] text-[var(--st-muted)]">
-        {locale === 'ar' ? 'صفحة واحدة، أقسام تُفتح كما تحتاج.' : 'One page, sections that open as you need them.'}
+        {st('storefront.checkout.accordionIntro')}
       </p>
       <div className="mt-8 divide-y divide-[var(--st-border)] border-y border-[var(--st-border)]">
         {accordionSections.map((section, i) => {
@@ -696,7 +696,7 @@ export function CheckoutClient({
       </div>
       <div className="mt-8">{summaryCard(submitButton)}</div>
       <Link href={`${base}/cart`} className="mt-3 block text-center text-[10.5px] tracking-[0.24em] uppercase text-[var(--st-muted)] hover:text-[var(--st-fg)]">
-        {locale === 'ar' ? 'العودة إلى السلة' : 'Back to cart'}
+        {st('storefront.checkout.backToCart')}
       </Link>
     </form>
   );

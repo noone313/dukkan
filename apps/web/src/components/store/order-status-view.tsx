@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { CheckCircle2 } from 'lucide-react';
 import type { Locale } from '@dukkan/i18n';
-import { createTranslator } from '@/lib/i18n';
+import { createStorefrontTranslator, createTranslator } from '@/lib/i18n';
 import { fmtDate, fmtMoney } from '@/lib/format';
 
 export interface OrderStatusItem {
@@ -85,7 +85,7 @@ export function OrderStatusView({
   const { order, items, events, shipments = [] } = data;
   const currency = data.currency ?? order.currency;
   const t = createTranslator(locale);
-  const l = (ar: string, en: string) => (locale === 'ar' ? ar : en);
+  const st = createStorefrontTranslator(locale);
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
@@ -104,7 +104,7 @@ export function OrderStatusView({
         <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4" style={{ borderColor: 'var(--st-border)' }}>
           <div>
             <p className="text-xs" style={{ color: 'var(--st-muted)' }}>
-              {l('رقم الطلب', 'Order number')}
+              {st('storefront.checkout.orderNumber')}
             </p>
             <p className="font-mono text-lg font-semibold" dir="ltr">
               #{order.number}
@@ -124,7 +124,7 @@ export function OrderStatusView({
           <div className="flex flex-wrap items-center justify-between gap-3 border-b py-4" style={{ borderColor: 'var(--st-border)' }}>
             <div>
               <p className="text-xs" style={{ color: 'var(--st-muted)' }}>
-                {l('رمز التتبع', 'Tracking code')}
+                {st('storefront.tracking.trackingCode')}
               </p>
               <p className="font-mono text-sm font-semibold" dir="ltr">
                 {order.trackingCode}
@@ -133,7 +133,7 @@ export function OrderStatusView({
             {shipments.length > 0 ? (
               <div className="text-end">
                 <p className="text-xs" style={{ color: 'var(--st-muted)' }}>
-                  {l('شركة التوصيل', 'Carrier')}
+                  {st('storefront.tracking.carrier')}
                 </p>
                 <p className="text-sm font-medium" dir="ltr">
                   {shipments[0]!.carrier}
@@ -150,9 +150,9 @@ export function OrderStatusView({
           {items.map((item) => (
             <li key={item.id} className="flex items-start justify-between gap-3 text-sm">
               <div>
-                <p className="font-medium">{l(item.nameAr, item.nameEn)}</p>
+                <p className="font-medium">{locale === 'ar' ? item.nameAr : item.nameEn}</p>
                 <p className="text-xs" style={{ color: 'var(--st-muted)' }}>
-                  {l('الكمية', 'Qty')}: {item.qty}
+                  {st('storefront.cart.qty')}: {item.qty}
                   {item.sku ? ` · ${item.sku}` : ''}
                 </p>
               </div>
@@ -163,24 +163,24 @@ export function OrderStatusView({
 
         <dl className="space-y-1.5 border-t pt-4 text-sm" style={{ borderColor: 'var(--st-border)' }}>
           <div className="flex justify-between">
-            <dt style={{ color: 'var(--st-muted)' }}>{l('المجموع الفرعي', 'Subtotal')}</dt>
+            <dt style={{ color: 'var(--st-muted)' }}>{st('storefront.cart.subtotal')}</dt>
             <dd>{fmtMoney(order.subtotal, currency, locale)}</dd>
           </div>
           {Number(order.discount) > 0 ? (
             <div className="flex justify-between" style={{ color: 'var(--st-primary)' }}>
               <dt>
-                {l('الخصم', 'Discount')}
+                {st('storefront.tracking.discount')}
                 {order.couponCode ? ` (${order.couponCode})` : ''}
               </dt>
               <dd>-{fmtMoney(order.discount, currency, locale)}</dd>
             </div>
           ) : null}
           <div className="flex justify-between">
-            <dt style={{ color: 'var(--st-muted)' }}>{l('الشحن', 'Shipping')}</dt>
+            <dt style={{ color: 'var(--st-muted)' }}>{st('storefront.checkout.shippingLabel')}</dt>
             <dd>{fmtMoney(order.shippingFee, currency, locale)}</dd>
           </div>
           <div className="flex justify-between border-t pt-2 text-base font-semibold" style={{ borderColor: 'var(--st-border)' }}>
-            <dt>{l('الإجمالي', 'Total')}</dt>
+            <dt>{st('storefront.tracking.total')}</dt>
             <dd>{fmtMoney(order.total, currency, locale)}</dd>
           </div>
         </dl>
@@ -192,7 +192,7 @@ export function OrderStatusView({
           style={{ borderColor: 'var(--st-border)', backgroundColor: 'var(--st-card)' }}
         >
           <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--st-muted)' }}>
-            {l('عنوان التوصيل', 'Shipping address')}
+            {st('storefront.checkout.addressTitle')}
           </h2>
           <p className="font-medium">{order.shippingName}</p>
           <p style={{ color: 'var(--st-muted)' }}>{order.address.street}</p>
@@ -212,7 +212,7 @@ export function OrderStatusView({
           style={{ borderColor: 'var(--st-border)', backgroundColor: 'var(--st-card)' }}
         >
           <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--st-muted)' }}>
-            {l('طريقة الدفع', 'Payment method')}
+            {st('storefront.cart.paymentMethod')}
           </h2>
           <p className="font-medium">{order.paymentMethod === 'card' ? t('sf.card') : t('sf.cod')}</p>
           <p style={{ color: 'var(--st-muted)' }}>{t(`status.${order.paymentStatus}`)}</p>
@@ -225,7 +225,7 @@ export function OrderStatusView({
           style={{ borderColor: 'var(--st-border)', backgroundColor: 'var(--st-card)' }}
         >
           <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--st-muted)' }}>
-            {l('الشحن', 'Shipping')}
+            {st('storefront.checkout.shippingLabel')}
           </h2>
           <div className="space-y-3">
             {shipments.map((shipment) => (
@@ -238,7 +238,7 @@ export function OrderStatusView({
                 </div>
                 <div className="text-end">
                   <p className="text-xs" style={{ color: 'var(--st-muted)' }}>
-                    {l('الحالة', 'Status')}: {shipment.status}
+                    {st('storefront.tracking.status')}: {shipment.status}
                   </p>
                   <p className="text-xs" style={{ color: 'var(--st-muted)' }}>
                     {fmtDate(shipment.createdAt, locale, true)}
@@ -256,7 +256,7 @@ export function OrderStatusView({
           style={{ borderColor: 'var(--st-border)', backgroundColor: 'var(--st-card)' }}
         >
           <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--st-muted)' }}>
-            {l('تفاصيل الطلب', 'Order details')}
+            {st('storefront.checkout.orderDetails')}
           </h2>
           <ol className="space-y-3">
             {events.map((event) => (
@@ -275,11 +275,11 @@ export function OrderStatusView({
       ) : null}
 
       <p className="mt-4 text-center text-xs" style={{ color: 'var(--st-muted)' }}>
-        {l('هذه الصفحة تُحدَّث تلقائيًا عند تغيير حالة الطلب.', 'This page updates automatically when the order status changes.')}
+        {st('storefront.tracking.autoUpdate')}
       </p>
       <div className="mt-4 text-center">
         <Link href={base} className="text-sm underline underline-offset-4" style={{ color: 'var(--st-primary)' }}>
-          {l('العودة إلى المتجر', 'Back to store')}
+          {st('storefront.tracking.backToStore')}
         </Link>
       </div>
     </div>

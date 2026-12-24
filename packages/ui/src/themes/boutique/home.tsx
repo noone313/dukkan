@@ -20,9 +20,8 @@ import {
   money,
   pName,
 } from '../shared';
+import { useTheme } from '../shared/theme-context';
 import { boutiqueAppearanceSchema } from './schema';
-
-const t = (locale: 'ar' | 'en', ar: string, en: string) => (locale === 'ar' ? ar : en);
 
 // FIX: read boutique themeOptions (heroStyle, cardHover, showQuickAdd) with safe defaults
 export function boutiqueOptions(store: StoreView) {
@@ -31,6 +30,7 @@ export function boutiqueOptions(store: StoreView) {
 }
 
 export function Hero({ store, locale, base }: ThemeBaseProps) {
+  const { t } = useTheme();
   const opts = boutiqueOptions(store);
   const title = locale === 'ar' ? store.heroTitleAr : store.heroTitleEn;
   const subtitle = locale === 'ar' ? store.heroSubtitleAr : store.heroSubtitleEn;
@@ -40,7 +40,7 @@ export function Hero({ store, locale, base }: ThemeBaseProps) {
         <div className="flex items-center justify-center px-8 py-20 text-center md:px-16">
           <Reveal className="max-w-md">
             <p className="mb-6 text-[10px] tracking-[0.4em] uppercase text-[var(--st-muted)]">
-              {t(locale, 'المجموعة الجديدة', 'The new collection')}
+              {t('theme.boutique.hero.kicker')}
             </p>
             <h1 className="font-[family-name:var(--st-font-display)] text-5xl leading-[1.08] tracking-tight text-balance md:text-7xl">
               {title}
@@ -49,7 +49,7 @@ export function Hero({ store, locale, base }: ThemeBaseProps) {
               <p className="mx-auto mt-7 max-w-sm text-[15px] leading-8 text-[var(--st-muted)]">{subtitle}</p>
             ) : null}
             <Link href={`${base}/products`} className="st-underline mt-10 inline-flex items-center gap-2 text-[11px] tracking-[0.3em] uppercase">
-              {t(locale, 'اكتشف المجموعة', 'Discover the collection')}
+              {t('theme.boutique.hero.discoverCta')}
               <ArrowRight className="size-4 rtl:rotate-180" strokeWidth={1.4} />
             </Link>
           </Reveal>
@@ -80,7 +80,7 @@ export function Hero({ store, locale, base }: ThemeBaseProps) {
       <div className="absolute inset-0 bg-gradient-to-t from-[#14120f]/55 via-[#14120f]/15 to-[#14120f]/10" aria-hidden />
       <Reveal className="relative z-10 max-w-3xl px-6 pb-6 pt-24 text-center text-[#fbf8f2]">
         <p className="mb-7 text-[10px] tracking-[0.44em] uppercase opacity-85">
-          {t(locale, 'أزياء وإكسسوارات', 'Fashion & accessories')}
+          {t('theme.boutique.hero.subtitle')}
         </p>
         <h1 className="font-[family-name:var(--st-font-display)] text-5xl leading-[1.06] tracking-tight text-balance md:text-7xl">
           {title}
@@ -92,7 +92,7 @@ export function Hero({ store, locale, base }: ThemeBaseProps) {
           href={`${base}/products`}
           className="mt-11 inline-flex h-12 items-center gap-2 border border-[#fbf8f2]/70 px-9 text-[10.5px] tracking-[0.32em] uppercase transition-colors hover:bg-[#fbf8f2] hover:text-[#1c1a18]"
         >
-          {t(locale, 'تسوق المجموعة', 'Shop the collection')}
+          {t('theme.boutique.hero.shopCta')}
           <ArrowRight className="size-4 rtl:rotate-180" strokeWidth={1.4} />
         </Link>
       </Reveal>
@@ -101,10 +101,11 @@ export function Hero({ store, locale, base }: ThemeBaseProps) {
 }
 
 export function CategoryStrip({ locale, base, categories }: ThemeBaseProps) {
+  const { t } = useTheme();
   return (
     <section className="mx-auto max-w-7xl px-6 py-20 md:px-10">
       <p className="mb-12 text-center text-[10px] tracking-[0.4em] uppercase text-[var(--st-muted)]">
-        {t(locale, 'تصفح حسب القسم', 'Browse by category')}
+        {t('theme.boutique.home.browseByCategory')}
       </p>
       <div className="grid gap-x-6 gap-y-12 sm:grid-cols-2 md:grid-cols-3">
         {categories.map((c, i) => (
@@ -124,7 +125,7 @@ export function CategoryStrip({ locale, base, categories }: ThemeBaseProps) {
                   {locale === 'ar' ? c.nameAr : c.nameEn}
                 </span>
                 <span className="st-underline mt-2 inline-block text-[10px] tracking-[0.3em] uppercase text-[var(--st-muted)]">
-                  {t(locale, 'اكتشف', 'Explore')}
+                  {t('theme.boutique.home.explore')}
                 </span>
               </span>
             </Link>
@@ -136,6 +137,7 @@ export function CategoryStrip({ locale, base, categories }: ThemeBaseProps) {
 }
 
 export function ProductCard({ store, locale, base, product }: ThemeProductCardProps) {
+  const { t } = useTheme();
   const { current } = effectivePrice(product);
   const opts = boutiqueOptions(store);
   return (
@@ -161,7 +163,7 @@ export function ProductCard({ store, locale, base, product }: ThemeProductCardPr
           <AddToCartButton
             slug={store.slug}
             productId={product.id}
-            label={t(locale, 'أضف إلى السلة', 'Add to cart')}
+            label={t('storefront.product.addToCart')}
             className="pointer-events-auto h-10 translate-y-2 rounded-full bg-[var(--st-primary)] px-6 text-[10.5px] tracking-[0.22em] uppercase text-[var(--st-primary-fg)] opacity-0 shadow-[var(--st-shadow)] transition-all duration-500 group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100 max-md:translate-y-0 max-md:opacity-100"
           />
         </div>
@@ -182,12 +184,13 @@ export function ProductCard({ store, locale, base, product }: ThemeProductCardPr
 }
 
 export function ProductGridSection({ store, locale, base, categories, products, title, viewAllHref }: ThemeGridSectionProps) {
+  const { t } = useTheme();
   if (!products.length) return null;
   return (
     <section className="mx-auto max-w-7xl px-6 py-20 md:px-10">
       <div className="mb-14 text-center">
         <p className="mb-4 text-[10px] tracking-[0.4em] uppercase text-[var(--st-muted)]">
-          {t(locale, 'مختارات الدار', 'The house edit')}
+          {t('theme.boutique.home.houseEdit')}
         </p>
         <h2 className="font-[family-name:var(--st-font-display)] text-3xl tracking-tight md:text-5xl">{title}</h2>
       </div>
@@ -201,7 +204,7 @@ export function ProductGridSection({ store, locale, base, categories, products, 
       {viewAllHref ? (
         <div className="mt-16 text-center">
           <Link href={viewAllHref} className="st-underline text-[10.5px] tracking-[0.32em] uppercase text-[var(--st-muted)] hover:text-[var(--st-fg)]">
-            {t(locale, 'عرض كل القطع', 'View all pieces')}
+            {t('theme.boutique.home.viewAllPieces')}
           </Link>
         </div>
       ) : null}
@@ -210,6 +213,7 @@ export function ProductGridSection({ store, locale, base, categories, products, 
 }
 
 export function Home({ store, locale, base, categories, sections, featured, latest, viewAllHref }: ThemeHomeProps) {
+  const { t } = useTheme();
   const opts = boutiqueOptions(store);
   const showcase = featured.length > 0 ? featured : latest;
   const fresh = latest.length > 0 ? latest : featured;
@@ -228,10 +232,10 @@ export function Home({ store, locale, base, categories, sections, featured, late
         <section className="mx-auto max-w-7xl px-6 py-24 md:px-10">
           <div className="mb-14 text-center">
             <p className="mb-4 text-[10px] tracking-[0.4em] uppercase text-[var(--st-muted)]">
-              {t(locale, 'المجموعة الجديدة', 'The new collection')}
+              {t('theme.boutique.hero.kicker')}
             </p>
             <h2 className="font-[family-name:var(--st-font-display)] text-4xl tracking-tight md:text-5xl">
-              {t(locale, 'مختارات هذا الموسم', 'This season’s edit')}
+              {t('theme.boutique.home.seasonEdit')}
             </h2>
           </div>
           <div className="grid grid-cols-2 gap-x-5 gap-y-14 md:grid-cols-3 md:gap-x-8">
@@ -243,7 +247,7 @@ export function Home({ store, locale, base, categories, sections, featured, late
           </div>
           <div className="mt-16 text-center">
             <Link href={viewAllHref} className="st-underline text-[10.5px] tracking-[0.32em] uppercase text-[var(--st-muted)] hover:text-[var(--st-fg)]">
-              {t(locale, 'اكتشف كل القطع', 'Explore all pieces')}
+              {t('theme.boutique.home.exploreAllPieces')}
             </Link>
           </div>
         </section>
@@ -263,18 +267,18 @@ export function Home({ store, locale, base, categories, sections, featured, late
               </Reveal>
               <Reveal delay={120} className={cx('max-w-md', i % 2 === 1 && 'md:order-1 md:justify-self-end')}>
                 <p className="mb-5 text-[10px] tracking-[0.4em] uppercase text-[var(--st-muted)]">
-                  {t(locale, i === 0 ? 'قصتنا' : 'صناعتنا', i === 0 ? 'Our story' : 'Our craft')}
+                  {t(i === 0 ? 'theme.boutique.home.storyTab' : 'theme.boutique.home.craftTab')}
                 </p>
                 <h2 className="font-[family-name:var(--st-font-display)] text-4xl leading-tight tracking-tight md:text-5xl">
                   {locale === 'ar' ? c.nameAr : c.nameEn}
                 </h2>
                 <p className="mt-6 text-[15px] leading-8 text-[var(--st-muted)]">
                   {i === 0
-                    ? t(locale, 'قطع مختارة ببطء: قماش، جلد، ومعدن — تفاصيل هادئة تُصنع لتبقى.', 'Pieces chosen slowly: cloth, leather and metal — quiet details made to last.')
-                    : t(locale, 'تُغلَّف كل قطعة بيدين، وتصل إليك في علبة هدايا أنيقة.', 'Every piece is wrapped by hand and arrives in an elegant gift box.')}
+                    ? t('theme.boutique.home.craftBody1')
+                    : t('theme.boutique.home.craftBody2')}
                 </p>
                 <Link href={`${base}/c/${c.slug}`} className="st-underline mt-9 inline-flex items-center gap-2 text-[10.5px] tracking-[0.3em] uppercase">
-                  {t(locale, 'تصفح القسم', 'Browse the category')}
+                  {t('theme.boutique.home.browseCategory')}
                   <ArrowRight className="size-4 rtl:rotate-180" strokeWidth={1.4} />
                 </Link>
               </Reveal>
@@ -287,10 +291,10 @@ export function Home({ store, locale, base, categories, sections, featured, late
         <section className="mx-auto max-w-7xl px-6 py-24 md:px-10">
           <div className="mb-14 text-center">
             <p className="mb-4 text-[10px] tracking-[0.4em] uppercase text-[var(--st-muted)]">
-              {t(locale, 'وصل حديثًا', 'Just arrived')}
+              {t('theme.boutique.home.justArrived')}
             </p>
             <h2 className="font-[family-name:var(--st-font-display)] text-4xl tracking-tight md:text-5xl">
-              {t(locale, 'أحدث القطع', 'The latest pieces')}
+              {t('theme.boutique.home.latestPieces')}
             </h2>
           </div>
           <div className="grid grid-cols-2 gap-x-5 gap-y-14 md:grid-cols-4 md:gap-x-6">

@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { Minus, Plus, Trash2, X } from 'lucide-react';
 import { money, pName, ThemedImage } from './shared';
 import type { Locale, StoreView } from './types';
+import { useTheme } from './shared/theme-context';
 
 interface CartLine {
   id: string;
@@ -101,14 +102,15 @@ export function CartDrawer({ store, locale, base }: { store: StoreView; locale: 
   };
 
   const currency = cart?.currency ?? store.currency;
-  const t = {
-    title: locale === 'ar' ? 'سلة التسوق' : 'Your cart',
-    empty: locale === 'ar' ? 'سلتك فارغة حالياً.' : 'Your cart is empty.',
-    browse: locale === 'ar' ? 'تصفّح المنتجات' : 'Browse products',
-    subtotal: locale === 'ar' ? 'المجموع الفرعي' : 'Subtotal',
-    shippingNote: locale === 'ar' ? 'الشحن والضرائب تُحسب عند الدفع.' : 'Shipping and taxes calculated at checkout.',
-    checkout: locale === 'ar' ? 'إتمام الشراء' : 'Checkout',
-    viewCart: locale === 'ar' ? 'عرض السلة' : 'View full cart',
+  const { t } = useTheme();
+  const copy = {
+    title: t('storefront.cart.yourCart'),
+    empty: t('storefront.cart.emptyDrawer'),
+    browse: t('storefront.cart.browse'),
+    subtotal: t('storefront.cart.subtotal'),
+    shippingNote: t('storefront.cart.shippingNoteShort'),
+    checkout: t('storefront.cart.checkout'),
+    viewCart: t('storefront.cart.viewCart'),
   };
 
   return (
@@ -122,11 +124,11 @@ export function CartDrawer({ store, locale, base }: { store: StoreView; locale: 
         className="st-drawer fixed inset-y-0 end-0 z-[81] flex w-full max-w-md flex-col border-s border-[var(--st-border)] bg-[var(--st-bg)] text-[var(--st-fg)] shadow-[var(--st-shadow)]"
         role="dialog"
         aria-modal="true"
-        aria-label={t.title}
+        aria-label={copy.title}
       >
         <header className="flex items-center justify-between border-b border-[var(--st-border)] px-5 py-4">
           <h2 className="font-[family-name:var(--st-font-display)] text-lg">
-            {t.title}
+            {copy.title}
             {cart && cart.count > 0 ? (
               <span className="ms-2 text-xs text-[var(--st-muted)]">({cart.count})</span>
             ) : null}
@@ -135,7 +137,7 @@ export function CartDrawer({ store, locale, base }: { store: StoreView; locale: 
             type="button"
             onClick={() => setOpen(false)}
             className="grid size-9 place-items-center rounded-full border border-[var(--st-border)] transition-colors hover:bg-[color-mix(in_srgb,var(--st-fg)_6%,transparent)]"
-            aria-label="Close"
+            aria-label={t('storefront.general.close')}
           >
             <X className="size-4" />
           </ThemeButton>
@@ -145,13 +147,13 @@ export function CartDrawer({ store, locale, base }: { store: StoreView; locale: 
           {!cart || cart.items.length === 0 ? (
             <div className="grid h-full place-items-center text-center">
               <div>
-                <p className="text-sm text-[var(--st-muted)]">{t.empty}</p>
+                <p className="text-sm text-[var(--st-muted)]">{copy.empty}</p>
                 <Link
                   href={`${base}/products`}
                   onClick={() => setOpen(false)}
                   className="mt-4 inline-flex h-10 items-center rounded-full bg-[var(--st-primary)] px-5 text-sm text-[var(--st-primary-fg)]"
                 >
-                  {t.browse}
+                  {copy.browse}
                 </Link>
               </div>
             </div>
@@ -223,23 +225,23 @@ export function CartDrawer({ store, locale, base }: { store: StoreView; locale: 
         {cart && cart.items.length > 0 ? (
           <footer className="space-y-3 border-t border-[var(--st-border)] px-5 py-4">
             <div className="flex items-center justify-between text-sm">
-              <span className="text-[var(--st-muted)]">{t.subtotal}</span>
+              <span className="text-[var(--st-muted)]">{copy.subtotal}</span>
               <span className="font-medium">{money(cart.subtotal, currency, locale)}</span>
             </div>
-            <p className="text-[11px] text-[var(--st-muted)]">{t.shippingNote}</p>
+            <p className="text-[11px] text-[var(--st-muted)]">{copy.shippingNote}</p>
             <Link
               href={`${base}/checkout`}
               onClick={() => setOpen(false)}
               className="flex h-12 items-center justify-center rounded-[calc(var(--st-radius)*0.8)] bg-[var(--st-primary)] text-sm font-medium tracking-wide text-[var(--st-primary-fg)] transition-opacity hover:opacity-90"
             >
-              {t.checkout}
+              {copy.checkout}
             </Link>
             <Link
               href={`${base}/cart`}
               onClick={() => setOpen(false)}
               className="block text-center text-xs uppercase tracking-[0.16em] text-[var(--st-muted)] hover:text-[var(--st-primary)]"
             >
-              {t.viewCart}
+              {copy.viewCart}
             </Link>
           </footer>
         ) : null}

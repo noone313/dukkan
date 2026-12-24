@@ -4,17 +4,17 @@
 import Link from 'next/link';
 import type { ThemeListingProps } from '../types';
 import { Reveal, cx } from '../shared';
+import { useTheme } from '../shared/theme-context';
 import { ProductCard, boutiqueOptions } from './home';
 
-const t = (locale: 'ar' | 'en', ar: string, en: string) => (locale === 'ar' ? ar : en);
-
 export function Listing({ store, locale, base, categories, products, meta, path, query, title }: ThemeListingProps) {
+  const { t } = useTheme();
   const opts = boutiqueOptions(store);
   const activeCategory = query.category ? categories.find((c) => c.slug === query.category) : null;
   const sortOptions = [
-    { value: 'newest', label: t(locale, 'الأحدث', 'Newest') },
-    { value: 'price_asc', label: t(locale, 'الأقل سعرًا', 'Price · low to high') },
-    { value: 'price_desc', label: t(locale, 'الأعلى سعرًا', 'Price · high to low') },
+    { value: 'newest', label: t('storefront.sort.newest') },
+    { value: 'price_asc', label: t('theme.boutique.listing.sortPriceAsc') },
+    { value: 'price_desc', label: t('theme.boutique.listing.sortPriceDesc') },
   ];
   const href = (next: { sort?: string; category?: string | null; page?: number }) => {
     const p = new URLSearchParams();
@@ -37,18 +37,18 @@ export function Listing({ store, locale, base, categories, products, meta, path,
     >
       <div className="mx-auto max-w-2xl text-center">
         <p className="text-[10px] tracking-[0.4em] uppercase text-[var(--st-muted)]">
-          {t(locale, `${meta.total} قطعة`, `${meta.total} pieces`)}
+          {t('theme.boutique.listing.count', { count: meta.total })}
         </p>
         <h1 className="mt-5 font-[family-name:var(--st-font-display)] text-4xl leading-tight tracking-tight md:text-6xl">{title}</h1>
         <p className="mt-6 text-[14.5px] leading-8 text-[var(--st-muted)]">
-          {t(locale, 'مجموعة صغيرة تتجدد بهدوء. اختر القطعة التي تشبهك.', 'A small collection, quietly renewed. Choose the piece that feels like you.')}
+          {t('theme.boutique.listing.intro')}
         </p>
       </div>
 
       <div className="mt-12 flex flex-col items-center gap-5">
         <nav className="flex flex-wrap justify-center gap-x-7 gap-y-3 text-[10.5px] tracking-[0.24em] uppercase">
           <Link href={href({ category: null, page: 1 })} className={cx('transition-colors hover:text-[var(--st-fg)]', !activeCategory ? 'text-[var(--st-fg)] underline underline-offset-4' : 'text-[var(--st-muted)]')}>
-            {t(locale, 'الكل', 'All')}
+            {t('storefront.categories.all')}
           </Link>
           {categories.map((c) => (
             <Link
@@ -78,7 +78,7 @@ export function Listing({ store, locale, base, categories, products, meta, path,
 
       {products.length === 0 ? (
         <p className="py-24 text-center text-[15px] text-[var(--st-muted)]">
-          {t(locale, 'لا توجد قطع مطابقة.', 'No pieces match this view.')}
+          {t('theme.boutique.listing.empty')}
         </p>
       ) : (
         <div className="grid grid-cols-2 gap-x-5 gap-y-16 pt-16 md:grid-cols-3 md:gap-x-8">
@@ -93,15 +93,15 @@ export function Listing({ store, locale, base, categories, products, meta, path,
       {meta.totalPages > 1 ? (
         <div className="mt-20 flex items-center justify-center gap-10 text-[10.5px] tracking-[0.26em] uppercase">
           {meta.hasPrev ? (
-            <Link href={href({ page: meta.page - 1 })} className="st-underline">{t(locale, 'السابق', 'Previous')}</Link>
+            <Link href={href({ page: meta.page - 1 })} className="st-underline">{t('storefront.nav.previous')}</Link>
           ) : (
-            <span className="opacity-30">{t(locale, 'السابق', 'Previous')}</span>
+            <span className="opacity-30">{t('storefront.nav.previous')}</span>
           )}
           <span className="text-[var(--st-muted)]">{meta.page} / {meta.totalPages}</span>
           {meta.hasNext ? (
-            <Link href={href({ page: meta.page + 1 })} className="st-underline">{t(locale, 'التالي', 'Next')}</Link>
+            <Link href={href({ page: meta.page + 1 })} className="st-underline">{t('storefront.nav.next')}</Link>
           ) : (
-            <span className="opacity-30">{t(locale, 'التالي', 'Next')}</span>
+            <span className="opacity-30">{t('storefront.nav.next')}</span>
           )}
         </div>
       ) : null}
