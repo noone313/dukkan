@@ -23,6 +23,12 @@ export default defineConfig({
       url: 'http://localhost:4000/api/health',
       reuseExistingServer: !process.env.CI,
       timeout: 180_000,
+      // E2E-only headroom: the suite creates many orders from one localhost IP in a
+      // short window. Production defaults stay tighter (30/min per IP, 5/10min per phone).
+      env: {
+        CHECKOUT_RATE_LIMIT_PER_IP: '200',
+        CHECKOUT_PHONE_LIMIT: '50',
+      },
     },
     {
       command: 'pnpm --filter @dukkan/web dev',

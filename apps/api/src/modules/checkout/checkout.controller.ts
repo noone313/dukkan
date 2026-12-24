@@ -30,12 +30,18 @@ function cartCookieName(slug: string) {
   return `cart_${slug.slice(0, 30)}`;
 }
 
+// Per-IP checkout limit. Iraqi mobile carriers put many customers behind one IP (CGNAT),
+// so keep it generous and allow tuning via env. Per (store + phone) abuse protection lives
+// in CheckoutService (CHECKOUT_PHONE_LIMIT / CHECKOUT_PHONE_WINDOW_MS).
+const CHECKOUT_IP_LIMIT = Number(process.env.CHECKOUT_RATE_LIMIT_PER_IP ?? 30);
+const CHECKOUT_IP_WINDOW_MS = Number(process.env.CHECKOUT_RATE_WINDOW_MS ?? 60_000);
+
 @ApiTags('checkout')
 @Controller('storefront/:slug/checkout')
 export class CheckoutController {
   constructor(private readonly checkout: CheckoutService) {}
 
-  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @Throttle({ default: { limit: CHECKOUT_IP_LIMIT, ttl: CHECKOUT_IP_WINDOW_MS } })
   @Post()
   async create(
     @Param('slug') slug: string,

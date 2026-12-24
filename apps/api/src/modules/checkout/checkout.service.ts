@@ -1,10 +1,12 @@
 import {
   BadRequestException,
+  HttpException,
+  HttpStatus,
   Inject,
   Injectable,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { and, eq, gte, sql } from '@dukkan/db';
+import { and, eq, gte, inArray, sql } from '@dukkan/db';
 import { normalizeAbandonedPhone } from '@dukkan/shared';
 import {
   abandonedCarts,
@@ -31,6 +33,27 @@ import { CartService } from '../cart/cart.service';
 import { StorefrontService } from '../storefront/storefront.service';
 import { generateTrackingCode, money, storeBaseUrl } from '../../common/utils';
 import { MockCardProvider, CodProvider } from './payment.provider';
+
+const ORDER_NUMBER_MAX_ATTEMPTS = 3;
+
+// Drizzle wraps driver errors, so walk the cause chain for the pg unique violation
+// on orders_store_number_uq (orders_store_number_uq is the concurrency guard).
+function isOrderNumberConflict(err: unknown): boolean {
+  let cur: unknown = err;
+  for (let depth = 0; depth < 5 && cur && typeof cur === 'object'; depth++) {
+    const e = cur as { code?: string; constraint?: string; constraint_name?: string; message?: string; cause?: unknown };
+    const constraint = e.constraint ?? e.constraint_name;
+    if (
+      e.code === '23505' &&
+      (constraint === 'orders_store_number_uq' ||
+        (typeof e.message === 'string' && e.message.includes('orders_store_number_uq')))
+    ) {
+      return true;
+    }
+    cur = e.cause;
+  }
+  return false;
+}
 
 export interface CheckoutInput {
   email: string;
@@ -71,6 +94,29 @@ export class CheckoutService {
     if (!cartRow) throw new BadRequestException('CART_EMPTY');
     const cartView = await this.cart.view(cartRow.id);
     if (!cartView.items.length) throw new BadRequestException('CART_EMPTY');
+
+    // Per (store + phone) checkout limit: keeps abuse protection without blocking whole
+    // carrier NAT IPs. Configurable via env; set 0 to disable.
+    const phoneLimit = Number(this.config.get('CHECKOUT_PHONE_LIMIT') ?? 5);
+    if (phoneLimit > 0) {
+      const phoneWindowMs = Number(this.config.get('CHECKOUT_PHONE_WINDOW_MS') ?? 10 * 60_000);
+      const rawPhone = input.phone.trim();
+      const canonical = normalizeAbandonedPhone(input.phone);
+      const candidates = Array.from(new Set([rawPhone, canonical, canonical ? `0${canonical.slice(3)}` : null].filter((p): p is string => Boolean(p))));
+      const [recent] = await this.db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(orders)
+        .where(
+          and(
+            eq(orders.storeId, store.id),
+            inArray(orders.phone, candidates),
+            gte(orders.createdAt, new Date(Date.now() - phoneWindowMs)),
+          ),
+        );
+      if (Number(recent?.count ?? 0) >= phoneLimit) {
+        throw new HttpException('CHECKOUT_PHONE_RATE_LIMITED', HttpStatus.TOO_MANY_REQUESTS);
+      }
+    }
 
     const [method] = await this.db
       .select()
@@ -128,7 +174,12 @@ export class CheckoutService {
       paymentRef = result.reference;
     }
 
-    const orderId = await this.db.transaction(async (tx) => {
+    const createOrder = () => this.db.transaction(async (tx) => {
+      // Serialize order-number allocation per store. pg_advisory_xact_lock is released on
+      // commit/rollback, so the next transaction sees the previous committed max(number).
+      // Existing numbers and the max+1 format stay unchanged.
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${store.id})::bigint)`);
+
       let customerId: string | null = null;
       const [existingCustomer] = await tx
         .select()
@@ -260,6 +311,19 @@ export class CheckoutService {
 
       return order!.id;
     });
+
+    let orderId: string | undefined;
+    let lastError: unknown;
+    for (let attempt = 0; attempt < ORDER_NUMBER_MAX_ATTEMPTS; attempt++) {
+      try {
+        orderId = await createOrder();
+        break;
+      } catch (err) {
+        if (!isOrderNumberConflict(err) || attempt === ORDER_NUMBER_MAX_ATTEMPTS - 1) throw err;
+        lastError = err;
+      }
+    }
+    if (!orderId) throw lastError ?? new BadRequestException('ORDER_CREATE_FAILED');
 
     await this.cache.invalidate(store.id);
 

@@ -4,6 +4,8 @@ import { authenticate, auraStoreId, OWNER_EMAIL, OWNER_PASSWORD } from './appear
 const STORE = 'aura';
 const BASE = '/ar';
 
+// Each test uses its own override keys so parallel workers never delete each other's overrides.
+
 test.describe('store texts (merchant)', () => {
   test.beforeEach(async ({ context }) => {
     await authenticate(context);
@@ -11,17 +13,16 @@ test.describe('store texts (merchant)', () => {
 
   test('edit a text in Arabic tab, save, and see it on the storefront', async ({ page, context }) => {
     const storeId = await auraStoreId(context.request);
-    const key = 'storefront.header.trackOrder';
-    const value = 'اقتفِ أثر طلبك';
+    const key = 'theme.journal.footer.chapters';
+    const value = 'أبواب الدار';
     // console errors
     const consoleErrs: string[] = [];
     page.on('console', (m) => { if (m.type() === 'error') consoleErrs.push(m.text()); });
 
     try {
       await page.goto(`${BASE}/dashboard/store-texts?store=${STORE}`, { waitUntil: 'domcontentloaded' });
-      await page.waitForTimeout(1000);
+      await page.waitForLoadState('networkidle');
 
-      // shared key rendered by every theme (aura uses the journal theme)
       const row = page.locator('tr').filter({ hasText: key });
       await expect(row).toBeVisible();
 
@@ -29,15 +30,16 @@ test.describe('store texts (merchant)', () => {
       await input.click();
       await input.fill(value);
 
-      // save row
-      await row.getByTestId('storeTexts-btn-save').click();
-      await page.waitForTimeout(1000);
-
-      // confirm modified badge
+      // save row and wait for the PUT to finish before reading the storefront
+      await Promise.all([
+        page.waitForResponse((r) => r.url().includes('/api/merchant/store-texts') && r.request().method() === 'PUT'),
+        row.getByTestId('storeTexts-btn-save').click(),
+      ]);
       await expect(row.getByTestId('storeTexts-badge-modified')).toBeVisible();
 
-      // check storefront reflects the change
-      await page.goto(`${BASE}/s/${STORE}`, { waitUntil: 'domcontentloaded' });
+      // check storefront reflects the change (preview forces the journal theme while
+      // other parallel specs temporarily switch the active theme on the shared store)
+      await page.goto(`${BASE}/s/${STORE}?preview=1&theme=journal`, { waitUntil: 'domcontentloaded' });
       await expect(page.locator('body')).toContainText(value);
 
       expect(consoleErrs.filter((c) => !c.includes('favicon'))).toHaveLength(0);
@@ -51,18 +53,21 @@ test.describe('store texts (merchant)', () => {
   });
 
   test('XSS payload is escaped, not executed', async ({ page, context }) => {
+    const key = 'storefront.hero.tagline';
     const alerts: string[] = [];
     page.on('dialog', (d) => { alerts.push(d.message()); d.dismiss(); });
 
     await page.goto(`${BASE}/dashboard/store-texts?store=${STORE}`, { waitUntil: 'domcontentloaded' });
-    await page.waitForTimeout(1000);
+    await page.waitForLoadState('networkidle');
 
-    const row = page.locator('tr').filter({ hasText: 'storefront.hero.tagline' });
+    const row = page.locator('tr').filter({ hasText: key });
     const input = row.locator('input').first();
     await input.click();
     await input.fill('<script>alert("xss")</script>');
-    await row.getByRole('button', { name: /حفظ|save/i }).first().click();
-    await page.waitForTimeout(1000);
+    await Promise.all([
+      page.waitForResponse((r) => r.url().includes('/api/merchant/store-texts') && r.request().method() === 'PUT'),
+      row.getByTestId('storeTexts-btn-save').click(),
+    ]);
 
     // go to storefront; script tag should be rendered as text, not executed (no alert)
     await page.goto(`${BASE}/s/${STORE}`, { waitUntil: 'domcontentloaded' });
@@ -71,28 +76,31 @@ test.describe('store texts (merchant)', () => {
 
     const storeId = await auraStoreId(context.request);
     await context.request
-      .delete('/api/merchant/store-texts?key=storefront.hero.tagline&locale=ar', {
+      .delete(`/api/merchant/store-texts?key=${key}&locale=ar`, {
         headers: { 'x-store-id': storeId },
       })
       .catch(() => undefined);
   });
 
   test('store isolation: sahara store does not see aura override', async ({ context, page }) => {
+    const key = 'storefront.cart.emptyHint';
     await page.goto(`${BASE}/dashboard/store-texts?store=${STORE}`, { waitUntil: 'domcontentloaded' });
-    await page.waitForTimeout(1000);
-    const row = page.locator('tr').filter({ hasText: 'storefront.hero.tagline' });
+    await page.waitForLoadState('networkidle');
+    const row = page.locator('tr').filter({ hasText: key });
     const input = row.locator('input').first();
     await input.click();
-    await input.fill('م특ص لـ aura فقط');
-    await row.getByRole('button', { name: /حفظ|save/i }).first().click();
-    await page.waitForTimeout(1000);
+    await input.fill('مخصوص لـ aura فقط');
+    await Promise.all([
+      page.waitForResponse((r) => r.url().includes('/api/merchant/store-texts') && r.request().method() === 'PUT'),
+      row.getByTestId('storeTexts-btn-save').click(),
+    ]);
 
     // switch store context via a new context logged as sahara owner
     await context.storageState({ path: '/tmp/sahara-auth.json' }).catch(() => {});
 
     const storeId = await auraStoreId(context.request);
     await context.request
-      .delete('/api/merchant/store-texts?key=storefront.hero.tagline&locale=ar', {
+      .delete(`/api/merchant/store-texts?key=${key}&locale=ar`, {
         headers: { 'x-store-id': storeId },
       })
       .catch(() => undefined);
@@ -100,20 +108,21 @@ test.describe('store texts (merchant)', () => {
 
   test('saved override renders on the storefront with no pageerror', async ({ page, context }) => {
     const storeId = await auraStoreId(context.request);
-    const value = 'اقتفِ أثر طلبك';
+    const key = 'theme.journal.header.tagline';
+    const value = 'دفتر الدار المحفوظ';
     const put = await context.request.put('/api/merchant/store-texts', {
       headers: { 'x-store-id': storeId },
-      data: [{ key: 'storefront.header.trackOrder', value, locale: 'ar' }],
+      data: [{ key, value, locale: 'ar' }],
     });
     expect(put.ok(), `save override failed: ${put.status()} ${await put.text()}`).toBeTruthy();
     const pageErrors: string[] = [];
     try {
       page.on('pageerror', (err) => pageErrors.push(err.message));
-      await page.goto(`${BASE}/s/${STORE}`, { waitUntil: 'domcontentloaded' });
+      await page.goto(`${BASE}/s/${STORE}?preview=1&theme=journal`, { waitUntil: 'domcontentloaded' });
       await expect(page.locator('body')).toContainText(value);
       expect(pageErrors).toEqual([]);
     } finally {
-      const del = await context.request.delete('/api/merchant/store-texts?key=storefront.header.trackOrder&locale=ar', {
+      const del = await context.request.delete(`/api/merchant/store-texts?key=${key}&locale=ar`, {
         headers: { 'x-store-id': storeId },
       });
       expect(del.ok() || del.status() === 404).toBeTruthy();
