@@ -4,17 +4,17 @@
 import Link from 'next/link';
 import type { ThemeListingProps } from '../types';
 import { cx } from '../shared';
+import { useTheme } from '../shared/theme-context';
 import { ProductCard, minimalGridClass, minimalOptions } from './home';
 
-const t = (locale: 'ar' | 'en', ar: string, en: string) => (locale === 'ar' ? ar : en);
-
 export function Listing({ store, locale, base, categories, products, meta, path, query, title }: ThemeListingProps) {
+  const { t } = useTheme();
   const opts = minimalOptions(store);
   const activeCategory = query.category ? categories.find((c) => c.slug === query.category) : null;
   const sortOptions = [
-    { value: 'newest', label: t(locale, 'الأحدث', 'Newest') },
-    { value: 'price_asc', label: t(locale, 'الأقل سعرًا', 'Price · low to high') },
-    { value: 'price_desc', label: t(locale, 'الأعلى سعرًا', 'Price · high to low') },
+    { value: 'newest', label: t('storefront.sort.newest') },
+    { value: 'price_asc', label: t('theme.minimal.listing.sortAsc') },
+    { value: 'price_desc', label: t('theme.minimal.listing.sortDesc') },
   ];
   const href = (next: { sort?: string; category?: string | null; page?: number }) => {
     const p = new URLSearchParams();
@@ -38,7 +38,7 @@ export function Listing({ store, locale, base, categories, products, meta, path,
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--st-border)] pb-5">
         <div>
           <p className="text-[11px] tracking-[0.14em] text-[var(--st-muted)] uppercase">
-            {t(locale, `${meta.total} منتج`, `${meta.total} products`)}
+            {t('storefront.messages.countProducts', { count: meta.total })}
           </p>
           <h1 className="mt-2 font-[family-name:var(--st-font-display)] text-2xl font-medium tracking-tight md:text-3xl">{title}</h1>
         </div>
@@ -58,12 +58,12 @@ export function Listing({ store, locale, base, categories, products, meta, path,
         </div>
       </div>
 
-      <nav className="flex flex-wrap gap-x-6 gap-y-1 py-4 text-[12px] text-[var(--st-muted)]" aria-label={t(locale, 'الأقسام', 'Categories')}>
+      <nav className="flex flex-wrap gap-x-6 gap-y-1 py-4 text-[12px] text-[var(--st-muted)]" aria-label={t('storefront.header.categories')}>
         <Link
           href={href({ category: null, page: 1 })}
           className={cx('inline-flex min-h-7 items-center underline-offset-4 hover:text-[var(--st-fg)] hover:underline', !activeCategory && 'text-[var(--st-fg)] underline')}
         >
-          {t(locale, 'الكل', 'All')}
+          {t('storefront.categories.all')}
         </Link>
         {categories.map((c) => (
           <Link
@@ -81,7 +81,7 @@ export function Listing({ store, locale, base, categories, products, meta, path,
 
       {products.length === 0 ? (
         <p className="py-20 text-center text-[13px] text-[var(--st-muted)]">
-          {t(locale, 'لا توجد منتجات مطابقة.', 'No products match this view.')}
+          {t('theme.minimal.listing.empty')}
         </p>
       ) : (
         <div className={`grid gap-x-4 gap-y-10 pt-4 md:gap-x-6 ${minimalGridClass(opts.gridColumns)}`} data-testid="minimal-grid">
@@ -95,18 +95,18 @@ export function Listing({ store, locale, base, categories, products, meta, path,
         <div className="mt-12 flex items-center justify-center gap-8 text-[12px] text-[var(--st-muted)]">
           {meta.hasPrev ? (
             <Link href={href({ page: meta.page - 1 })} className="inline-flex min-h-7 items-center underline-offset-4 hover:text-[var(--st-fg)] hover:underline">
-              {t(locale, 'السابق', 'Previous')}
+              {t('storefront.nav.previous')}
             </Link>
           ) : (
-            <span className="opacity-40">{t(locale, 'السابق', 'Previous')}</span>
+            <span className="opacity-40">{t('storefront.nav.previous')}</span>
           )}
           <span className="tabular-nums">{meta.page} / {meta.totalPages}</span>
           {meta.hasNext ? (
             <Link href={href({ page: meta.page + 1 })} className="inline-flex min-h-7 items-center underline-offset-4 hover:text-[var(--st-fg)] hover:underline">
-              {t(locale, 'التالي', 'Next')}
+              {t('storefront.nav.next')}
             </Link>
           ) : (
-            <span className="opacity-40">{t(locale, 'التالي', 'Next')}</span>
+            <span className="opacity-40">{t('storefront.nav.next')}</span>
           )}
         </div>
       ) : null}

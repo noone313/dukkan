@@ -17,9 +17,8 @@ import {
   money,
   pName,
 } from '../shared';
+import { useTheme } from '../shared/theme-context';
 import { minimalAppearanceSchema } from './schema';
-
-const t = (locale: 'ar' | 'en', ar: string, en: string) => (locale === 'ar' ? ar : en);
 
 export function minimalOptions(store: StoreView) {
   const parsed = minimalAppearanceSchema.safeParse(store.themeOptions?.minimal ?? {});
@@ -31,12 +30,13 @@ export function minimalGridClass(cols: '2' | '3' | '4') {
 }
 
 export function Hero({ store, locale, base }: ThemeBaseProps) {
+  const { t } = useTheme();
   const title = (locale === 'ar' ? store.heroTitleAr : store.heroTitleEn) ?? store.name;
   const subtitle = locale === 'ar' ? store.heroSubtitleAr : store.heroSubtitleEn;
   return (
     <section className="mx-auto max-w-6xl px-5 pb-6 pt-10 md:pt-14" data-testid="hero">
       <p className="text-[11px] tracking-[0.16em] text-[var(--st-muted)] uppercase">
-        {t(locale, 'أساسيات يومية', 'Everyday essentials')}
+        {t('theme.minimal.hero.kicker')}
       </p>
       <div className="mt-4 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <h1 className="max-w-2xl font-[family-name:var(--st-font-display)] text-2xl font-medium leading-tight tracking-tight text-balance md:text-4xl">
@@ -48,7 +48,7 @@ export function Hero({ store, locale, base }: ThemeBaseProps) {
             href={`${base}/products`}
             className="mt-3 inline-flex min-h-8 items-center text-[12px] text-[var(--st-fg)] underline decoration-[var(--st-fg)] underline-offset-4 hover:text-[var(--st-muted)]"
           >
-            {t(locale, 'تسوق المجموعة', 'Shop the collection')}
+            {t('theme.minimal.hero.cta')}
           </Link>
         </div>
       </div>
@@ -66,11 +66,12 @@ export function Hero({ store, locale, base }: ThemeBaseProps) {
 }
 
 export function CategoryStrip({ locale, base, categories }: ThemeBaseProps) {
+  const { t } = useTheme();
   if (!categories.length) return null;
   return (
     <section className="mx-auto max-w-6xl px-5 py-6">
-      <p className="text-[11px] tracking-[0.16em] text-[var(--st-muted)] uppercase">{t(locale, 'الأقسام', 'Categories')}</p>
-      <nav className="mt-3 flex flex-wrap gap-x-6 gap-y-1" aria-label={t(locale, 'الأقسام', 'Categories')}>
+      <p className="text-[11px] tracking-[0.16em] text-[var(--st-muted)] uppercase">{t('storefront.header.categories')}</p>
+      <nav className="mt-3 flex flex-wrap gap-x-6 gap-y-1" aria-label={t('storefront.header.categories')}>
         {categories.slice(0, 8).map((c) => (
           <Link
             key={c.id}
@@ -86,6 +87,7 @@ export function CategoryStrip({ locale, base, categories }: ThemeBaseProps) {
 }
 
 export function ProductCard({ store, locale, base, product }: ThemeProductCardProps) {
+  const { t } = useTheme();
   const { current } = effectivePrice(product);
   const opts = minimalOptions(store);
   const soldOut = product.stock <= 0;
@@ -117,7 +119,7 @@ export function ProductCard({ store, locale, base, product }: ThemeProductCardPr
           slug={store.slug}
           productId={product.id}
           disabled={soldOut}
-          label={soldOut ? t(locale, 'نفد المخزون', 'Sold out') : t(locale, 'أضف', 'Add')}
+          label={soldOut ? t('storefront.product.soldOut') : t('storefront.product.addShort')}
           openDrawer={false}
           className="mt-2 inline-flex min-h-6 items-center py-0.5 text-[11px] text-[var(--st-muted)] underline-offset-4 hover:text-[var(--st-fg)] hover:underline disabled:cursor-not-allowed disabled:opacity-50"
         />
@@ -127,6 +129,7 @@ export function ProductCard({ store, locale, base, product }: ThemeProductCardPr
 }
 
 export function ProductGridSection({ store, locale, base, categories, products, title, viewAllHref }: ThemeGridSectionProps) {
+  const { t } = useTheme();
   const opts = minimalOptions(store);
   if (!products.length) return null;
   return (
@@ -135,7 +138,7 @@ export function ProductGridSection({ store, locale, base, categories, products, 
         <h2 className="font-[family-name:var(--st-font-display)] text-lg font-medium tracking-tight md:text-xl">{title}</h2>
         {viewAllHref ? (
           <Link href={viewAllHref} className="inline-flex min-h-7 items-center text-[12px] text-[var(--st-muted)] underline-offset-4 hover:text-[var(--st-fg)] hover:underline">
-            {t(locale, 'عرض الكل', 'View all')}
+            {t('storefront.product.viewAll')}
           </Link>
         ) : null}
       </div>
@@ -149,6 +152,7 @@ export function ProductGridSection({ store, locale, base, categories, products, 
 }
 
 export function Home({ store, locale, base, categories, sections, featured, latest, viewAllHref }: ThemeHomeProps) {
+  const { t } = useTheme();
   const opts = minimalOptions(store);
   const showcase = featured.length > 0 ? featured : latest;
   const fresh = latest.length > 0 ? latest : featured;
@@ -169,10 +173,10 @@ export function Home({ store, locale, base, categories, sections, featured, late
         <section className="mx-auto max-w-6xl px-5 py-10">
           <div className="mb-6 flex items-end justify-between gap-4">
             <h2 className="font-[family-name:var(--st-font-display)] text-lg font-medium tracking-tight md:text-xl">
-              {t(locale, 'مختارات', 'Selected')}
+              {t('theme.minimal.home.selected')}
             </h2>
             <Link href={viewAllHref} className="inline-flex min-h-7 items-center text-[12px] text-[var(--st-muted)] underline-offset-4 hover:text-[var(--st-fg)] hover:underline">
-              {t(locale, 'عرض الكل', 'View all')}
+              {t('storefront.product.viewAll')}
             </Link>
           </div>
           <div className={`grid gap-x-4 gap-y-10 md:gap-x-6 ${grid}`} data-testid="minimal-featured-grid">
@@ -186,7 +190,7 @@ export function Home({ store, locale, base, categories, sections, featured, late
       {sections.includes('newArrivals') && fresh.length > 0 ? (
         <section className="mx-auto max-w-6xl px-5 py-10">
           <h2 className="mb-6 font-[family-name:var(--st-font-display)] text-lg font-medium tracking-tight md:text-xl">
-            {t(locale, 'وصل حديثًا', 'New arrivals')}
+            {t('theme.minimal.home.newArrivalsTitle')}
           </h2>
           <div className={`grid gap-x-4 gap-y-10 md:gap-x-6 ${grid}`}>
             {fresh.slice(0, Number(opts.gridColumns) * 2).map((p) => (

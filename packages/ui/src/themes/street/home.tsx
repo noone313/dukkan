@@ -19,9 +19,8 @@ import {
   money,
   pName,
 } from '../shared';
+import { useTheme } from '../shared/theme-context';
 import { streetAppearanceSchema } from './schema';
-
-const t = (locale: 'ar' | 'en', ar: string, en: string) => (locale === 'ar' ? ar : en);
 
 export function streetOptions(store: StoreView) {
   const parsed = streetAppearanceSchema.safeParse(store.themeOptions?.street ?? {});
@@ -33,6 +32,7 @@ export function streetGridClass(cols: '2' | '3' | '4') {
 }
 
 export function Hero({ store, locale, base }: ThemeBaseProps) {
+  const { t } = useTheme();
   const title = (locale === 'ar' ? store.heroTitleAr : store.heroTitleEn) ?? store.name;
   const subtitle = locale === 'ar' ? store.heroSubtitleAr : store.heroSubtitleEn;
   return (
@@ -40,7 +40,7 @@ export function Hero({ store, locale, base }: ThemeBaseProps) {
       <div className="mx-auto grid max-w-[1400px] gap-10 px-4 py-10 md:grid-cols-[1.15fr_0.85fr] md:items-end md:px-8 md:py-16">
         <div>
           <p className="inline-block -rotate-2 border-2 border-[var(--st-primary)] bg-[var(--st-accent)] px-3 py-1 text-[11px] font-extrabold uppercase text-[var(--st-accent-fg)] shadow-[3px_3px_0_0_var(--st-primary)]">
-            {t(locale, 'ستريت وير · دفعة جديدة', 'Streetwear · New drop')}
+            {t('theme.street.hero.kicker')}
           </p>
           <h1 className="mt-6 font-[family-name:var(--st-font-display)] text-[clamp(2.8rem,9vw,6.5rem)] font-black uppercase leading-[0.88] tracking-[-0.04em]">
             {title}
@@ -54,7 +54,7 @@ export function Hero({ store, locale, base }: ThemeBaseProps) {
             href={`${base}/products`}
             className="mt-8 inline-flex min-h-12 items-center gap-2 border-2 border-[var(--st-primary)] bg-[var(--st-primary)] px-7 text-sm font-extrabold uppercase text-[var(--st-primary-fg)] shadow-[var(--st-shadow)] transition-transform hover:-translate-y-0.5"
           >
-            {t(locale, 'تسوق الآن', 'Shop now')}
+            {t('storefront.hero.shopNow')}
             <ArrowRight className="size-4 rtl:rotate-180" strokeWidth={2.6} />
           </Link>
         </div>
@@ -69,7 +69,7 @@ export function Hero({ store, locale, base }: ThemeBaseProps) {
             />
           </div>
           <span className="absolute -bottom-4 start-4 inline-block -rotate-3 border-2 border-[var(--st-primary)] bg-[var(--st-bg)] px-3 py-1 text-[11px] font-extrabold uppercase text-[var(--st-fg)] shadow-[3px_3px_0_0_var(--st-primary)]">
-            {t(locale, 'إصدار محدود', 'Limited drop')}
+            {t('theme.street.hero.limitedDrop')}
           </span>
         </div>
       </div>
@@ -78,10 +78,11 @@ export function Hero({ store, locale, base }: ThemeBaseProps) {
 }
 
 export function CategoryStrip({ locale, base, categories }: ThemeBaseProps) {
+  const { t } = useTheme();
   if (!categories.length) return null;
   return (
     <section className="mx-auto max-w-[1400px] px-4 py-12 md:px-8">
-      <p className="mb-5 text-[12px] font-extrabold uppercase text-[var(--st-muted)]">{t(locale, 'تصفح الأقسام', 'Browse categories')}</p>
+      <p className="mb-5 text-[12px] font-extrabold uppercase text-[var(--st-muted)]">{t('theme.street.hero.browseCategories')}</p>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {categories.slice(0, 8).map((c, i) => (
           <Link
@@ -104,6 +105,7 @@ export function CategoryStrip({ locale, base, categories }: ThemeBaseProps) {
 }
 
 export function ProductCard({ store, locale, base, product }: ThemeProductCardProps) {
+  const { t } = useTheme();
   const { current } = effectivePrice(product);
   const opts = streetOptions(store);
   const pct = discountPct(product);
@@ -159,7 +161,7 @@ export function ProductCard({ store, locale, base, product }: ThemeProductCardPr
           slug={store.slug}
           productId={product.id}
           disabled={soldOut}
-          label={soldOut ? t(locale, 'نفد المخزون', 'Sold out') : t(locale, 'أضف', 'Add')}
+          label={soldOut ? t('storefront.product.soldOut') : t('storefront.product.addShort')}
           openDrawer={false}
           className="mt-1 inline-flex h-10 w-full items-center justify-center border-2 border-[var(--st-primary)] bg-[var(--st-bg)] text-[12px] font-extrabold uppercase transition-colors hover:bg-[var(--st-primary)] hover:text-[var(--st-primary-fg)] disabled:cursor-not-allowed disabled:opacity-40"
         />
@@ -169,6 +171,7 @@ export function ProductCard({ store, locale, base, product }: ThemeProductCardPr
 }
 
 export function ProductGridSection({ store, locale, base, categories, products, title, viewAllHref }: ThemeGridSectionProps) {
+  const { t } = useTheme();
   const opts = streetOptions(store);
   if (!products.length) return null;
   return (
@@ -182,7 +185,7 @@ export function ProductGridSection({ store, locale, base, categories, products, 
             href={viewAllHref}
             className="inline-flex min-h-8 items-center gap-2 text-[12px] font-extrabold uppercase underline decoration-2 underline-offset-4 hover:text-[var(--st-accent)]"
           >
-            {t(locale, 'عرض الكل', 'View all')}
+            {t('storefront.product.viewAll')}
             <ArrowRight className="size-4 rtl:rotate-180" strokeWidth={2.4} />
           </Link>
         ) : null}
@@ -197,6 +200,7 @@ export function ProductGridSection({ store, locale, base, categories, products, 
 }
 
 export function Home({ store, locale, base, categories, sections, featured, latest, viewAllHref }: ThemeHomeProps) {
+  const { t } = useTheme();
   const opts = streetOptions(store);
   const showcase = featured.length > 0 ? featured : latest;
   const fresh = latest.length > 0 ? latest : featured;
@@ -217,13 +221,13 @@ export function Home({ store, locale, base, categories, sections, featured, late
         <section className="mx-auto max-w-[1400px] px-4 py-12 md:px-8">
           <div className="mb-7 flex flex-wrap items-end justify-between gap-4 border-b-2 border-[var(--st-primary)] pb-4">
             <h2 className="font-[family-name:var(--st-font-display)] text-3xl font-black uppercase leading-none tracking-[-0.03em] md:text-5xl">
-              {t(locale, 'الأكثر رواجًا', 'Most wanted')}
+              {t('theme.street.home.mostWanted')}
             </h2>
             <Link
               href={viewAllHref}
               className="inline-flex min-h-8 items-center gap-2 text-[12px] font-extrabold uppercase underline decoration-2 underline-offset-4 hover:text-[var(--st-accent)]"
             >
-              {t(locale, 'عرض الكل', 'View all')}
+              {t('storefront.product.viewAll')}
               <ArrowRight className="size-4 rtl:rotate-180" strokeWidth={2.4} />
             </Link>
           </div>
@@ -239,7 +243,7 @@ export function Home({ store, locale, base, categories, sections, featured, late
         <section className="mx-auto max-w-[1400px] px-4 py-12 md:px-8">
           <div className="mb-7 flex flex-wrap items-end justify-between gap-4 border-b-2 border-[var(--st-primary)] pb-4">
             <h2 className="font-[family-name:var(--st-font-display)] text-3xl font-black uppercase leading-none tracking-[-0.03em] md:text-5xl">
-              {t(locale, 'وصل حديثًا', 'Just dropped')}
+              {t('theme.street.home.justDropped')}
             </h2>
           </div>
           <div className={`grid gap-4 md:gap-5 ${grid}`}>

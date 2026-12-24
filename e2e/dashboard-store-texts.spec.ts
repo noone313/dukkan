@@ -129,7 +129,7 @@ test.describe('store texts (merchant)', () => {
     }
   });
 
-  test('theme overrides apply in preview for journal, souq and gallery with no pageerror', async ({ page, context }) => {
+  test('theme overrides apply in preview for converted themes with no pageerror', async ({ page, context }) => {
     const storeId = await auraStoreId(context.request);
     const sharedKey = 'storefront.header.trackOrder';
     const sharedValue = 'تتبع الطلب التجريبي';
@@ -137,6 +137,9 @@ test.describe('store texts (merchant)', () => {
       { theme: 'journal', key: 'theme.journal.hero.kicker', value: 'كيكر journal التجريبي' },
       { theme: 'souq', key: 'theme.souq.hero.picks', value: 'منتقي souq التجريبي' },
       { theme: 'gallery', key: 'theme.gallery.hero.kicker', value: 'كيكر gallery التجريبي' },
+      { theme: 'market', key: 'theme.market.header.deliveryNote', value: 'توصيل market التجريبي' },
+      { theme: 'minimal', key: 'theme.minimal.footer.blurb', value: 'وصف minimal التجريبي' },
+      { theme: 'street', key: 'theme.street.footer.blurb', value: 'وصف street التجريبي' },
     ];
     const pageErrors: string[] = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));

@@ -42,11 +42,8 @@ const EXCEPTION_DIRS = [
   'packages/ui/src/themes/boutique',
   'packages/ui/src/themes/food',
   'packages/ui/src/themes/mall',
-  'packages/ui/src/themes/minimal',
   'packages/ui/src/themes/mono',
   'packages/ui/src/themes/oasis',
-  'packages/ui/src/themes/street',
-  'packages/ui/src/themes/market',
 ];
 // Already converted to catalog keys — must stay clean.
 const REQUIRED_CLEAN_FILES = [

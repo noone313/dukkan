@@ -16,12 +16,12 @@ import {
   money,
   pName,
 } from '../shared';
+import { useTheme } from '../shared/theme-context';
 import { ThemeButton } from '../../primitives';
 import { ProductCard, marketOptions } from './home';
 
-const t = (locale: 'ar' | 'en', ar: string, en: string) => (locale === 'ar' ? ar : en);
-
 export function Listing({ store, locale, base, categories, products, meta, facets, path, query, title, subtitle }: ThemeListingProps) {
+  const { t } = useTheme();
   const [view, setView] = useState<'grid' | 'list'>('grid');
   const [filters, setFilters] = useState(false);
   const opts = marketOptions(store);
@@ -38,15 +38,15 @@ export function Listing({ store, locale, base, categories, products, meta, facet
     return qs ? `${path}?${qs}` : path;
   };
   const sortOptions = [
-    { value: 'newest', label: t(locale, 'الأحدث', 'Newest') },
-    { value: 'price_asc', label: t(locale, 'السعر تصاعدي', 'Price ascending') },
-    { value: 'price_desc', label: t(locale, 'السعر تنازلي', 'Price descending') },
+    { value: 'newest', label: t('storefront.sort.newest') },
+    { value: 'price_asc', label: t('theme.market.listing.sortPriceAsc') },
+    { value: 'price_desc', label: t('theme.market.listing.sortPriceDesc') },
   ];
   const filterBody = (
     <>
       <div className="flex items-center justify-between border-b border-[var(--st-border)] pb-3">
-        <p className="text-[12px] font-semibold">{t(locale, 'القسم', 'Department')}</p>
-        <Link href={href({ category: null })} className="text-[11px] text-[var(--st-primary)] hover:underline">{t(locale, 'الكل', 'All')}</Link>
+        <p className="text-[12px] font-semibold">{t('theme.market.listing.department')}</p>
+        <Link href={href({ category: null })} className="text-[11px] text-[var(--st-primary)] hover:underline">{t('storefront.categories.all')}</Link>
       </div>
       <nav className="flex flex-col py-2 text-[13px]">
         {categories.map((c) => (
@@ -57,7 +57,7 @@ export function Listing({ store, locale, base, categories, products, meta, facet
         ))}
       </nav>
       <div className="border-t border-[var(--st-border)] pt-3">
-        <p className="mb-2 text-[12px] font-semibold">{t(locale, 'الترتيب', 'Sort')}</p>
+        <p className="mb-2 text-[12px] font-semibold">{t('storefront.sort.sort')}</p>
         <div className="flex flex-col gap-1.5 text-[12.5px]">
           {sortOptions.map((s) => (
             <Link key={s.value} href={href({ sort: s.value })} className={cx('rounded px-1.5 py-1 hover:bg-[var(--st-bg)]', (query.sort ?? 'newest') === s.value && 'font-medium text-[var(--st-primary)]')}>
@@ -76,7 +76,7 @@ export function Listing({ store, locale, base, categories, products, meta, facet
       data-show-discount-badge={String(opts.showDiscountBadge)}
     >
       <nav className="mb-4 flex items-center gap-2 text-[11.5px] text-[var(--st-muted)]">
-        <Link href={base} className="hover:text-[var(--st-primary)]">{t(locale, 'الرئيسية', 'Home')}</Link>
+        <Link href={base} className="hover:text-[var(--st-primary)]">{t('storefront.nav.home')}</Link>
         <ChevronRight className="size-3 rtl:rotate-180" />
         <span className="text-[var(--st-fg)]">{title}</span>
       </nav>
@@ -90,14 +90,14 @@ export function Listing({ store, locale, base, categories, products, meta, facet
         <div className="min-w-0">
           <div className="mb-4 flex flex-wrap items-center gap-3 rounded-[var(--st-radius)] border border-[var(--st-border)] bg-[var(--st-card)] px-4 py-3">
             <h1 className="text-lg font-semibold">{title}</h1>
-            <span className="text-[11.5px] text-[var(--st-muted)]">{t(locale, `${meta.total} منتج`, `${meta.total} products`)}</span>
+            <span className="text-[11.5px] text-[var(--st-muted)]">{t('storefront.messages.countProducts', { count: meta.total })}</span>
             {subtitle ? <span className="hidden text-[11.5px] text-[var(--st-muted)] md:block">· {subtitle}</span> : null}
             <div className="ms-auto flex items-center gap-2">
               <ThemeButton bare type="button" onClick={() => setFilters(true)} className="inline-flex h-9 items-center rounded-[var(--st-radius)] border border-[var(--st-border)] px-3 text-[12px] lg:hidden">
-                {t(locale, 'تصفية', 'Filter')}
+                {t('storefront.filters.filter')}
               </ThemeButton>
               <label className="flex items-center gap-2 text-[12px] text-[var(--st-muted)]">
-                <span className="hidden sm:inline">{t(locale, 'ترتيب', 'Sort')}</span>
+                <span className="hidden sm:inline">{t('theme.market.listing.sortLabel')}</span>
                 <select
                   value={query.sort ?? 'newest'}
                   onChange={(e) => {
@@ -109,10 +109,10 @@ export function Listing({ store, locale, base, categories, products, meta, facet
                 </select>
               </label>
               <div className="hidden items-center rounded-[var(--st-radius)] border border-[var(--st-border)] sm:flex">
-                <ThemeButton bare type="button" onClick={() => setView('grid')} aria-label={t(locale, 'شبكة', 'Grid')} className={cx('grid size-9 place-items-center', view === 'grid' && 'bg-[var(--st-band)] text-[var(--st-primary)]')}>
+                <ThemeButton bare type="button" onClick={() => setView('grid')} aria-label={t('theme.market.listing.viewGrid')} className={cx('grid size-9 place-items-center', view === 'grid' && 'bg-[var(--st-band)] text-[var(--st-primary)]')}>
                   <Grid2X2 className="size-4" />
                 </ThemeButton>
-                <ThemeButton bare type="button" onClick={() => setView('list')} aria-label={t(locale, 'قائمة', 'List')} className={cx('grid size-9 place-items-center', view === 'list' && 'bg-[var(--st-band)] text-[var(--st-primary)]')}>
+                <ThemeButton bare type="button" onClick={() => setView('list')} aria-label={t('theme.market.listing.viewList')} className={cx('grid size-9 place-items-center', view === 'list' && 'bg-[var(--st-band)] text-[var(--st-primary)]')}>
                   <List className="size-4" />
                 </ThemeButton>
               </div>
@@ -121,7 +121,7 @@ export function Listing({ store, locale, base, categories, products, meta, facet
 
           {products.length === 0 ? (
             <div className="rounded-[var(--st-radius)] border border-[var(--st-border)] bg-[var(--st-card)] px-6 py-16 text-center text-sm text-[var(--st-muted)]">
-              {t(locale, 'لا توجد منتجات مطابقة.', 'No products match this view.')}
+              {t('theme.market.listing.empty')}
             </div>
           ) : view === 'grid' ? (
             /* FIX: gridDensity option - compact tightens grid gaps */
@@ -143,7 +143,7 @@ export function Listing({ store, locale, base, categories, products, meta, facet
                     <div className="flex min-w-0 flex-1 flex-col">
                       <Link href={bestProductHref(base, p)} className="text-[14px] font-medium hover:text-[var(--st-primary)]">{pName(p, locale)}</Link>
                       <p className="mt-0.5 text-[11px] text-[var(--st-muted)]">
-                        {p.sku ? `SKU ${p.sku}` : t(locale, 'منتج', 'Product')} · {p.stock > 0 ? t(locale, `متوفر ${p.stock}`, `${p.stock} in stock`) : t(locale, 'نفد', 'Out of stock')}
+                        {p.sku ? `SKU ${p.sku}` : t('theme.market.listing.productFallback')} · {p.stock > 0 ? t('theme.market.product.stockInline', { count: p.stock }) : t('theme.market.product.soldOutShort')}
                       </p>
                       <div className="mt-auto flex flex-wrap items-center gap-3 pt-2">
                         <span className="text-[15px] font-semibold tabular-nums">{money(current, store.currency, locale)}</span>
@@ -153,7 +153,7 @@ export function Listing({ store, locale, base, categories, products, meta, facet
                         <div className="ms-auto flex items-center gap-2">
                           <QuickViewButton slug={store.slug} locale={locale} product={p} base={base} currency={store.currency} className="h-8 rounded-[var(--st-radius)] border border-[var(--st-border)] px-3 text-[11.5px]" />
                           {p.stock > 0 ? (
-                            <AddToCartButton slug={store.slug} productId={p.id} label={t(locale, 'أضف للسلة', 'Add to cart')} className="h-8 rounded-[var(--st-radius)] bg-[var(--st-primary)] px-3 text-[11.5px] font-medium text-[var(--st-primary-fg)]" />
+                            <AddToCartButton slug={store.slug} productId={p.id} label={t('theme.market.product.addToCart')} className="h-8 rounded-[var(--st-radius)] bg-[var(--st-primary)] px-3 text-[11.5px] font-medium text-[var(--st-primary-fg)]" />
                           ) : null}
                         </div>
                       </div>
@@ -168,7 +168,7 @@ export function Listing({ store, locale, base, categories, products, meta, facet
             <div className="mt-8 flex items-center justify-center gap-2 text-[12px]">
               {meta.hasPrev ? (
                 <Link href={href({ page: meta.page - 1 })} className="grid h-9 min-w-9 place-items-center rounded-[var(--st-radius)] border border-[var(--st-border)] px-2 hover:border-[var(--st-primary)]">
-                  {t(locale, 'السابق', 'Prev')}
+                  {t('theme.market.listing.prev')}
                 </Link>
               ) : null}
               {Array.from({ length: Math.min(5, meta.totalPages) }, (_, i) => {
@@ -182,7 +182,7 @@ export function Listing({ store, locale, base, categories, products, meta, facet
               })}
               {meta.hasNext ? (
                 <Link href={href({ page: meta.page + 1 })} className="grid h-9 min-w-9 place-items-center rounded-[var(--st-radius)] border border-[var(--st-border)] px-2 hover:border-[var(--st-primary)]">
-                  {t(locale, 'التالي', 'Next')}
+                  {t('storefront.nav.next')}
                 </Link>
               ) : null}
             </div>
@@ -192,11 +192,11 @@ export function Listing({ store, locale, base, categories, products, meta, facet
 
       {filters ? (
         <div className="fixed inset-0 z-50 flex items-end lg:hidden">
-          <ThemeButton bare type="button" aria-label={t(locale, 'إغلاق', 'Close')} onClick={() => setFilters(false)} className="absolute inset-0 bg-black/35" />
+          <ThemeButton bare type="button" aria-label={t('storefront.general.close')} onClick={() => setFilters(false)} className="absolute inset-0 bg-black/35" />
           <div className="st-pop relative max-h-[82vh] w-full overflow-y-auto rounded-t-[12px] border border-[var(--st-border)] bg-[var(--st-card)] p-5">
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-sm font-semibold">{t(locale, 'تصفية النتائج', 'Filter results')}</h2>
-              <ThemeButton bare type="button" onClick={() => setFilters(false)} className="grid size-8 place-items-center rounded-full border border-[var(--st-border)]" aria-label={t(locale, 'إغلاق', 'Close')}>
+              <h2 className="text-sm font-semibold">{t('storefront.filters.filterResults')}</h2>
+              <ThemeButton bare type="button" onClick={() => setFilters(false)} className="grid size-8 place-items-center rounded-full border border-[var(--st-border)]" aria-label={t('storefront.general.close')}>
                 <X className="size-4" />
               </ThemeButton>
             </div>

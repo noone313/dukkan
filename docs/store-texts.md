@@ -47,7 +47,7 @@
 اختباران:
 1. لا توجد نصوص صلبة (hardcoded strings) في الملفات المحوّلة إلى كتالوج (المواضيع غير المستثناة + shared).
 2. لا bleibt أي استدعاء بالنمط القديم `t(locale, 'ar', 'en')` في الملفات غير المستثناة.
-المواضيع المستثناة (`EXCEPTION_DIRS`) إلى أن تُحوّل: boutique, food, mall, minimal, mono, oasis, street, market.
+المواضيع المستثناة (`EXCEPTION_DIRS`) إلى أن تُحوّل: boutique, food, mall, mono, oasis.
 
 ## السير API للمتجر العام
 `apps/web/src/lib/i18n.ts` (`createStorefrontTranslator`): سلسلة الأولوية override → الكتالوج → i18n → المفتاح نفسه، بحيث يعرض المتجر القيمة المنقحة إذا وُجدت، وإلا القيمة الافتراضية من الكتالوج بلغة الزائر.

@@ -12,11 +12,11 @@ import {
   pName,
   trackRecentlyViewed,
 } from '../shared';
+import { useTheme } from '../shared/theme-context';
 import { ProductCard, streetGridClass, streetOptions } from './home';
 
-const t = (locale: 'ar' | 'en', ar: string, en: string) => (locale === 'ar' ? ar : en);
-
 export function ProductPage({ store, locale, base, categories, product, variants, related, categoryName, categorySlug }: ThemeProductPageProps) {
+  const { t } = useTheme();
   const opts = streetOptions(store);
   const pct = discountPct(product);
   useEffect(() => {
@@ -39,7 +39,7 @@ export function ProductPage({ store, locale, base, categories, product, variants
       data-badge-style={opts.badgeStyle}
     >
       <nav className="flex flex-wrap items-center gap-2 border-b-2 border-[var(--st-primary)] pb-4 text-[11px] font-extrabold uppercase text-[var(--st-muted)]">
-        <Link href={base} className="hover:text-[var(--st-fg)]">{t(locale, 'الرئيسية', 'Home')}</Link>
+        <Link href={base} className="hover:text-[var(--st-fg)]">{t('storefront.nav.home')}</Link>
         <span aria-hidden>/</span>
         {categoryName && categorySlug ? (
           <>
@@ -77,7 +77,7 @@ export function ProductPage({ store, locale, base, categories, product, variants
 
         <div className="md:sticky md:top-24 md:self-start">
           <p className="inline-block -rotate-2 border-2 border-[var(--st-primary)] bg-[var(--st-accent)] px-2.5 py-1 text-[10px] font-extrabold uppercase text-[var(--st-accent-fg)]">
-            {product.sku ? `SKU ${product.sku}` : t(locale, 'قطعة مختارة', 'Selected piece')}
+            {product.sku ? `SKU ${product.sku}` : t('theme.street.product.selectedPiece')}
           </p>
           <h1 className="mt-4 font-[family-name:var(--st-font-display)] text-4xl font-black uppercase leading-[0.92] tracking-[-0.03em] md:text-6xl">
             {name}
@@ -87,9 +87,9 @@ export function ProductPage({ store, locale, base, categories, product, variants
           </div>
           <DeliveryInfo locale={locale} className="mt-6" />
           <div className="mt-8 border-t-2 border-[var(--st-primary)] pt-5">
-            <h2 className="text-[12px] font-extrabold uppercase text-[var(--st-muted)]">{t(locale, 'التفاصيل', 'Details')}</h2>
+            <h2 className="text-[12px] font-extrabold uppercase text-[var(--st-muted)]">{t('storefront.product.details')}</h2>
             <p className="mt-3 whitespace-pre-line text-[15px] font-medium leading-8 text-[var(--st-fg)]">
-              {description ?? t(locale, 'قطعة ستريت وير بخامة ثقيلة وقصّة واسعة، صُممت للاستخدام اليومي.', 'A heavyweight streetwear piece with a relaxed cut, made for every day.')}
+              {description ?? t('theme.street.product.fallback')}
             </p>
             {store.contactEmail ? (
               <p dir="ltr" className="mt-4 text-start text-[12px] font-bold text-[var(--st-muted)]">{store.contactEmail}</p>
@@ -102,7 +102,7 @@ export function ProductPage({ store, locale, base, categories, product, variants
         <section className="mt-20">
           <div className="mb-6 border-b-2 border-[var(--st-primary)] pb-4">
             <h2 className="font-[family-name:var(--st-font-display)] text-3xl font-black uppercase leading-none tracking-[-0.03em] md:text-4xl">
-              {t(locale, 'قد يعجبك أيضًا', 'You may also like')}
+              {t('theme.street.product.relatedTitle')}
             </h2>
           </div>
           <div className={`grid gap-4 md:gap-5 ${streetGridClass(opts.gridColumns)}`}>

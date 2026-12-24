@@ -16,12 +16,12 @@ import {
   pName,
   trackRecentlyViewed,
 } from '../shared';
+import { useTheme } from '../shared/theme-context';
 import { ThemeButton } from '../../primitives';
 import { ProductCard } from './home';
 
-const t = (locale: 'ar' | 'en', ar: string, en: string) => (locale === 'ar' ? ar : en);
-
 export function ProductPage({ store, locale, base, categories, product, variants, related, categoryName, categorySlug }: ThemeProductPageProps) {
+  const { t } = useTheme();
   const [image, setImage] = useState(0);
   const [tab, setTab] = useState<'overview' | 'specs' | 'shipping' | 'reviews'>('overview');
   useEffect(() => {
@@ -40,7 +40,7 @@ export function ProductPage({ store, locale, base, categories, product, variants
   return (
     <div className="mx-auto max-w-7xl px-4 pb-16">
       <nav className="flex flex-wrap items-center gap-1.5 py-4 text-[11.5px] text-[var(--st-muted)]">
-        <Link href={base} className="hover:text-[var(--st-primary)]">{t(locale, 'الرئيسية', 'Home')}</Link>
+        <Link href={base} className="hover:text-[var(--st-primary)]">{t('storefront.nav.home')}</Link>
         <ChevronRight className="size-3 rtl:rotate-180" />
         {categoryName && categorySlug ? (
           <>
@@ -71,10 +71,10 @@ export function ProductPage({ store, locale, base, categories, product, variants
           <div className="rounded-[var(--st-radius)] border border-[var(--st-border)] bg-[var(--st-card)] p-5">
             <div className="flex flex-wrap items-center gap-2 text-[10.5px] font-medium">
               <span className="rounded-[2px] bg-[color-mix(in_srgb,var(--st-primary)_10%,transparent)] px-1.5 py-0.5 text-[var(--st-primary)]">
-                {t(locale, 'ضمان سنة', '1-year warranty')}
+                {t('theme.market.product.warrantyBadge')}
               </span>
               <span className={cx('rounded-[2px] px-1.5 py-0.5', product.stock > 0 ? 'bg-[color-mix(in_srgb,#2f7d4f_12%,transparent)] text-[#2f7d4f]' : 'bg-[var(--st-band)] text-[var(--st-muted)]')}>
-                {product.stock > 0 ? t(locale, `متوفر · ${product.stock} بالمخزون`, `In stock · ${product.stock}`) : t(locale, 'نفد المخزون', 'Out of stock')}
+                {product.stock > 0 ? t('theme.market.product.stockBanner', { count: product.stock }) : t('theme.market.product.soldOutLabel')}
               </span>
               {product.sku ? <span className="text-[var(--st-muted)]">SKU {product.sku}</span> : null}
             </div>
@@ -83,8 +83,8 @@ export function ProductPage({ store, locale, base, categories, product, variants
               <PurchasePanel slug={store.slug} base={base} locale={locale} currency={store.currency} product={product} variants={variants} />
             </div>
             <ul className="mt-5 space-y-2 border-t border-[var(--st-border)] pt-4 text-[12px] text-[var(--st-muted)]">
-              <li className="flex items-center gap-2"><Truck className="size-4 text-[var(--st-primary)]" /> {t(locale, 'توصيل خلال 2–5 أيام عمل', 'Delivery in 2–5 business days')}</li>
-              <li className="flex items-center gap-2"><ShieldCheck className="size-4 text-[var(--st-primary)]" /> {t(locale, 'ضمان سنة على الأجهزة والأدوات', '1-year warranty on devices and tools')}</li>
+              <li className="flex items-center gap-2"><Truck className="size-4 text-[var(--st-primary)]" /> {t('theme.market.header.deliveryNote')}</li>
+              <li className="flex items-center gap-2"><ShieldCheck className="size-4 text-[var(--st-primary)]" /> {t('theme.market.product.warrantyNote')}</li>
             </ul>
           </div>
         </div>
@@ -93,10 +93,10 @@ export function ProductPage({ store, locale, base, categories, product, variants
       <section className="mt-6 rounded-[var(--st-radius)] border border-[var(--st-border)] bg-[var(--st-card)]">
         <div className="flex overflow-x-auto border-b border-[var(--st-border)] px-4">
           {([
-            ['overview', t(locale, 'نظرة عامة', 'Overview')],
-            ['specs', t(locale, 'المواصفات', 'Specifications')],
-            ['shipping', t(locale, 'الشحن والإرجاع', 'Shipping & returns')],
-            ['reviews', t(locale, 'التقييمات', 'Reviews')],
+            ['overview', t('theme.market.product.tabOverview')],
+            ['specs', t('theme.market.product.tabSpecs')],
+            ['shipping', t('theme.market.product.tabShipping')],
+            ['reviews', t('theme.market.product.tabReviews')],
           ] as const).map(([key, label]) => (
             <ThemeButton bare key={key} type="button" onClick={() => setTab(key)} className={cx('whitespace-nowrap border-b-2 px-4 py-3 text-[12.5px] font-medium', tab === key ? 'border-[var(--st-primary)] text-[var(--st-fg)]' : 'border-transparent text-[var(--st-muted)]')}>
               {label}
@@ -105,16 +105,16 @@ export function ProductPage({ store, locale, base, categories, product, variants
         </div>
         <div className="p-5 text-sm leading-7 text-[var(--st-muted)]">
           {tab === 'overview' ? (
-            <p className="whitespace-pre-line">{description ?? t(locale, 'منتج مختار بعناية من تشكيلة المتجر.', 'A considered pick from the store catalogue.')}</p>
+            <p className="whitespace-pre-line">{description ?? t('theme.market.product.overviewFallback')}</p>
           ) : null}
           {tab === 'specs' ? (
             <table className="w-full max-w-xl text-[13px]">
               <tbody className="divide-y divide-[var(--st-border)]">
                 {[
-                  [t(locale, 'رمز المنتج', 'SKU'), product.sku ?? '—'],
-                  [t(locale, 'التوفر', 'Availability'), product.stock > 0 ? t(locale, `${product.stock} قطعة`, `${product.stock} units`) : t(locale, 'نفد', 'Out of stock')],
-                  [t(locale, 'القسم', 'Department'), categoryName ?? '—'],
-                  [t(locale, 'الخيارات', 'Options'), variants.length > 0 ? variants.map((v) => (locale === 'ar' ? v.nameAr : v.nameEn)).join(' · ') : t(locale, 'قياسي', 'Standard')],
+                  [t('theme.market.product.skuLabel'), product.sku ?? '—'],
+                  [t('theme.market.product.availabilityLabel'), product.stock > 0 ? t('theme.market.product.unitsCount', { count: product.stock }) : t('theme.market.product.soldOutShort')],
+                  [t('theme.market.listing.department'), categoryName ?? '—'],
+                  [t('storefront.product.options'), variants.length > 0 ? variants.map((v) => (locale === 'ar' ? v.nameAr : v.nameEn)).join(' · ') : t('theme.market.product.standardOption')],
                 ].map(([k, v]) => (
                   <tr key={k}>
                     <th className="w-40 py-2.5 text-start font-medium text-[var(--st-fg)]">{k}</th>
@@ -128,9 +128,9 @@ export function ProductPage({ store, locale, base, categories, product, variants
           {tab === 'reviews' ? (
             <div className="flex flex-col items-start gap-2 py-6">
               <p className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--st-fg)]">
-                <Star className="size-4 text-[var(--st-accent)]" /> {t(locale, 'لا تقييمات بعد', 'No reviews yet')}
+                <Star className="size-4 text-[var(--st-accent)]" /> {t('theme.market.product.noReviews')}
               </p>
-              <p className="text-[12.5px]">{t(locale, 'كن أول من يشارك تجربته بعد استلام الطلب.', 'Be the first to share your experience after delivery.')}</p>
+              <p className="text-[12.5px]">{t('theme.market.product.noReviewsHint')}</p>
             </div>
           ) : null}
         </div>
@@ -138,7 +138,7 @@ export function ProductPage({ store, locale, base, categories, product, variants
 
       {related.length > 0 ? (
         <section className="mt-10">
-          <h2 className="mb-4 text-lg font-semibold">{t(locale, 'قارن مع منتجات مشابهة', 'Compare with similar')}</h2>
+          <h2 className="mb-4 text-lg font-semibold">{t('theme.market.product.compareTitle')}</h2>
           <div className="grid gap-3 md:grid-cols-3">
             {related.slice(0, 3).map((p) => (
               <Link key={p.id} href={bestProductHref(base, p)} className="flex items-center gap-3 rounded-[var(--st-radius)] border border-[var(--st-border)] bg-[var(--st-card)] p-3 hover:border-[var(--st-primary)]">
@@ -147,7 +147,7 @@ export function ProductPage({ store, locale, base, categories, product, variants
                   <span className="block truncate text-[13px] font-medium">{pName(p, locale)}</span>
                   <span className="mt-0.5 block text-[12px] tabular-nums text-[var(--st-muted)]">{money(effectivePrice(p).current, store.currency, locale)}</span>
                   <span className={cx('mt-1 inline-block rounded-[2px] px-1.5 py-0.5 text-[10px]', p.stock > 0 ? 'bg-[color-mix(in_srgb,#2f7d4f_12%,transparent)] text-[#2f7d4f]' : 'bg-[var(--st-band)] text-[var(--st-muted)]')}>
-                    {p.stock > 0 ? t(locale, 'متوفر', 'In stock') : t(locale, 'نفد', 'Out')}
+                    {p.stock > 0 ? t('storefront.product.inStock') : t('theme.market.product.outOfStock')}
                   </span>
                 </span>
               </Link>
@@ -159,8 +159,8 @@ export function ProductPage({ store, locale, base, categories, product, variants
       {related.length > 0 ? (
         <section className="mt-10">
           <div className="mb-4 flex items-center justify-between border-b border-[var(--st-border)] pb-3">
-            <h2 className="text-lg font-semibold">{t(locale, 'منتجات ذات صلة', 'Related products')}</h2>
-            <Link href={`${base}/products`} className="text-[12px] font-medium text-[var(--st-primary)] hover:underline">{t(locale, 'عرض الكل', 'View all')}</Link>
+            <h2 className="text-lg font-semibold">{t('storefront.product.relatedTitle')}</h2>
+            <Link href={`${base}/products`} className="text-[12px] font-medium text-[var(--st-primary)] hover:underline">{t('storefront.product.viewAll')}</Link>
           </div>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             {related.map((p) => (

@@ -23,10 +23,9 @@ import {
   money,
   pName,
 } from '../shared';
+import { useTheme } from '../shared/theme-context';
 import { ThemeButton } from '../../primitives';
 import { marketAppearanceSchema } from './schema';
-
-const t = (locale: 'ar' | 'en', ar: string, en: string) => (locale === 'ar' ? ar : en);
 
 // FIX: read market themeOptions (gridDensity, showSidebar, showDiscountBadge) with safe defaults
 export function marketOptions(store: StoreView) {
@@ -35,6 +34,7 @@ export function marketOptions(store: StoreView) {
 }
 
 export function Hero({ store, locale, base }: ThemeBaseProps) {
+  const { t } = useTheme();
   return (
     <section className="border-b border-[var(--st-border)] bg-[var(--st-card)]" data-testid="hero">
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 lg:grid-cols-[1fr_340px]">
@@ -49,7 +49,7 @@ export function Hero({ store, locale, base }: ThemeBaseProps) {
         <Link href={`${base}/products`} className="group relative hidden overflow-hidden lg:block">
           <ThemedImage src={store.heroImageUrl} alt={store.name} className="h-full min-h-40 w-full" sizes="340px" priority />
           <span className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-[var(--st-card)]/92 px-4 py-2.5 text-xs font-medium backdrop-blur">
-            {t(locale, 'تسوق الأكثر مبيعًا', 'Shop best sellers')}
+            {t('theme.market.hero.bestSellersCta')}
             <ArrowRight className="size-4 transition-transform group-hover:translate-x-1 rtl:rotate-180" />
           </span>
         </Link>
@@ -74,6 +74,7 @@ export function CategoryStrip({ locale, base, categories }: ThemeBaseProps) {
 }
 
 export function ProductCard({ store, locale, base, product }: ThemeProductCardProps) {
+  const { t } = useTheme();
   const { current, original } = effectivePrice(product);
   const pct = discountPct(product);
   const opts = marketOptions(store);
@@ -94,10 +95,10 @@ export function ProductCard({ store, locale, base, product }: ThemeProductCardPr
             <span data-testid="market-discount-badge" className="rounded-[2px] bg-[var(--st-accent)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--st-accent-fg)]">−{pct}%</span>
           ) : null}
           {product.stock === 0 ? (
-            <span className="rounded-[2px] bg-[var(--st-fg)] px-1.5 py-0.5 text-[10px] text-[var(--st-bg)]">{t(locale, 'نفد', 'Out')}</span>
+            <span className="rounded-[2px] bg-[var(--st-fg)] px-1.5 py-0.5 text-[10px] text-[var(--st-bg)]">{t('theme.market.product.outOfStock')}</span>
           ) : product.stock <= 5 ? (
             <span className="rounded-[2px] bg-[var(--st-band)] px-1.5 py-0.5 text-[10px] text-[var(--st-fg)]">
-              {t(locale, `آخر ${product.stock}`, `Only ${product.stock}`)}
+              {t('theme.market.product.lowStock', { count: product.stock })}
             </span>
           ) : null}
         </div>
@@ -116,8 +117,8 @@ export function ProductCard({ store, locale, base, product }: ThemeProductCardPr
           {pName(product, locale)}
         </Link>
         <p className="mt-1 text-[10.5px] text-[var(--st-muted)]">
-          {product.sku ? `SKU ${product.sku}` : t(locale, 'متوفر', 'In catalog')}
-          {product.stock > 0 ? ` · ${t(locale, `متوفر ${product.stock}`, `${product.stock} in stock`)}` : ''}
+          {product.sku ? `SKU ${product.sku}` : t('theme.market.product.inCatalog')}
+          {product.stock > 0 ? ` · ${t('theme.market.product.stockInline', { count: product.stock })}` : ''}
         </p>
         <div className="mt-auto flex flex-wrap items-end justify-between gap-2 pt-3">
           <div className="tabular-nums">
@@ -128,7 +129,7 @@ export function ProductCard({ store, locale, base, product }: ThemeProductCardPr
             <AddToCartButton
               slug={store.slug}
               productId={product.id}
-              label={t(locale, 'أضف', 'Add')}
+              label={t('storefront.product.addShort')}
               className="h-8 rounded-[var(--st-radius)] bg-[var(--st-primary)] px-3 text-[11.5px] font-medium text-[var(--st-primary-fg)] active:scale-95"
             />
           ) : null}
@@ -139,6 +140,7 @@ export function ProductCard({ store, locale, base, product }: ThemeProductCardPr
 }
 
 export function ProductGridSection({ store, locale, base, categories, products, title, viewAllHref }: ThemeGridSectionProps) {
+  const { t } = useTheme();
   if (!products.length) return null;
   const opts = marketOptions(store);
   return (
@@ -147,7 +149,7 @@ export function ProductGridSection({ store, locale, base, categories, products, 
         <h2 className="text-lg font-semibold">{title}</h2>
         {viewAllHref ? (
           <Link href={viewAllHref} className="inline-flex items-center gap-1 text-[12px] font-medium text-[var(--st-primary)] hover:underline">
-            {t(locale, 'عرض الكل', 'View all')} <ChevronRight className="size-4 rtl:rotate-180" />
+            {t('storefront.product.viewAll')} <ChevronRight className="size-4 rtl:rotate-180" />
           </Link>
         ) : null}
       </div>
@@ -162,6 +164,7 @@ export function ProductGridSection({ store, locale, base, categories, products, 
 }
 
 export function Home({ store, locale, base, categories, sections, featured, latest, viewAllHref }: ThemeHomeProps) {
+  const { t } = useTheme();
   const slides = featured.slice(0, 3);
   const [slide, setSlide] = useState(0);
   const [tab, setTab] = useState<'featured' | 'new'>(sections.includes('featured') ? 'featured' : 'new');
@@ -196,11 +199,11 @@ export function Home({ store, locale, base, categories, sections, featured, late
         <aside className="hidden lg:block" data-testid="market-sidebar">
           <div className="sticky top-[148px] rounded-[var(--st-radius)] border border-[var(--st-border)] bg-[var(--st-card)]">
             <p className="border-b border-[var(--st-border)] px-4 py-3 text-[11px] font-semibold tracking-[0.14em] uppercase text-[var(--st-muted)]">
-              {t(locale, 'الأقسام', 'Departments')}
+              {t('theme.market.header.departments')}
             </p>
             <nav className="flex flex-col p-2 text-[13px]">
               <Link href={`${base}/products`} className="rounded-[var(--st-radius)] px-2.5 py-2 font-medium hover:bg-[var(--st-bg)]">
-                {t(locale, 'كل المنتجات', 'All products')}
+                {t('storefront.header.allProducts')}
               </Link>
               {categories.map((c) => (
                 <div key={c.id}>
@@ -221,9 +224,9 @@ export function Home({ store, locale, base, categories, sections, featured, late
             </nav>
             <div className="border-t border-[var(--st-border)] p-4 text-[12px] text-[var(--st-muted)]">
               <p className="inline-flex items-center gap-1.5 font-medium text-[var(--st-fg)]">
-                <ShieldCheck className="size-4 text-[var(--st-primary)]" /> {t(locale, 'شراء محمي', 'Protected purchase')}
+                <ShieldCheck className="size-4 text-[var(--st-primary)]" /> {t('theme.market.home.protectedTitle')}
               </p>
-              <p className="mt-1.5 leading-5">{t(locale, 'إرجاع مجاني خلال 14 يومًا وضمان سنة على الأجهزة.', 'Free 14-day returns and a 1-year hardware warranty.')}</p>
+              <p className="mt-1.5 leading-5">{t('theme.market.home.protectedBody')}</p>
             </div>
           </div>
         </aside>
@@ -232,7 +235,7 @@ export function Home({ store, locale, base, categories, sections, featured, late
       <div className="min-w-0 space-y-10">
         <nav className="st-no-scrollbar -mt-2 flex gap-2 overflow-x-auto pb-1 lg:hidden">
           <Link href={`${base}/products`} className="shrink-0 rounded-full border border-[var(--st-primary)] bg-[var(--st-primary)] px-3 py-1.5 text-[12px] font-medium text-[var(--st-primary-fg)]">
-            {t(locale, 'الكل', 'All')}
+            {t('storefront.categories.all')}
           </Link>
           {categories.map((c) => (
             <Link key={c.id} href={`${base}/c/${c.slug}`} className="shrink-0 rounded-full border border-[var(--st-border)] bg-[var(--st-card)] px-3 py-1.5 text-[12px] text-[var(--st-muted)]">
@@ -256,12 +259,12 @@ export function Home({ store, locale, base, categories, sections, featured, late
                   <div className="absolute inset-0 bg-gradient-to-t from-[#13201f]/75 via-[#13201f]/15 to-transparent" aria-hidden />
                   <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-4 p-6 text-[#f4f8f7]">
                     <div>
-                      <p className="mb-2 text-[10px] tracking-[0.28em] uppercase opacity-80">{t(locale, 'مختارات المتجر', 'Store picks')}</p>
+                      <p className="mb-2 text-[10px] tracking-[0.28em] uppercase opacity-80">{t('theme.market.home.storePicks')}</p>
                       <p className="max-w-md text-xl font-semibold leading-snug md:text-2xl">{pName(current, locale)}</p>
                       <p className="mt-2 text-sm opacity-90">{money(effectivePrice(current).current, store.currency, locale)}</p>
                     </div>
                     <span className="inline-flex items-center gap-2 rounded-[var(--st-radius)] bg-[var(--st-primary)] px-4 py-2 text-xs font-medium text-[var(--st-primary-fg)]">
-                      {t(locale, 'تسوق الآن', 'Shop now')} <ArrowRight className="size-4 rtl:rotate-180" />
+                      {t('storefront.hero.shopNow')} <ArrowRight className="size-4 rtl:rotate-180" />
                     </span>
                   </div>
                 </Link>
@@ -272,7 +275,7 @@ export function Home({ store, locale, base, categories, sections, featured, late
                         key={s.id}
                         type="button"
                         onClick={() => setSlide(i)}
-                        aria-label={t(locale, `الشريحة ${i + 1}`, `Slide ${i + 1}`)}
+                        aria-label={t('theme.market.home.slideLabel', { n: i + 1 })}
                         className="flex h-6 w-6 items-center justify-center"
                       >
                         <span className={cx('block h-1.5 rounded-full transition-all', i === slide ? 'w-6 bg-white' : 'w-1.5 bg-white/50')} />
@@ -284,12 +287,12 @@ export function Home({ store, locale, base, categories, sections, featured, late
             ) : null}
             <div className="grid gap-px bg-[var(--st-border)] sm:grid-cols-2">
               <div className="bg-[var(--st-card)] p-4">
-                <p className="text-[12px] font-semibold">{t(locale, 'شحن مجاني فوق 200$', 'Free shipping over $200')}</p>
-                <p className="mt-1 text-[11.5px] text-[var(--st-muted)]">{t(locale, 'لكل الطلبات المحلية — بدون حد أدنى للقطعة.', 'On every domestic order — no per-item minimum.')}</p>
+                <p className="text-[12px] font-semibold">{t('theme.market.home.perkShippingTitle')}</p>
+                <p className="mt-1 text-[11.5px] text-[var(--st-muted)]">{t('theme.market.home.perkShippingBody')}</p>
               </div>
               <div className="bg-[var(--st-card)] p-4">
-                <p className="text-[12px] font-semibold text-[var(--st-fg)]">{t(locale, 'خصم 10% على الأدوات', '10% off all tools')}</p>
-                <p className="mt-1 text-[11.5px] text-[var(--st-muted)]">{t(locale, 'كود TOOLS10 — يُطبق عند الدفع.', 'Code TOOLS10 — applied at checkout.')}</p>
+                <p className="text-[12px] font-semibold text-[var(--st-fg)]">{t('theme.market.home.perkToolsTitle')}</p>
+                <p className="mt-1 text-[11.5px] text-[var(--st-muted)]">{t('theme.market.home.perkToolsBody')}</p>
               </div>
             </div>
           </section>
@@ -298,9 +301,9 @@ export function Home({ store, locale, base, categories, sections, featured, late
         {sections.includes('featured') && deals.length > 0 ? (
           <section data-testid="market-deals">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-semibold">{t(locale, 'عروض اليوم', "Today's deals")}</h2>
+              <h2 className="text-lg font-semibold">{t('theme.market.home.dealsTitle')}</h2>
               <Link href={`${base}/products?sort=price_asc`} className="text-[12px] font-medium text-[var(--st-primary)] hover:underline">
-                {t(locale, 'كل العروض', 'All deals')}
+                {t('theme.market.home.allDeals')}
               </Link>
             </div>
             <div className={cx('st-no-scrollbar flex overflow-x-auto pb-2', compact ? 'gap-2' : 'gap-3')}>
@@ -324,17 +327,17 @@ export function Home({ store, locale, base, categories, sections, featured, late
               <div className="flex gap-6">
                 {sections.includes('featured') ? (
                   <ThemeButton bare type="button" onClick={() => setTab('featured')} className={cx('border-b-2 pb-2.5 text-[13px] font-medium transition-colors', tab === 'featured' ? 'border-[var(--st-primary)] text-[var(--st-fg)]' : 'border-transparent text-[var(--st-muted)]')}>
-                    {t(locale, 'الأكثر مبيعًا', 'Best sellers')}
+                    {t('theme.market.home.bestSellersTab')}
                   </ThemeButton>
                 ) : null}
                 {sections.includes('newArrivals') ? (
                   <ThemeButton bare type="button" onClick={() => setTab('new')} className={cx('border-b-2 pb-2.5 text-[13px] font-medium transition-colors', tab === 'new' ? 'border-[var(--st-primary)] text-[var(--st-fg)]' : 'border-transparent text-[var(--st-muted)]')}>
-                    {t(locale, 'وصل حديثًا', 'New arrivals')}
+                    {t('theme.market.home.newArrivalsTab')}
                   </ThemeButton>
                 ) : null}
               </div>
               <Link href={viewAllHref} className="pb-2.5 text-[12px] font-medium text-[var(--st-primary)] hover:underline">
-                {t(locale, 'عرض الكل', 'View all')}
+                {t('storefront.product.viewAll')}
               </Link>
             </div>
             <div className={cx('grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4', compact ? 'gap-2' : 'gap-3')}>
@@ -347,14 +350,14 @@ export function Home({ store, locale, base, categories, sections, featured, late
 
         {sections.includes('categories') && categories.length > 0 ? (
           <section>
-            <h2 className="mb-4 text-lg font-semibold">{t(locale, 'تسوق حسب القسم', 'Shop by department')}</h2>
+            <h2 className="mb-4 text-lg font-semibold">{t('theme.market.home.shopByDepartment')}</h2>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {categories.map((c) => (
                 <Link key={c.id} href={`${base}/c/${c.slug}`} className="flex items-center gap-3 rounded-[var(--st-radius)] border border-[var(--st-border)] bg-[var(--st-card)] p-3 hover:border-[var(--st-primary)]">
                   <ThemedImage src={c.imageUrl} alt={locale === 'ar' ? c.nameAr : c.nameEn} className="size-14 shrink-0" sizes="56px" />
                   <span className="min-w-0">
                     <span className="block truncate text-[13px] font-medium">{locale === 'ar' ? c.nameAr : c.nameEn}</span>
-                    <span className="mt-0.5 block text-[11px] text-[var(--st-muted)]">{t(locale, 'تصفح القسم', 'Browse section')}</span>
+                    <span className="mt-0.5 block text-[11px] text-[var(--st-muted)]">{t('storefront.product.categoryBrowse')}</span>
                   </span>
                 </Link>
               ))}

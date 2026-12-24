@@ -11,11 +11,11 @@ import {
   pName,
   trackRecentlyViewed,
 } from '../shared';
+import { useTheme } from '../shared/theme-context';
 import { ProductCard, minimalGridClass, minimalOptions } from './home';
 
-const t = (locale: 'ar' | 'en', ar: string, en: string) => (locale === 'ar' ? ar : en);
-
 export function ProductPage({ store, locale, base, categories, product, variants, related, categoryName, categorySlug }: ThemeProductPageProps) {
+  const { t } = useTheme();
   const opts = minimalOptions(store);
   useEffect(() => {
     trackRecentlyViewed(store.slug, {
@@ -38,7 +38,7 @@ export function ProductPage({ store, locale, base, categories, product, variants
     >
       <nav className="flex flex-wrap items-center gap-2 py-3 text-[11px] text-[var(--st-muted)]">
         <Link href={base} className="inline-flex min-h-7 items-center underline-offset-4 hover:text-[var(--st-fg)] hover:underline">
-          {t(locale, 'الرئيسية', 'Home')}
+          {t('storefront.nav.home')}
         </Link>
         <span aria-hidden>/</span>
         {categoryName && categorySlug ? (
@@ -75,16 +75,16 @@ export function ProductPage({ store, locale, base, categories, product, variants
             {name}
           </h1>
           <p className="mt-2 text-[12px] text-[var(--st-muted)]">
-            {categoryName ?? t(locale, 'أساسيات يومية', 'Everyday essentials')}
+            {categoryName ?? t('theme.minimal.hero.kicker')}
           </p>
           <div className="mt-7">
             <PurchasePanel slug={store.slug} base={base} locale={locale} currency={store.currency} product={product} variants={variants} />
           </div>
           <DeliveryInfo locale={locale} className="mt-6" />
           <div className="mt-8 border-t border-[var(--st-border)] pt-5">
-            <h2 className="text-[11px] tracking-[0.14em] text-[var(--st-muted)] uppercase">{t(locale, 'التفاصيل', 'Details')}</h2>
+            <h2 className="text-[11px] tracking-[0.14em] text-[var(--st-muted)] uppercase">{t('storefront.product.details')}</h2>
             <p className="mt-3 whitespace-pre-line text-[13px] leading-7 text-[var(--st-fg)]">
-              {description ?? t(locale, 'قطعة أساسية بتصميم نظيف وخامة مريحة للاستخدام اليومي.', 'A basic piece with a clean design and a comfortable everyday fabric.')}
+              {description ?? t('theme.minimal.product.fallback')}
             </p>
             {store.contactEmail ? <p dir="ltr" className="mt-4 text-start text-[12px] text-[var(--st-muted)]">{store.contactEmail}</p> : null}
           </div>
@@ -94,7 +94,7 @@ export function ProductPage({ store, locale, base, categories, product, variants
       {related.length > 0 ? (
         <section className="mt-20">
           <h2 className="mb-6 font-[family-name:var(--st-font-display)] text-lg font-medium tracking-tight md:text-xl">
-            {t(locale, 'قد يعجبك أيضًا', 'You may also like')}
+            {t('theme.minimal.product.relatedTitle')}
           </h2>
           <div className={`grid gap-x-4 gap-y-10 md:gap-x-6 ${minimalGridClass(opts.gridColumns)}`}>
             {related.slice(0, 4).map((p) => (

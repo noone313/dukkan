@@ -5,8 +5,7 @@ import Link from 'next/link';
 import { Menu, Phone, ShieldCheck, Tag, Truck } from 'lucide-react';
 import type { AnnouncementProps, ThemeFooterProps, ThemeHeaderProps } from '../types';
 import { CartTrigger, LanguageSwitch, SearchBox, TrackOrderLink } from '../shared';
-
-const t = (locale: 'ar' | 'en', ar: string, en: string) => (locale === 'ar' ? ar : en);
+import { useTheme } from '../shared/theme-context';
 
 export function AnnouncementBar({ store, locale }: AnnouncementProps) {
   const text = locale === 'ar' ? store.announcementAr : store.announcementEn;
@@ -19,6 +18,7 @@ export function AnnouncementBar({ store, locale }: AnnouncementProps) {
 }
 
 export function Header({ store, locale, base, categories }: ThemeHeaderProps) {
+  const { t } = useTheme();
   return (
     <div className="st-header sticky top-0 z-40">
       <div className="border-b border-[var(--st-border)] bg-[var(--st-card)]">
@@ -31,7 +31,7 @@ export function Header({ store, locale, base, categories }: ThemeHeaderProps) {
             ) : null}
             <span className="hidden items-center gap-1.5 sm:inline-flex">
               <Truck className="size-3" />
-              {t(locale, 'توصيل خلال 2–5 أيام عمل', 'Delivery in 2–5 business days')}
+              {t('theme.market.header.deliveryNote')}
             </span>
           </div>
           <div className="flex items-center gap-4">
@@ -44,12 +44,12 @@ export function Header({ store, locale, base, categories }: ThemeHeaderProps) {
       <div className="border-b border-[var(--st-border)] bg-[var(--st-card)]">
         <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-3">
           <details className="relative xl:hidden">
-            <summary className="flex list-none items-center" aria-label={t(locale, 'الأقسام', 'Departments')}>
+            <summary className="flex list-none items-center" aria-label={t('theme.market.header.departments')}>
               <Menu className="size-5" />
             </summary>
             <nav className="st-pop absolute start-0 top-full z-50 flex w-64 flex-col gap-1 rounded-[var(--st-radius)] border border-[var(--st-border)] bg-[var(--st-card)] p-3 text-sm shadow-[var(--st-shadow)]">
               <Link href={`${base}/products`} className="rounded px-2 py-2 hover:bg-[var(--st-bg)]">
-                {t(locale, 'كل الأقسام', 'All departments')}
+                {t('theme.market.header.allDepartments')}
               </Link>
               {categories.map((c) => (
                 <Link key={c.id} href={`${base}/c/${c.slug}`} className="rounded px-2 py-2 hover:bg-[var(--st-bg)]">
@@ -74,14 +74,14 @@ export function Header({ store, locale, base, categories }: ThemeHeaderProps) {
                 locale={locale}
                 currency={store.currency}
                 inputClassName="text-sm"
-                placeholder={t(locale, 'ابحث بالاسم أو الرمز SKU…', 'Search by name or SKU…')}
+                placeholder={t('theme.market.search.placeholder')}
               />
             </div>
           </div>
 
           <div className="ms-auto flex items-center gap-5 text-[12px]">
             <Link href={`${base}/products`} className="hidden items-center gap-1.5 text-[var(--st-muted)] hover:text-[var(--st-primary)] sm:flex">
-              <Tag className="size-4" /> {t(locale, 'العروض', 'Deals')}
+              <Tag className="size-4" /> {t('theme.market.header.deals')}
             </Link>
             <CartTrigger slug={store.slug} iconClassName="block size-[19px]" />
           </div>
@@ -95,7 +95,7 @@ export function Header({ store, locale, base, categories }: ThemeHeaderProps) {
               locale={locale}
               currency={store.currency}
               inputClassName="text-sm"
-              placeholder={t(locale, 'ابحث…', 'Search…')}
+              placeholder={t('theme.market.search.shortPlaceholder')}
             />
           </div>
         </div>
@@ -103,7 +103,7 @@ export function Header({ store, locale, base, categories }: ThemeHeaderProps) {
         <div className="hidden border-t border-[var(--st-border)] xl:block">
           <nav className="mx-auto flex h-10 max-w-7xl items-center gap-7 px-4 text-[12px] font-medium text-[var(--st-muted)]">
             <Link href={`${base}/products`} className="text-[var(--st-fg)] hover:text-[var(--st-primary)]">
-              {t(locale, 'كل المنتجات', 'All products')}
+              {t('storefront.header.allProducts')}
             </Link>
             {categories.slice(0, 6).map((c) => (
               <Link key={c.id} href={`${base}/c/${c.slug}`} className="hover:text-[var(--st-primary)]">
@@ -111,7 +111,7 @@ export function Header({ store, locale, base, categories }: ThemeHeaderProps) {
               </Link>
             ))}
             <span className="ms-auto inline-flex items-center gap-1.5 text-[11px] text-[var(--st-accent)]">
-              <ShieldCheck className="size-3.5" /> {t(locale, 'ضمان سنة على الإلكترونيات', '1-year electronics warranty')}
+              <ShieldCheck className="size-3.5" /> {t('theme.market.header.warrantyNote')}
             </span>
           </nav>
         </div>
@@ -121,13 +121,14 @@ export function Header({ store, locale, base, categories }: ThemeHeaderProps) {
 }
 
 export function Footer({ store, locale, base, categories, pages }: ThemeFooterProps) {
+  const { t } = useTheme();
   return (
     <footer className="mt-10 border-t border-[var(--st-border)] bg-[var(--st-card)]">
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 text-[12.5px] md:grid-cols-4">
         <div>
           <p className="text-[15px] font-semibold">{store.name}</p>
           <p className="mt-2 leading-6 text-[var(--st-muted)]">
-            {t(locale, 'كل ما تحتاجه للمنزل والعمل، بأسعار واضحة وتوصيل موثوق.', 'Everything for home and work, with clear pricing and dependable delivery.')}
+            {t('theme.market.footer.blurb')}
           </p>
           <div className="mt-4 flex items-center gap-2 text-[10px] font-semibold text-[var(--st-muted)]">
             {['VISA', 'MC', 'COD'].map((tag) => (
@@ -136,16 +137,16 @@ export function Footer({ store, locale, base, categories, pages }: ThemeFooterPr
           </div>
         </div>
         <div>
-          <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--st-muted)]">{t(locale, 'الأقسام', 'Departments')}</p>
+          <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--st-muted)]">{t('theme.market.header.departments')}</p>
           <ul className="space-y-2">
-            <li><Link href={`${base}/products`} className="hover:text-[var(--st-primary)]">{t(locale, 'كل المنتجات', 'All products')}</Link></li>
+            <li><Link href={`${base}/products`} className="hover:text-[var(--st-primary)]">{t('storefront.header.allProducts')}</Link></li>
             {categories.slice(0, 3).map((c) => (
               <li key={c.id}><Link href={`${base}/c/${c.slug}`} className="hover:text-[var(--st-primary)]">{locale === 'ar' ? c.nameAr : c.nameEn}</Link></li>
             ))}
           </ul>
         </div>
         <div>
-          <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--st-muted)]">{t(locale, 'المساعدة', 'Support')}</p>
+          <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--st-muted)]">{t('storefront.footer.support')}</p>
           <ul className="space-y-2">
             {pages.map((p) => (
               <li key={p.slug}><Link href={`${base}/page/${p.slug}`} className="hover:text-[var(--st-primary)]">{p.title}</Link></li>
@@ -154,7 +155,7 @@ export function Footer({ store, locale, base, categories, pages }: ThemeFooterPr
           </ul>
         </div>
         <div>
-          <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--st-muted)]">{t(locale, 'تواصل', 'Contact')}</p>
+          <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--st-muted)]">{t('storefront.footer.contact')}</p>
           <ul className="space-y-2 text-[var(--st-muted)]">
             {store.contactPhone ? <li dir="ltr" className="text-start">{store.contactPhone}</li> : null}
             {store.contactEmail ? <li dir="ltr" className="text-start">{store.contactEmail}</li> : null}
@@ -163,7 +164,7 @@ export function Footer({ store, locale, base, categories, pages }: ThemeFooterPr
         </div>
       </div>
       <div className="border-t border-[var(--st-border)] py-3 text-center text-[11px] text-[var(--st-muted)]">
-        © {new Date().getFullYear()} {store.name} · {t(locale, 'جميع الحقوق محفوظة', 'All rights reserved')}
+        © {new Date().getFullYear()} {store.name} · {t('storefront.footer.allRights')}
       </div>
     </footer>
   );
