@@ -4,17 +4,17 @@
 import Link from 'next/link';
 import type { ThemeListingProps } from '../types';
 import { cx } from '../shared';
+import { useTheme } from '../shared/theme-context';
 import { ProductCard, monoGrid, monoOptions } from './home';
 
-const t = (locale: 'ar' | 'en', ar: string, en: string) => (locale === 'ar' ? ar : en);
-
 export function Listing({ store, locale, base, categories, products, meta, path, query, title, subtitle }: ThemeListingProps) {
+  const { t } = useTheme();
   const opts = monoOptions(store);
   const activeCategory = query.category ? categories.find((category) => category.slug === query.category) : null;
   const sortOptions = [
-    { value: 'newest', label: t(locale, 'الأحدث', 'Newest') },
-    { value: 'price_asc', label: t(locale, 'السعر تصاعدي', 'Price ascending') },
-    { value: 'price_desc', label: t(locale, 'السعر تنازلي', 'Price descending') },
+    { value: 'newest', label: t('storefront.sort.newest') },
+    { value: 'price_asc', label: t('theme.mono.listing.sortPriceAsc') },
+    { value: 'price_desc', label: t('theme.mono.listing.sortPriceDesc') },
   ];
   const href = (next: { sort?: string; category?: string | null; page?: number }) => {
     const params = new URLSearchParams();
@@ -30,8 +30,8 @@ export function Listing({ store, locale, base, categories, products, meta, path,
   };
   return (
     <div className="mx-auto max-w-7xl px-4 pb-16 pt-6" data-testid="mono-listing" data-grid-columns={opts.gridColumns} data-image-ratio={opts.imageRatio}>
-      <nav className="mb-5 flex flex-wrap items-center gap-1.5 text-[10.5px] uppercase tracking-[0.12em] text-[var(--st-muted)]" aria-label={t(locale, 'مسار التنقل', 'Breadcrumb')}>
-        <Link href={base} className="inline-flex min-h-7 items-center hover:text-[var(--st-fg)]">{t(locale, 'الرئيسية', 'Home')}</Link>
+      <nav className="mb-5 flex flex-wrap items-center gap-1.5 text-[10.5px] uppercase tracking-[0.12em] text-[var(--st-muted)]" aria-label={t('storefront.nav.breadcrumb')}>
+        <Link href={base} className="inline-flex min-h-7 items-center hover:text-[var(--st-fg)]">{t('storefront.nav.home')}</Link>
         <span aria-hidden>/</span>
         {activeCategory ? (
           <>
@@ -48,7 +48,7 @@ export function Listing({ store, locale, base, categories, products, meta, path,
         <h1 className="font-[family-name:var(--st-font-display)] text-[30px] font-light tracking-tight md:text-[44px]">{title}</h1>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-[11px] uppercase tracking-[0.1em] text-[var(--st-muted)]">
           <span>
-            {t(locale, `${meta.total} منتج`, `${meta.total} products`)}
+            {t('storefront.messages.countProducts', { count: meta.total })}
             {subtitle ? ` · ${subtitle}` : ''}
           </span>
           <div className="flex flex-wrap items-center gap-4">
@@ -65,9 +65,9 @@ export function Listing({ store, locale, base, categories, products, meta, path,
         </div>
       </div>
 
-      <nav className="flex flex-wrap gap-x-5 gap-y-1 py-4 text-[11px] uppercase tracking-[0.1em] text-[var(--st-muted)]" aria-label={t(locale, 'الأقسام', 'Categories')}>
+      <nav className="flex flex-wrap gap-x-5 gap-y-1 py-4 text-[11px] uppercase tracking-[0.1em] text-[var(--st-muted)]" aria-label={t('storefront.header.categories')}>
         <Link href={href({ category: null, page: 1 })} className={cx('inline-flex min-h-7 items-center hover:text-[var(--st-fg)]', !activeCategory && 'text-[var(--st-fg)] underline underline-offset-4')}>
-          {t(locale, 'الكل', 'All')}
+          {t('storefront.categories.all')}
         </Link>
         {categories.map((category) => (
           <Link
@@ -82,9 +82,9 @@ export function Listing({ store, locale, base, categories, products, meta, path,
 
       {products.length === 0 ? (
         <div className="border-t border-[var(--st-border)] py-24 text-center">
-          <p className="text-[14px]">{t(locale, 'لا توجد منتجات مطابقة.', 'No products match this view.')}</p>
+          <p className="text-[14px]">{t('theme.mono.listing.empty')}</p>
           <Link href={path} className="mt-4 inline-flex min-h-10 items-center text-[11px] uppercase tracking-[0.12em] underline underline-offset-4">
-            {t(locale, 'عرض كل المنتجات', 'View all products')}
+            {t('storefront.messages.viewAllProducts')}
           </Link>
         </div>
       ) : (
@@ -97,9 +97,9 @@ export function Listing({ store, locale, base, categories, products, meta, path,
 
       {meta.totalPages > 1 ? (
         <div className="mt-12 flex items-center justify-center gap-6 text-[11px] uppercase tracking-[0.1em] text-[var(--st-muted)]">
-          {meta.hasPrev ? <Link href={href({ page: meta.page - 1 })} className="inline-flex min-h-8 items-center hover:text-[var(--st-fg)]">{t(locale, 'السابق', 'Previous')}</Link> : <span className="opacity-35">{t(locale, 'السابق', 'Previous')}</span>}
+          {meta.hasPrev ? <Link href={href({ page: meta.page - 1 })} className="inline-flex min-h-8 items-center hover:text-[var(--st-fg)]">{t('storefront.nav.previous')}</Link> : <span className="opacity-35">{t('storefront.nav.previous')}</span>}
           <span className="tabular-nums">{meta.page} / {meta.totalPages}</span>
-          {meta.hasNext ? <Link href={href({ page: meta.page + 1 })} className="inline-flex min-h-8 items-center hover:text-[var(--st-fg)]">{t(locale, 'التالي', 'Next')}</Link> : <span className="opacity-35">{t(locale, 'التالي', 'Next')}</span>}
+          {meta.hasNext ? <Link href={href({ page: meta.page + 1 })} className="inline-flex min-h-8 items-center hover:text-[var(--st-fg)]">{t('storefront.nav.next')}</Link> : <span className="opacity-35">{t('storefront.nav.next')}</span>}
         </div>
       ) : null}
     </div>

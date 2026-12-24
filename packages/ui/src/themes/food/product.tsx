@@ -12,11 +12,11 @@ import {
   pName,
   trackRecentlyViewed,
 } from '../shared';
+import { useTheme } from '../shared/theme-context';
 import { ProductCard, foodGridClass, foodOptions } from './home';
 
-const t = (locale: 'ar' | 'en', ar: string, en: string) => (locale === 'ar' ? ar : en);
-
 export function ProductPage({ store, locale, base, categories, product, variants, related, categoryName, categorySlug }: ThemeProductPageProps) {
+  const { t } = useTheme();
   const opts = foodOptions(store);
   const pct = discountPct(product);
   useEffect(() => {
@@ -41,7 +41,7 @@ export function ProductPage({ store, locale, base, categories, product, variants
     >
       <nav className="flex flex-wrap items-center gap-2 py-2 text-[12px] font-semibold text-[var(--st-muted)]">
         <Link href={base} className="inline-flex min-h-8 items-center hover:text-[var(--st-primary)]">
-          {t(locale, 'الرئيسية', 'Home')}
+          {t('storefront.nav.home')}
         </Link>
         <span aria-hidden>/</span>
         {categoryName && categorySlug ? (
@@ -80,13 +80,13 @@ export function ProductPage({ store, locale, base, categories, product, variants
 
         <div className="md:sticky md:top-24 md:self-start">
           <p className="inline-flex min-h-8 items-center rounded-full bg-[var(--st-band)] px-3 text-[12px] font-bold text-[var(--st-primary)]">
-            {categoryName ?? (product.sku ? `SKU ${product.sku}` : t(locale, 'طازج اليوم', 'Fresh today'))}
+            {categoryName ?? (product.sku ? `SKU ${product.sku}` : t('theme.food.product.badge'))}
           </p>
           <h1 className="mt-3 font-[family-name:var(--st-font-display)] text-3xl font-extrabold leading-tight tracking-tight text-[var(--st-fg)] md:text-5xl">
             {name}
           </h1>
           <p className="mt-3 text-[14px] leading-7 text-[var(--st-muted)]">
-            {description ?? t(locale, 'يُحضّر طازجاً عند الطلب بمكونات مختارة بعناية.', 'Made fresh to order with carefully picked ingredients.')}
+            {description ?? t('theme.food.product.fallback')}
           </p>
           <div className="mt-6 rounded-[calc(var(--st-radius)*1.5)] border border-[var(--st-border)] bg-[var(--st-card)] p-5 shadow-[var(--st-shadow)]">
             <PurchasePanel slug={store.slug} base={base} locale={locale} currency={store.currency} product={product} variants={variants} />
@@ -94,10 +94,10 @@ export function ProductPage({ store, locale, base, categories, product, variants
           <DeliveryInfo locale={locale} className="mt-6" />
           <div className="mt-8">
             <h2 className="font-[family-name:var(--st-font-display)] text-xl font-extrabold text-[var(--st-fg)]">
-              {t(locale, 'التفاصيل', 'Details')}
+              {t('storefront.product.details')}
             </h2>
             <p className="mt-3 whitespace-pre-line text-[14px] leading-7 text-[var(--st-muted)]">
-              {description ?? t(locale, 'أخبرنا بأي ملاحظات عند الطلب وسنجهّزها كما تحب.', 'Tell us any notes at checkout and we will prepare it your way.')}
+              {description ?? t('theme.food.product.notes')}
             </p>
             {store.contactEmail ? (
               <p dir="ltr" className="mt-4 text-start text-[12px] font-semibold text-[var(--st-muted)]">{store.contactEmail}</p>
@@ -109,7 +109,7 @@ export function ProductPage({ store, locale, base, categories, product, variants
       {related.length > 0 ? (
         <section className="mt-16">
           <h2 className="mb-5 font-[family-name:var(--st-font-display)] text-2xl font-extrabold tracking-tight text-[var(--st-fg)] md:text-3xl">
-            {t(locale, 'جرّب أيضاً', 'Try these too')}
+            {t('theme.food.product.relatedTitle')}
           </h2>
           <div className={`grid gap-4 md:gap-5 ${foodGridClass(opts.menuLayout)}`}>
             {related.slice(0, 4).map((p) => (

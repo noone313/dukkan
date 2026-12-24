@@ -140,6 +140,9 @@ test.describe('store texts (merchant)', () => {
       { theme: 'market', key: 'theme.market.header.deliveryNote', value: 'توصيل market التجريبي' },
       { theme: 'minimal', key: 'theme.minimal.footer.blurb', value: 'وصف minimal التجريبي' },
       { theme: 'street', key: 'theme.street.footer.blurb', value: 'وصف street التجريبي' },
+      { theme: 'food', key: 'theme.food.footer.blurb', value: 'وصف food التجريبي' },
+      { theme: 'mono', key: 'theme.mono.footer.blurb', value: 'وصف mono التجريبي' },
+      { theme: 'mall', key: 'theme.mall.footer.blurb', value: 'وصف mall التجريبي' },
     ];
     const pageErrors: string[] = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));

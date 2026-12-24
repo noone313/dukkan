@@ -19,9 +19,8 @@ import {
   money,
   pName,
 } from '../shared';
+import { useTheme } from '../shared/theme-context';
 import { foodAppearanceSchema } from './schema';
-
-const t = (locale: 'ar' | 'en', ar: string, en: string) => (locale === 'ar' ? ar : en);
 
 export function foodOptions(store: StoreView) {
   const parsed = foodAppearanceSchema.safeParse(store.themeOptions?.food ?? {});
@@ -33,6 +32,7 @@ export function foodGridClass(layout: 'grid' | 'list') {
 }
 
 export function Hero({ store, locale, base }: ThemeBaseProps) {
+  const { t } = useTheme();
   const title = (locale === 'ar' ? store.heroTitleAr : store.heroTitleEn) ?? store.name;
   const subtitle = locale === 'ar' ? store.heroSubtitleAr : store.heroSubtitleEn;
   return (
@@ -40,7 +40,7 @@ export function Hero({ store, locale, base }: ThemeBaseProps) {
       <div className="grid items-center gap-6 rounded-[calc(var(--st-radius)*1.7)] bg-[var(--st-band)] p-5 md:grid-cols-[1fr_0.9fr] md:p-10">
         <div>
           <p className="inline-flex items-center rounded-full bg-[var(--st-card)] px-3 py-1 text-[12px] font-bold text-[var(--st-primary)]">
-            {t(locale, 'طازج ولذيذ كل يوم', 'Fresh and tasty every day')}
+            {t('theme.food.hero.kicker')}
           </p>
           <h1 className="mt-4 font-[family-name:var(--st-font-display)] text-3xl font-extrabold leading-tight tracking-tight text-[var(--st-fg)] md:text-5xl">
             {title}
@@ -52,7 +52,7 @@ export function Hero({ store, locale, base }: ThemeBaseProps) {
             href={`${base}/products`}
             className="mt-6 inline-flex min-h-12 items-center gap-2 rounded-full bg-[var(--st-primary)] px-7 text-sm font-bold text-[var(--st-primary-fg)] shadow-[var(--st-shadow)] transition-transform hover:-translate-y-0.5"
           >
-            {t(locale, 'اطلب الآن', 'Order now')}
+            {t('theme.food.hero.cta')}
             <ArrowRight className="size-4 rtl:rotate-180" strokeWidth={2.4} />
           </Link>
         </div>
@@ -71,11 +71,12 @@ export function Hero({ store, locale, base }: ThemeBaseProps) {
 }
 
 export function CategoryStrip({ store, locale, base, categories }: ThemeBaseProps) {
+  const { t } = useTheme();
   const opts = foodOptions(store);
   if (!opts.showCategoryTabs || !categories.length) return null;
   return (
     <section className="mx-auto max-w-6xl px-4 pt-6 md:px-6" data-testid="food-category-tabs">
-      <nav className="st-no-scrollbar flex gap-2 overflow-x-auto pb-1" aria-label={t(locale, 'الأقسام', 'Categories')}>
+      <nav className="st-no-scrollbar flex gap-2 overflow-x-auto pb-1" aria-label={t('storefront.header.categories')}>
         {categories.slice(0, 8).map((c) => (
           <Link
             key={c.id}
@@ -91,6 +92,7 @@ export function CategoryStrip({ store, locale, base, categories }: ThemeBaseProp
 }
 
 export function ProductCard({ store, locale, base, product }: ThemeProductCardProps) {
+  const { t } = useTheme();
   const { current, original } = effectivePrice(product);
   const opts = foodOptions(store);
   const pct = discountPct(product);
@@ -128,7 +130,7 @@ export function ProductCard({ store, locale, base, product }: ThemeProductCardPr
         ) : null}
         {soldOut ? (
           <span className="absolute end-2 top-2 inline-flex items-center rounded-full bg-[var(--st-card)] px-2.5 py-1 text-[11px] font-bold text-[var(--st-muted)]">
-            {t(locale, 'نفد', 'Sold out')}
+            {t('theme.food.product.soldOut')}
           </span>
         ) : null}
       </Link>
@@ -161,7 +163,7 @@ export function ProductCard({ store, locale, base, product }: ThemeProductCardPr
             slug={store.slug}
             productId={product.id}
             disabled={soldOut}
-            label={soldOut ? t(locale, 'نفد', 'Sold out') : t(locale, 'أضف', 'Add')}
+            label={soldOut ? t('theme.food.product.soldOut') : t('storefront.product.addShort')}
             openDrawer={false}
             className="inline-flex min-h-9 items-center justify-center rounded-full bg-[var(--st-band)] px-4 text-[12px] font-bold text-[var(--st-primary)] transition-colors hover:bg-[var(--st-primary)] hover:text-[var(--st-primary-fg)] disabled:cursor-not-allowed disabled:opacity-40"
           />
@@ -172,6 +174,7 @@ export function ProductCard({ store, locale, base, product }: ThemeProductCardPr
 }
 
 export function ProductGridSection({ store, locale, base, categories, products, title, viewAllHref }: ThemeGridSectionProps) {
+  const { t } = useTheme();
   const opts = foodOptions(store);
   if (!products.length) return null;
   const limit = opts.menuLayout === 'list' ? 4 : 6;
@@ -186,7 +189,7 @@ export function ProductGridSection({ store, locale, base, categories, products, 
             href={viewAllHref}
             className="inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-bold text-[var(--st-primary)] hover:bg-[var(--st-band)]"
           >
-            {t(locale, 'عرض الكل', 'View all')}
+            {t('storefront.product.viewAll')}
             <ArrowRight className="size-4 rtl:rotate-180" strokeWidth={2.4} />
           </Link>
         ) : null}
@@ -201,6 +204,7 @@ export function ProductGridSection({ store, locale, base, categories, products, 
 }
 
 export function Home({ store, locale, base, categories, sections, featured, latest, viewAllHref }: ThemeHomeProps) {
+  const { t } = useTheme();
   const opts = foodOptions(store);
   const showcase = featured.length > 0 ? featured : latest;
   const fresh = latest.length > 0 ? latest : featured;
@@ -225,7 +229,7 @@ export function Home({ store, locale, base, categories, sections, featured, late
           base={base}
           categories={categories}
           products={showcase}
-          title={t(locale, 'الأطباق المميزة', 'Featured dishes')}
+          title={t('theme.food.home.featuredTitle')}
           viewAllHref={viewAllHref}
         />
       ) : null}
@@ -237,7 +241,7 @@ export function Home({ store, locale, base, categories, sections, featured, late
           base={base}
           categories={categories}
           products={freshList}
-          title={t(locale, 'جديد على القائمة', 'New on the menu')}
+          title={t('theme.food.home.newTitle')}
           viewAllHref={viewAllHref}
         />
       ) : null}

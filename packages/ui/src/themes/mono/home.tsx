@@ -20,9 +20,8 @@ import {
   money,
   pName,
 } from '../shared';
+import { useTheme } from '../shared/theme-context';
 import { monoAppearanceSchema } from './schema';
-
-const t = (locale: 'ar' | 'en', ar: string, en: string) => (locale === 'ar' ? ar : en);
 
 export function monoOptions(store: StoreView) {
   const parsed = monoAppearanceSchema.safeParse(store.themeOptions?.mono ?? {});
@@ -36,33 +35,34 @@ export function monoGrid(cols: '2' | '3' | '4') {
 }
 
 export function Hero({ store, locale, base }: ThemeBaseProps) {
+  const { t } = useTheme();
   const title = (locale === 'ar' ? store.heroTitleAr : store.heroTitleEn) ?? store.name;
   const subtitle = locale === 'ar' ? store.heroSubtitleAr : store.heroSubtitleEn;
   return (
     <section data-testid="hero" className="mx-auto max-w-7xl px-4 pb-10 pt-10 md:pb-14 md:pt-16">
       <p className="text-[10.5px] uppercase tracking-[0.2em] text-[var(--st-muted)]">
-        {t(locale, 'متجر المؤسسة', 'The institutional store')}
+        {t('theme.mono.hero.kicker')}
       </p>
       <h1 className="mt-5 max-w-4xl font-[family-name:var(--st-font-display)] text-[34px] font-light leading-[1.05] tracking-[-0.02em] text-balance md:text-[64px]">
         {title}
       </h1>
       <div className="mt-6 flex flex-col gap-5 border-t border-[var(--st-border)] pt-5 md:flex-row md:items-end md:justify-between">
         <p className="max-w-md text-[13px] leading-6 text-[var(--st-muted)]">
-          {subtitle ?? t(locale, 'منتجات مختارة بعناية، بأسعار واضحة وتوصيل موثوق.', 'Considered products, clear prices and reliable delivery.')}
+          {subtitle ?? t('theme.mono.hero.subtitle')}
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href={`${base}/products`}
             className="inline-flex min-h-11 items-center gap-2 bg-[var(--st-primary)] px-6 text-[12px] font-medium uppercase tracking-[0.12em] text-[var(--st-primary-fg)] transition-opacity hover:opacity-85"
           >
-            {t(locale, 'تسوّق', 'Shop')}
+            {t('theme.mono.footer.shop')}
             {locale === 'ar' ? <ArrowLeft className="size-4" aria-hidden /> : <ArrowRight className="size-4" aria-hidden />}
           </Link>
           <Link
             href={`${base}/products`}
             className="inline-flex min-h-11 items-center border border-[var(--st-border)] px-6 text-[12px] uppercase tracking-[0.12em] transition-colors hover:border-[var(--st-fg)]"
           >
-            {t(locale, 'الكتالوج', 'Catalogue')}
+            {t('theme.mono.home.catalogue')}
           </Link>
         </div>
       </div>
@@ -71,13 +71,14 @@ export function Hero({ store, locale, base }: ThemeBaseProps) {
 }
 
 export function CategoryStrip({ locale, base, categories }: ThemeBaseProps) {
+  const { t } = useTheme();
   if (!categories.length) return null;
   return (
     <section className="mx-auto max-w-7xl px-4 pb-10">
       <p className="mb-3 text-[10.5px] uppercase tracking-[0.2em] text-[var(--st-muted)]">
-        {t(locale, 'فهرس الأقسام', 'Category index')}
+        {t('theme.mono.home.categoryIndex')}
       </p>
-      <nav className="grid gap-px border-t border-[var(--st-border)] sm:grid-cols-2 lg:grid-cols-3" aria-label={t(locale, 'الأقسام', 'Categories')}>
+      <nav className="grid gap-px border-t border-[var(--st-border)] sm:grid-cols-2 lg:grid-cols-3" aria-label={t('storefront.header.categories')}>
         {categories.map((category, index) => (
           <Link
             key={category.id}
@@ -96,6 +97,7 @@ export function CategoryStrip({ locale, base, categories }: ThemeBaseProps) {
 }
 
 export function ProductCard({ store, locale, base, product }: ThemeProductCardProps) {
+  const { t } = useTheme();
   const opts = monoOptions(store);
   const { current, original } = effectivePrice(product);
   const pct = discountPct(product);
@@ -124,14 +126,14 @@ export function ProductCard({ store, locale, base, product }: ThemeProductCardPr
         </div>
         <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[10.5px] uppercase tracking-[0.08em] text-[var(--st-muted)]">
           {original ? <span className="line-through">{money(original, store.currency, locale)}</span> : null}
-          {pct ? <span>{t(locale, `خصم ${pct}%`, `${pct}% off`)}</span> : null}
-          {soldOut ? <span>{t(locale, 'نفد المخزون', 'Sold out')}</span> : null}
+          {pct ? <span>{t('theme.mono.product.discount', { pct })}</span> : null}
+          {soldOut ? <span>{t('storefront.product.soldOut')}</span> : null}
         </p>
         <AddToCartButton
           slug={store.slug}
           productId={product.id}
           disabled={soldOut}
-          label={soldOut ? t(locale, 'نفد المخزون', 'Sold out') : t(locale, 'أضف إلى السلة', 'Add to cart')}
+          label={soldOut ? t('storefront.product.soldOut') : t('storefront.product.addToCart')}
           className="mt-2 inline-flex min-h-11 items-center self-start text-[11px] uppercase tracking-[0.1em] text-[var(--st-muted)] underline-offset-4 transition-colors hover:text-[var(--st-fg)] hover:underline disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-8"
         />
       </div>
@@ -140,6 +142,7 @@ export function ProductCard({ store, locale, base, product }: ThemeProductCardPr
 }
 
 export function ProductGridSection({ store, locale, base, categories, products, title, viewAllHref }: ThemeGridSectionProps) {
+  const { t } = useTheme();
   const opts = monoOptions(store);
   if (!products.length) return null;
   return (
@@ -148,7 +151,7 @@ export function ProductGridSection({ store, locale, base, categories, products, 
         <h2 className="text-[11px] font-medium uppercase tracking-[0.2em]">{title}</h2>
         {viewAllHref ? (
           <Link href={viewAllHref} className="inline-flex min-h-7 items-center text-[11px] uppercase tracking-[0.12em] text-[var(--st-muted)] underline-offset-4 hover:text-[var(--st-fg)] hover:underline">
-            {t(locale, 'عرض الكل', 'View all')}
+            {t('storefront.product.viewAll')}
           </Link>
         ) : null}
       </div>
@@ -162,14 +165,15 @@ export function ProductGridSection({ store, locale, base, categories, products, 
 }
 
 function PromoBar({ locale, base }: ThemeBaseProps) {
+  const { t } = useTheme();
   return (
     <section className="mx-auto max-w-7xl px-4 py-6">
       <div className="flex flex-col justify-between gap-6 bg-[var(--st-fg)] px-6 py-10 text-[var(--st-bg)] md:flex-row md:items-end md:px-10 md:py-14">
         <p className="max-w-2xl font-[family-name:var(--st-font-display)] text-[24px] font-light leading-tight tracking-tight md:text-[40px]">
-          {t(locale, 'كل ما تحتاجه، بترتيب يسهل تصفّحه.', 'Everything you need, arranged to be browsed.')}
+          {t('theme.mono.home.intro')}
         </p>
         <Link href={`${base}/products`} className="inline-flex min-h-11 w-fit items-center gap-2 border border-current px-5 text-[12px] uppercase tracking-[0.12em]">
-          {t(locale, 'تصفح الكل', 'Browse all')}
+          {t('theme.mono.home.browseAll')}
           {locale === 'ar' ? <ArrowLeft className="size-4" aria-hidden /> : <ArrowRight className="size-4" aria-hidden />}
         </Link>
       </div>
@@ -178,6 +182,7 @@ function PromoBar({ locale, base }: ThemeBaseProps) {
 }
 
 export function Home({ store, locale, base, categories, sections, featured, latest, viewAllHref }: ThemeHomeProps) {
+  const { t } = useTheme();
   const opts = monoOptions(store);
   const showcase = featured;
   const fresh = latest.filter((product) => !featured.some((item) => item.id === product.id));
@@ -193,13 +198,13 @@ export function Home({ store, locale, base, categories, sections, featured, late
       {sections.includes('categories') ? <CategoryStrip store={store} locale={locale} base={base} categories={categories} /> : null}
       {sections.includes('featured') && showcase.length > 0 ? (
         <Reveal>
-          <ProductGridSection store={store} locale={locale} base={base} categories={categories} products={showcase} title={t(locale, 'مختارات', 'Selected')} viewAllHref={viewAllHref} />
+          <ProductGridSection store={store} locale={locale} base={base} categories={categories} products={showcase} title={t('theme.mono.home.selected')} viewAllHref={viewAllHref} />
         </Reveal>
       ) : null}
       {opts.showPromoBar ? <PromoBar store={store} locale={locale} base={base} categories={categories} /> : null}
       {sections.includes('newArrivals') && fresh.length > 0 ? (
         <Reveal>
-          <ProductGridSection store={store} locale={locale} base={base} categories={categories} products={fresh} title={t(locale, 'وصل حديثاً', 'New arrivals')} viewAllHref={viewAllHref} />
+          <ProductGridSection store={store} locale={locale} base={base} categories={categories} products={fresh} title={t('storefront.home.newArrivals')} viewAllHref={viewAllHref} />
         </Reveal>
       ) : null}
     </div>

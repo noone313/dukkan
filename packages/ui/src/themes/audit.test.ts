@@ -40,9 +40,6 @@ const EXCLUDE_SUFFIXES = ['px', 'rem', 'em', '%', 'ms', 's', 'vw', 'vh'];
 // Themes still using t(locale, 'ar', 'en') ternary — exempt until converted.
 const EXCEPTION_DIRS = [
   'packages/ui/src/themes/boutique',
-  'packages/ui/src/themes/food',
-  'packages/ui/src/themes/mall',
-  'packages/ui/src/themes/mono',
   'packages/ui/src/themes/oasis',
 ];
 // Already converted to catalog keys — must stay clean.
